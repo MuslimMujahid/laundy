@@ -7,15 +7,15 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
-    "format:check": "prettier --check --end-of-line auto \"src/**/*.ts\" \"test/**/*.ts\" \"!src/generated/**\"",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"scripts/**/*.ts\"",
+    "format:check": "prettier --check --end-of-line auto \"src/**/*.ts\" \"test/**/*.ts\" \"scripts/**/*.ts\" \"!src/generated/**\"",
     "start": "nest start",
     "dev": "nest start --watch",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/src/main.js",
-    "lint": "oxlint src test",
-    "lint:fix": "oxlint --fix src test && oxlint --fix src test && bun run format",
+    "lint": "oxlint src test scripts",
+    "lint:fix": "oxlint --fix src test scripts && oxlint --fix src test scripts && bun run format",
     "check-types": "tsc --noEmit",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config ./jest.config.mjs",
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config ./jest.config.mjs --watch",
@@ -24,7 +24,9 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
-    "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config ./test/jest-e2e.config.mjs"
+    "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config ./test/jest-e2e.config.mjs",
+    "trial:seed": "bun scripts/seed-trial.ts",
+    "trial:mark-session": "bun scripts/mark-session.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.6",
@@ -43,6 +45,7 @@
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
+    "@jest/globals": "^30.5.2",
     "@nestjs/cli": "^12.1.0",
     "@nestjs/schematics": "^12.1.0",
     "@nestjs/testing": "^12.7.6",

@@ -1,6 +1,6 @@
 # Laundy
 
-Web and API starter based on [the Bun monorepo template](https://github.com/MuslimMujahid/tanstack-start-nestjs-monorepo-boilerplate/tree/1d72bbbbb87adfa9241f2d0d7bf428c72d605321). Laundry workflows and mobile clients are planned.
+Ticket intake for a laundry shop, for trial use only. Based on [the Bun monorepo template](https://github.com/MuslimMujahid/tanstack-start-nestjs-monorepo-boilerplate/tree/1d72bbbbb87adfa9241f2d0d7bf428c72d605321). Other laundry workflows and mobile clients are planned.
 
 [Product](PRODUCT.md) · [Requirements](docs/PRD.md) · [Architecture](ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
 
@@ -95,6 +95,22 @@ bun run dev
 ```
 
 Open the frontend at [http://localhost:3000](http://localhost:3000). The backend listens on [http://localhost:5000](http://localhost:5000).
+
+## Trying ticket intake
+
+Create two trial shops with made-up staff accounts in the development database. Choose a password for them:
+
+```sh
+TRIAL_PASSWORD=... bun run --cwd apps/backend trial:seed
+```
+
+Sign in at [http://localhost:3000](http://localhost:3000) as `counter-a@trial.example`. The API refuses shop data until the session is marked as being at the shop, so mark it and reload the page. Do this after every sign-in:
+
+```sh
+bun run --cwd apps/backend trial:mark-session counter-a@trial.example shop
+```
+
+Both scripts refuse to run when `NODE_ENV` is `production`. To check that a save survives a lost reply, use `scripts/drop-reply-proxy.mjs`; its header explains how. The [ticket intake spec](specs/001_ticket_intake.md) lists what is covered.
 
 ## Production images
 

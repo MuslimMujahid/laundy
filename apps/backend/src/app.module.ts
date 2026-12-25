@@ -1,9 +1,17 @@
-import { Module } from '@nestjs/common';
+import {
+  Module,
+  type MiddlewareConsumer,
+  type NestModule,
+} from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import type { NextFunction, Request, Response } from 'express';
 import { AllExceptionsFilter } from './shared/errors';
 import { ResponseInterceptor } from './shared/response';
 import { AuthModule } from './infra/auth';
 import { PrismaModule } from './infra/prisma';
+import { RatesModule } from './modules/rates/rates.module';
+import { ShopSessionModule } from './modules/shop-session/shop-session.module';
+import { TicketsModule } from './modules/tickets/tickets.module';
 import { UsersModule } from './modules/users/users.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -83,6 +91,16 @@ export function validateEnvironment(
   };
 }
 
+/** Shop computers are shared, so browsers must not keep copies of responses. */
+function preventCaching(
+  _request: Request,
+  response: Response,
+  next: NextFunction,
+): void {
+  response.setHeader('Cache-Control', 'no-store');
+  next();
+}
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -92,8 +110,15 @@ export function validateEnvironment(
     PrismaModule,
     AuthModule,
     UsersModule,
+    ShopSessionModule,
+    RatesModule,
+    TicketsModule,
   ],
   controllers: [AppController],
   providers: [AppService, AllExceptionsFilter, ResponseInterceptor],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(preventCaching).forRoutes('{*path}');
+  }
+}

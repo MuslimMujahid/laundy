@@ -14,29 +14,31 @@ datasource db {
 // better-auth owns these tables and generates record IDs itself.
 
 model User {
-  id            String    @id
+  id            String       @id
   name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
+  email         String       @unique
+  emailVerified Boolean      @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @default(now()) @updatedAt
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @default(now()) @updatedAt
   sessions      Session[]
   accounts      Account[]
+  memberships   Membership[]
 
   @@map("user")
 }
 
 model Session {
-  id        String   @id
+  id        String          @id
   expiresAt DateTime
-  token     String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
+  token     String          @unique
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @default(now()) @updatedAt
   ipAddress String?
   userAgent String?
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  context   SessionContext?
 
   @@map("session")
 }
@@ -69,4 +71,220 @@ model Verification {
   updatedAt  DateTime @default(now()) @updatedAt
 
   @@map("verification")
+}
+
+// Shop records.
+//
+// Every shop record carries providerId and shopId, and foreign keys between
+// them include both. The database itself then refuses a line that points to
+// another shop's rate. Nothing cascades from an account into ticket history.
+
+enum StaffRole {
+  counter
+  processing
+  owner
+}
+
+enum SessionContextKind {
+  shop
+  remote
+}
+
+enum ServiceUnit {
+  kg
+  piece
+}
+
+model Provider {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  shops     Shop[]
+
+  @@map("provider")
+}
+
+model Shop {
+  id               String           @id @default(uuid()) @db.Uuid
+  providerId       String           @db.Uuid
+  provider         Provider         @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  name             String
+  /// IANA time zone, such as Asia/Jakarta.
+  timeZone         String
+  /// Only ever increases, so a ticket reference is never reused.
+  nextTicketNumber Int              @default(1)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  memberships      Membership[]
+  roles            MembershipRole[]
+  sessionContexts  SessionContext[]
+  services         Service[]
+  rateLists        RateList[]
+  rates            Rate[]
+  tickets          Ticket[]
+  ticketLines      TicketLine[]
+  actions          Action[]
+
+  @@unique([providerId, id])
+  @@map("shop")
+}
+
+model Membership {
+  id              String           @id @default(uuid()) @db.Uuid
+  providerId      String           @db.Uuid
+  shopId          String           @db.Uuid
+  shop            Shop             @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  active          Boolean          @default(true)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  roles           MembershipRole[]
+  sessionContexts SessionContext[]
+  actions         Action[]
+
+  @@unique([userId, shopId])
+  @@unique([providerId, shopId, id])
+  @@map("membership")
+}
+
+model MembershipRole {
+  providerId   String     @db.Uuid
+  shopId       String     @db.Uuid
+  shop         Shop       @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  membershipId String     @db.Uuid
+  membership   Membership @relation(fields: [providerId, shopId, membershipId], references: [providerId, shopId, id], onDelete: Restrict)
+  role         StaffRole
+
+  @@id([membershipId, role])
+  @@map("membership_role")
+}
+
+/// Says whether a session is at the shop. Without a row, access is denied.
+/// Only trial scripts and test setup write it; no endpoint does.
+model SessionContext {
+  sessionId    String             @id
+  session      Session            @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  providerId   String             @db.Uuid
+  shopId       String             @db.Uuid
+  shop         Shop               @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  membershipId String             @db.Uuid
+  membership   Membership         @relation(fields: [providerId, shopId, membershipId], references: [providerId, shopId, id], onDelete: Restrict)
+  context      SessionContextKind
+
+  @@map("session_context")
+}
+
+model Service {
+  id         String      @id @default(uuid()) @db.Uuid
+  providerId String      @db.Uuid
+  shopId     String      @db.Uuid
+  shop       Shop        @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  label      String
+  unit       ServiceUnit
+  rates      Rate[]
+
+  @@unique([providerId, shopId, id])
+  @@map("service")
+}
+
+/// Never changed after it is created. The highest version is current.
+model RateList {
+  id         String   @id @default(uuid()) @db.Uuid
+  providerId String   @db.Uuid
+  shopId     String   @db.Uuid
+  shop       Shop     @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  version    Int
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  rates      Rate[]
+
+  @@unique([shopId, version])
+  @@unique([providerId, shopId, id])
+  @@map("rate_list")
+}
+
+model Rate {
+  id         String       @id @default(uuid()) @db.Uuid
+  providerId String       @db.Uuid
+  shopId     String       @db.Uuid
+  shop       Shop         @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  rateListId String       @db.Uuid
+  rateList   RateList     @relation(fields: [providerId, shopId, rateListId], references: [providerId, shopId, id], onDelete: Restrict)
+  serviceId  String       @db.Uuid
+  service    Service      @relation(fields: [providerId, shopId, serviceId], references: [providerId, shopId, id], onDelete: Restrict)
+  /// Whole rupiah for one kilogram or one piece.
+  amountIdr  Int
+  lines      TicketLine[]
+
+  @@unique([rateListId, serviceId])
+  @@unique([providerId, shopId, serviceId, id])
+  @@map("rate")
+}
+
+model Ticket {
+  id            String       @id @default(uuid()) @db.Uuid
+  providerId    String       @db.Uuid
+  shopId        String       @db.Uuid
+  shop          Shop         @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  reference     String
+  customerName  String
+  customerPhone String?
+  intakeAt      DateTime     @db.Timestamptz(3)
+  promisedAt    DateTime     @db.Timestamptz(3)
+  /// The shop's time zone at intake.
+  timeZone      String
+  totalIdr      Int
+  actionId      String       @db.Uuid
+  lines         TicketLine[]
+  actions       Action[]
+
+  @@unique([shopId, reference])
+  @@unique([shopId, actionId])
+  @@unique([providerId, shopId, id])
+  @@map("ticket")
+}
+
+/// Label, unit and price are copied at intake, so later rate or service
+/// changes never alter a saved ticket.
+model TicketLine {
+  id           String      @id @default(uuid()) @db.Uuid
+  providerId   String      @db.Uuid
+  shopId       String      @db.Uuid
+  shop         Shop        @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId     String      @db.Uuid
+  ticket       Ticket      @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  serviceId    String      @db.Uuid
+  rateId       String      @db.Uuid
+  rate         Rate        @relation(fields: [providerId, shopId, serviceId, rateId], references: [providerId, shopId, serviceId, id], onDelete: Restrict)
+  position     Int
+  label        String
+  unit         ServiceUnit
+  /// Hundredths of a kilogram, or whole pieces.
+  quantity     Int
+  unitPriceIdr Int
+  amountIdr    Int
+
+  @@unique([ticketId, position])
+  @@map("ticket_line")
+}
+
+/// One row per accepted change. Never holds customer or line details.
+model Action {
+  shopId       String     @db.Uuid
+  /// Generated by the browser before it submits.
+  actionId     String     @db.Uuid
+  providerId   String     @db.Uuid
+  shop         Shop       @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  kind         String
+  /// SHA-256 of the submitted content, to tell a repeat from a changed request.
+  fingerprint  String
+  membershipId String     @db.Uuid
+  membership   Membership @relation(fields: [providerId, shopId, membershipId], references: [providerId, shopId, id], onDelete: Restrict)
+  /// Kept for audit without a foreign key: Better Auth deletes the session row
+  /// at sign-out.
+  sessionId    String
+  ticketId     String     @db.Uuid
+  ticket       Ticket     @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  createdAt    DateTime   @db.Timestamptz(3)
+
+  @@id([shopId, actionId])
+  @@map("action")
 }

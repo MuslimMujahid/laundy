@@ -36,6 +36,18 @@ function extractApiErrorMessage(
   return null;
 }
 
+/** The HTTP status of a failed request, or null when no reply arrived. */
+export function getErrorStatus(error: unknown): number | null {
+  return axios.isAxiosError(error) ? (error.response?.status ?? null) : null;
+}
+
+/** The backend's own error, or null when the reply didn't come from it. */
+export function getApiError(error: unknown): ApiErrorResponse["error"] | null {
+  return axios.isAxiosError<Partial<ApiErrorResponse>>(error)
+    ? (error.response?.data?.error ?? null)
+    : null;
+}
+
 export function toApiError(error: unknown, fallbackMessage: string): Error {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
     return new Error(extractApiErrorMessage(error) ?? fallbackMessage);

@@ -1,0 +1,16 @@
+import { Module } from '@nestjs/common';
+import { RATE_REPOSITORY } from '../../database/interfaces';
+import { PrismaRateRepository } from '../../database/repositories';
+import { ShopSessionModule } from '../shop-session/shop-session.module';
+import { RatesController } from './rates.controller';
+import { GetCurrentRatesService } from './services';
+
+@Module({
+  imports: [ShopSessionModule],
+  controllers: [RatesController],
+  providers: [
+    { provide: RATE_REPOSITORY, useClass: PrismaRateRepository },
+    GetCurrentRatesService,
+  ],
+})
+export class RatesModule {}

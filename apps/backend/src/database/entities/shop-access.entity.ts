@@ -1,0 +1,23 @@
+import type {
+  Membership,
+  SessionContextKind,
+  Shop,
+  StaffRole as PrismaStaffRole,
+} from '../../generated/prisma/client';
+
+export type StaffRole = PrismaStaffRole;
+
+/** Limits a query to one shop. Always taken from the session, never the request. */
+export type ShopScope = {
+  providerId: Shop['providerId'];
+  shopId: Shop['id'];
+};
+
+/** What a signed-in session may do, and at which shop. */
+export type ShopAccess = ShopScope & {
+  shopName: Shop['name'];
+  timeZone: Shop['timeZone'];
+  membershipId: Membership['id'];
+  roles: StaffRole[];
+  context: SessionContextKind;
+};

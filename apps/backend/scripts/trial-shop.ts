@@ -1,0 +1,123 @@
+import { randomUUID } from 'node:crypto';
+import type {
+  Membership,
+  PrismaClient,
+  SessionContextKind,
+  Shop,
+  StaffRole,
+} from '../src/generated/prisma/client';
+
+/** The illustrative services and rates in PRD section 4. */
+const SERVICES = {
+  cuciSetrika: { label: 'Cuci Setrika', unit: 'kg', amountIdr: 7000 },
+  bedCover: { label: 'Bed Cover', unit: 'piece', amountIdr: 25_000 },
+  setrikaSaja: { label: 'Setrika Saja', unit: 'kg', amountIdr: 4000 },
+} as const;
+
+type ServiceName = keyof typeof SERVICES;
+
+export type TrialShop = {
+  shop: Shop;
+  serviceIds: Record<ServiceName, string>;
+};
+
+/** Creates a separate provider with one shop, its services and rate list 1. */
+export async function createTrialShop(
+  prisma: PrismaClient,
+  name: string,
+): Promise<TrialShop> {
+  const provider = await prisma.provider.create({ data: { name } });
+
+  const shop = await prisma.shop.create({
+    data: { providerId: provider.id, name, timeZone: 'Asia/Jakarta' },
+  });
+
+  const serviceIds: TrialShop['serviceIds'] = {
+    cuciSetrika: randomUUID(),
+    bedCover: randomUUID(),
+    setrikaSaja: randomUUID(),
+  };
+
+  await prisma.service.createMany({
+    data: Object.entries(SERVICES).map(([key, { label, unit }]) => ({
+      id: serviceIds[key as ServiceName],
+      providerId: provider.id,
+      shopId: shop.id,
+      label,
+      unit,
+    })),
+  });
+
+  const trialShop = { shop, serviceIds };
+
+  await addRateList(prisma, trialShop, 1);
+
+  return trialShop;
+}
+
+/** Adds a rate list, which becomes current if its version is the highest. */
+export async function addRateList(
+  prisma: PrismaClient,
+  { shop, serviceIds }: TrialShop,
+  version: number,
+  changedRates: Partial<Record<ServiceName, number>> = {},
+): Promise<void> {
+  const scope = { providerId: shop.providerId, shopId: shop.id };
+
+  const list = await prisma.rateList.create({
+    data: { ...scope, version },
+  });
+
+  await prisma.rate.createMany({
+    data: Object.entries(SERVICES).map(([key, { amountIdr }]) => ({
+      ...scope,
+      rateListId: list.id,
+      serviceId: serviceIds[key as ServiceName],
+      amountIdr: changedRates[key as ServiceName] ?? amountIdr,
+    })),
+  });
+}
+
+export async function addMember(
+  prisma: PrismaClient,
+  { shop }: TrialShop,
+  userId: string,
+  roles: StaffRole[],
+): Promise<Membership> {
+  const scope = { providerId: shop.providerId, shopId: shop.id };
+
+  const membership = await prisma.membership.create({
+    data: { ...scope, userId },
+  });
+
+  await prisma.membershipRole.createMany({
+    data: roles.map((role) => ({
+      ...scope,
+      membershipId: membership.id,
+      role,
+    })),
+  });
+
+  return membership;
+}
+
+/** Marks one session as being at the shop or remote. */
+export async function markSession(
+  prisma: PrismaClient,
+  sessionId: string,
+  membership: Membership,
+  context: SessionContextKind,
+): Promise<void> {
+  const data = {
+    providerId: membership.providerId,
+    shopId: membership.shopId,
+    membershipId: membership.id,
+    context,
+  };
+
+  await prisma.sessionContext.upsert({
+    where: { sessionId },
+    create: { sessionId, ...data },
+    update: data,
+  });
+}

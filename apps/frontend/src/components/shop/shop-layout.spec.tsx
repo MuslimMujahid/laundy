@@ -1,0 +1,186 @@
+import { focusManager, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TicketView } from "@/components/tickets/ticket-view";
+import { createQueryClient } from "@/lib/query-client";
+import { api } from "@/lib/services/api/api";
+import { ShopLayout } from "./shop-layout";
+
+type Reply = { status: number; data: unknown } | "no reply";
+
+function sessionOf(membershipId: string, shopId = "shop-a"): Reply {
+  return {
+    status: 200,
+    data: {
+      data: {
+        shop: { id: shopId, name: shopId, timeZone: "Asia/Jakarta" },
+        membershipId,
+        roles: ["counter"],
+        context: "shop",
+      },
+    },
+  };
+}
+
+const TICKET: Reply = {
+  status: 200,
+  data: {
+    data: {
+      id: "ticket-1",
+      reference: "W-0001",
+      customerName: "Ibu Sari",
+      customerPhone: null,
+      intakeAt: "2026-12-25T07:00:00.000Z",
+      promisedAt: "2099-12-28T07:00:00.000Z",
+      timeZone: "Asia/Jakarta",
+      totalIdr: 54_000,
+      lines: [],
+    },
+  },
+};
+
+const refusal = (status: number): Reply => ({
+  status,
+  data: { error: { code: "REFUSED", message: "Refused", details: {} } },
+});
+
+const originalAdapter = api.defaults.adapter;
+let replies: Record<string, Reply>;
+
+beforeEach(() => {
+  replies = {
+    "/shop-session": sessionOf("ada"),
+    "/tickets/by-reference/W-0001": TICKET,
+  };
+
+  api.defaults.adapter = (config: InternalAxiosRequestConfig) => {
+    const reply = replies[config.url ?? ""];
+
+    if (!reply) {
+      throw new Error(`Unexpected request: ${config.url}`);
+    }
+
+    if (reply === "no reply") {
+      return Promise.reject(
+        new AxiosError("Network Error", AxiosError.ERR_NETWORK, config),
+      );
+    }
+
+    const response = { ...reply, statusText: "", headers: {}, config };
+
+    return reply.status < 400
+      ? Promise.resolve(response)
+      : Promise.reject(
+          new AxiosError("Failed", undefined, config, undefined, response),
+        );
+  };
+
+  // jsdom can't load another page, and reports that on the console.
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  api.defaults.adapter = originalAdapter;
+  focusManager.setFocused(undefined);
+  vi.restoreAllMocks();
+});
+
+async function openTicket() {
+  const queryClient = createQueryClient();
+
+  queryClient.setDefaultOptions({ queries: { retry: false } });
+
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <ShopLayout>{() => <TicketView reference="W-0001" />}</ShopLayout>
+      ),
+    }),
+    history: createMemoryHistory(),
+  });
+
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router as never} />
+    </QueryClientProvider>,
+  );
+
+  await screen.findByText("Ibu Sari");
+}
+
+function returnToTab() {
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+}
+
+describe("returning to a tab", () => {
+  it("keeps the ticket while the same person is signed in", async () => {
+    await openTicket();
+    returnToTab();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.getByText("Ibu Sari")).toBeTruthy();
+  });
+
+  it.each([
+    ["the session ended", refusal(401)],
+    ["a colleague signed in", sessionOf("bob")],
+    ["someone from another shop signed in", sessionOf("cora", "shop-b")],
+    ["the session lost its shop access", refusal(403)],
+  ])("removes customer details when %s", async (_, session) => {
+    await openTicket();
+    replies["/shop-session"] = session;
+    returnToTab();
+
+    await vi.waitFor(() =>
+      expect(document.body.textContent).not.toContain("Ibu Sari"),
+    );
+  });
+
+  it("keeps the last confirmed ticket when the server can't be reached", async () => {
+    await openTicket();
+    replies["/tickets/by-reference/W-0001"] = "no reply";
+    returnToTab();
+    await screen.findByText(/Last confirmed/);
+    expect(screen.getByText("Ibu Sari")).toBeTruthy();
+  });
+
+  it("removes a ticket that the server now refuses", async () => {
+    await openTicket();
+    replies["/tickets/by-reference/W-0001"] = refusal(404);
+    returnToTab();
+    await screen.findByText("No ticket has the reference W-0001");
+    expect(document.body.textContent).not.toContain("Ibu Sari");
+  });
+});
+
+describe("signing out", () => {
+  function pressSignOut() {
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  }
+
+  it("leaves when the reply is lost but the session has ended", async () => {
+    await openTicket();
+    replies["/api/auth/sign-out"] = "no reply";
+    replies["/shop-session"] = refusal(401);
+    pressSignOut();
+    await screen.findByText("Signed out.");
+    expect(document.body.textContent).not.toContain("Ibu Sari");
+  });
+
+  it("warns when it can't tell whether the session has ended", async () => {
+    await openTicket();
+    replies["/api/auth/sign-out"] = "no reply";
+    replies["/shop-session"] = "no reply";
+    pressSignOut();
+    await screen.findByText("You may still be signed in");
+  });
+});

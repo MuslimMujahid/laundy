@@ -1,0 +1,59 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import type { UserSession } from '@thallesp/nestjs-better-auth';
+import type { ShopAccess, StaffRole } from '../../../database/entities';
+import {
+  SHOP_ACCESS_REPOSITORY,
+  type IShopAccessRepository,
+} from '../../../database/interfaces';
+import { ApiException, ErrorCodes } from '../../../shared/errors';
+
+function forbidden(message: string): ApiException {
+  return new ApiException({
+    code: ErrorCodes.FORBIDDEN,
+    message,
+    status: HttpStatus.FORBIDDEN,
+  });
+}
+
+@Injectable()
+export class AuthorizeShopService {
+  constructor(
+    @Inject(SHOP_ACCESS_REPOSITORY)
+    private readonly shopAccessRepository: IShopAccessRepository,
+  ) {}
+
+  /** The session's shop, whatever its role or context. */
+  async member(session: UserSession): Promise<ShopAccess> {
+    return this.requireMember(
+      await this.shopAccessRepository.find(session.session.id, session.user.id),
+    );
+  }
+
+  /** The session's shop, if it is at the shop with one of these roles. */
+  async atShop(session: UserSession, roles: StaffRole[]): Promise<ShopAccess> {
+    return this.requireAtShop(await this.member(session), roles);
+  }
+
+  /** The same check for access that was read inside a transaction. */
+  requireAtShop(access: ShopAccess | null, roles: StaffRole[]): ShopAccess {
+    const member = this.requireMember(access);
+
+    if (member.context !== 'shop') {
+      throw forbidden('This is only possible from a session at the shop');
+    }
+
+    if (!member.roles.some((role) => roles.includes(role))) {
+      throw forbidden(`This needs one of these roles: ${roles.join(', ')}`);
+    }
+
+    return member;
+  }
+
+  private requireMember(access: ShopAccess | null): ShopAccess {
+    if (!access) {
+      throw forbidden('This session has no access to a shop');
+    }
+
+    return access;
+  }
+}

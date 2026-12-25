@@ -22,7 +22,12 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
       database: config.getOrThrow<string>('BACKEND_DB_NAME'),
     });
 
-    super({ adapter: new PrismaPg(pool, { disposeExternalPool: true }) });
+    super({
+      adapter: new PrismaPg(pool, { disposeExternalPool: true }),
+      // Other formats print the query's values, and errors are logged. That
+      // would put customer names and phone numbers in the logs.
+      errorFormat: 'minimal',
+    });
   }
 
   async onModuleDestroy(): Promise<void> {
