@@ -98,6 +98,8 @@ Counter and processing staff use an installed Android app. They must be able to 
 
 The server must reject competing confirmations, including simultaneous requests from two browser tabs. Only one payment and one collection can succeed per ticket. A repeat of the same action returns its original result. A different attempt on a completed action reports the existing record.
 
+**Confirmed on 25 December 2026, for web-only shops.** The server may approve payment and collection as in the table above. A recorded payment or collection can't be undone in Laundy. The owner settles mistakes outside it. Mobile and hybrid shops are unaffected.
+
 **Mode changes.** Treat the setup as a shop setting, never a choice made independently by each device. Require owner approval, freeze new sensitive actions, release the old authority, reconcile pending changes and confirm the new assignment online before resuming. When leaving web authority, invalidate prior web permissions for these actions and reject delayed submissions. When leaving phone authority, require explicit durable phone release under AUTH-01. A disconnected or lost phone blocks the switch. Never use a change of mode to bypass recovery.
 
 **Hybrid exceptions.** Route corrections, cancellation and holds through the same designated phone with owner authorisation. Block conflicting edits from the browser. If the phone cannot verify the relevant ticket or any known hold, suspend handover. A remote dashboard approval cannot clear an order hold.
@@ -183,6 +185,8 @@ Verify the ticket, check all lines and full payment, then confirm collection thr
 | Yes             | No         | Yes                                                 | Require full payment                                         |
 | Yes             | Yes        | No                                                  | Block and identify the permitted counter route               |
 | Yes             | Yes        | Yes                                                 | Permit one confirmed handover for an active, verified ticket |
+
+**Confirmed on 25 December 2026.** Before confirming a collection, staff compare the ticket reference with the customer's ticket and with the label on every bag.
 
 **EXC-01 · P0 · Confirmed.** Only the owner at the shop may correct or cancel an unpaid, uncollected order. Record a reason and preserve history. Require owner review and a recorded reason for conflicts or a lost ticket. Require independent proof before lost-ticket release. A name alone is insufficient. Without proof, keep collection blocked. Review never grants payment or collection rights. Handle paid disputes manually outside Laundy and suspend handover until resolved. Refund handling is deferred.
 
