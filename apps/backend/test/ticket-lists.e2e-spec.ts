@@ -318,6 +318,7 @@ describe('Ticket lists and search (e2e)', () => {
         'customerName',
         'id',
         'intakeAt',
+        'isOnHold',
         'isOverdue',
         'promisedAt',
         'readyAt',
@@ -543,14 +544,13 @@ describe('Ticket lists and search (e2e)', () => {
       }
     });
 
-    it('is only for counter and processing staff at the shop', async () => {
+    it('is only for people working at the shop', async () => {
       const shop = await createShop();
 
       const refused = [
         await signInStaff(shop, ['owner'], 'remote'),
         await signInStaff(shop, ['owner', 'counter'], 'remote'),
         await signInStaff(shop, ['counter'], null),
-        await signInStaff(shop, ['owner'], 'shop'),
         { ...(await signUp()), membership: { id: randomUUID() } },
       ];
 

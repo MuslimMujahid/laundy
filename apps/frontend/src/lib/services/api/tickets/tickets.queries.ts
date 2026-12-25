@@ -12,7 +12,9 @@ import {
   getAction,
   getTicketByReference,
   getTicketList,
+  openHold,
   recordPayment,
+  resolveHold,
   searchTickets,
   type TicketListVariables,
   type Ticket,
@@ -41,19 +43,43 @@ export const ticketQueryOptions = (typedReference: string) => {
   });
 };
 
+/** Everything recorded on a ticket after its intake, in no fixed order. */
+function toActions({
+  changes,
+  payment,
+  collection,
+  holds,
+}: Ticket): { actionId: string; at: string }[] {
+  const resolutions = holds
+    .map(({ resolution }) => resolution)
+    .filter((resolution) => resolution !== null);
+
+  return [
+    ...changes.map(({ actionId, changedAt }) => ({ actionId, at: changedAt })),
+    ...holds.map(({ actionId, openedAt }) => ({ actionId, at: openedAt })),
+    ...resolutions.map(({ actionId, resolvedAt }) => ({
+      actionId,
+      at: resolvedAt,
+    })),
+    ...(payment
+      ? [{ actionId: payment.actionId, at: payment.recordedAt }]
+      : []),
+    ...(collection
+      ? [{ actionId: collection.actionId, at: collection.collectedAt }]
+      : []),
+  ];
+}
+
+/** Whether the change with this ID went through. */
+export function hasAction(ticket: Ticket, actionId: string): boolean {
+  return toActions(ticket).some((action) => action.actionId === actionId);
+}
+
 /** Changes to a ticket always have increasing times. */
 export function lastChangeTime(ticket: Ticket): number {
-  const { intakeAt, changes, payment, collection } = ticket;
-
   return Math.max(
-    ...[
-      intakeAt,
-      changes[0]?.changedAt,
-      payment?.recordedAt,
-      collection?.collectedAt,
-    ]
-      .filter((time) => time !== undefined)
-      .map((time) => Date.parse(time)),
+    Date.parse(ticket.intakeAt),
+    ...toActions(ticket).map(({ at }) => Date.parse(at)),
   );
 }
 
@@ -132,4 +158,12 @@ export function useRecordPayment() {
 
 export function useConfirmCollection() {
   return useMutation({ mutationFn: confirmCollection, ...SEND_ONCE });
+}
+
+export function useOpenHold() {
+  return useMutation({ mutationFn: openHold, ...SEND_ONCE });
+}
+
+export function useResolveHold() {
+  return useMutation({ mutationFn: resolveHold, ...SEND_ONCE });
 }

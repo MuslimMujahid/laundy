@@ -65,6 +65,7 @@ const TICKET = {
       changes: [],
       payment: null,
       collection: null,
+      holds: [],
     },
   },
 };
@@ -130,6 +131,7 @@ async function openTicket() {
               membershipId="ada"
               canChangeProgress
               isCounterStaff
+              isOwnerAtShop={false}
               shop={{ id: "shop-a", operatingMode: "web" }}
             />
           )}

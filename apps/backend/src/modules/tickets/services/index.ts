@@ -4,5 +4,7 @@ export * from './confirm-collection.service';
 export * from './create-ticket.service';
 export * from './find-ticket.service';
 export * from './list-tickets.service';
+export * from './open-hold.service';
 export * from './record-payment.service';
+export * from './resolve-hold.service';
 export * from './search-tickets.service';

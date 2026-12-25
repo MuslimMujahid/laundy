@@ -19,6 +19,7 @@ function TicketPage() {
           membershipId={membershipId}
           canChangeProgress={context === "shop" && roles.includes("processing")}
           isCounterStaff={context === "shop" && roles.includes("counter")}
+          isOwnerAtShop={context === "shop" && roles.includes("owner")}
           shop={shop}
         />
       )}

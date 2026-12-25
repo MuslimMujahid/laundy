@@ -2,6 +2,8 @@ import type { PaginationInput } from '../../shared/pagination';
 import {
   Collection,
   CurrentRates,
+  Hold,
+  HoldResolution,
   LineChange,
   Payment,
   ShopAccess,
@@ -62,6 +64,21 @@ export type SaveCollectionData = Pick<Collection, 'collectedAt'> & {
   action: ActionData;
 };
 
+export type SaveHoldData = Pick<Hold, 'kind' | 'reason' | 'openedAt'> & {
+  ticketId: string;
+  action: ActionData;
+};
+
+export type SaveHoldResolutionData = Pick<
+  HoldResolution,
+  'note' | 'proof' | 'resolvedAt'
+> & {
+  ticketId: string;
+  /** The action that opened the hold. */
+  holdId: string;
+  action: ActionData;
+};
+
 /** What every change to a ticket needs, inside a single transaction. */
 interface IShopTransaction {
   findAccess(sessionId: string, userId: string): Promise<ShopAccess | null>;
@@ -95,6 +112,15 @@ export interface ITicketTransaction extends IShopTransaction {
 
   /** Saves the collection and its action. Fails without a payment. */
   saveCollection(scope: ShopScope, data: SaveCollectionData): Promise<Ticket>;
+
+  /** Saves an open hold and its action. */
+  saveHold(scope: ShopScope, data: SaveHoldData): Promise<Ticket>;
+
+  /** Settles an open hold and saves the action. */
+  saveHoldResolution(
+    scope: ShopScope,
+    data: SaveHoldResolutionData,
+  ): Promise<Ticket>;
 }
 
 /**

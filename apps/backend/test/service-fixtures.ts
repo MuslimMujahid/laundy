@@ -70,6 +70,7 @@ export const startedTicket: Ticket = {
   ],
   payment: null,
   collection: null,
+  holds: [],
 };
 
 export function fakeTicketRepository(
@@ -100,6 +101,8 @@ export function changeTicketWith(
     saveLineChange: unused,
     savePayment: unused,
     saveCollection: unused,
+    saveHold: unused,
+    saveHoldResolution: unused,
     ...parts,
   };
 

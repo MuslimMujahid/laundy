@@ -10,6 +10,7 @@ import { ChangeTicketService } from './change-ticket.service';
 import { conflict } from './conflict';
 import { nextChangeTime } from './next-change-time';
 import { notFound } from './not-found';
+import { requireActive } from './require-active';
 
 export type ChangeLineProgressInput = {
   /** Who the page was opened by. */
@@ -62,12 +63,7 @@ export class ChangeLineProgressService {
           throw notFound('No ticket has this service');
         }
 
-        if (ticket.collection) {
-          throw conflict(
-            ErrorCodes.ALREADY_COLLECTED,
-            'This ticket has already been collected',
-          );
-        }
+        requireActive(ticket);
 
         const { from, to } = STEPS[change];
 

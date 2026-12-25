@@ -8,6 +8,7 @@ import {
 } from './change-ticket.service';
 import { conflict } from './conflict';
 import { nextChangeTime } from './next-change-time';
+import { requireActive } from './require-active';
 
 export type ConfirmCollectionInput = {
   /** Who the page was opened by. */
@@ -23,7 +24,7 @@ export class ConfirmCollectionService {
     private readonly authorizeShop: AuthorizeShopService,
   ) {}
 
-  /** Records the one handover of a ticket that is ready and paid. */
+  /** Records the one handover of a ticket that is ready, paid and not on hold. */
   confirm(
     session: UserSession,
     input: ConfirmCollectionInput,
@@ -34,10 +35,12 @@ export class ConfirmCollectionService {
       (ticket, { transaction, access, action }) => {
         this.authorizeShop.requireServerApproval(access);
 
-        if (ticket.collection) {
+        requireActive(ticket);
+
+        if (ticket.holds.some(({ resolution }) => !resolution)) {
           throw conflict(
-            ErrorCodes.ALREADY_COLLECTED,
-            'This ticket has already been collected',
+            ErrorCodes.ON_HOLD,
+            'This ticket is on hold until the owner has settled it',
           );
         }
 

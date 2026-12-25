@@ -3,11 +3,15 @@ import { Button } from "@/components/ui/button";
 import { useLayoutEffect, useRef } from "react";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import {
-  useLineProgress,
-  type ProgressNotice,
-  type ProgressState,
-} from "@/lib/hooks/use-line-progress";
-import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
+  useTicketChange,
+  type ChangeNotice,
+  type TicketChangeState,
+} from "@/lib/hooks/use-ticket-change";
+import type {
+  LineChangeRequest,
+  Ticket,
+} from "@/lib/services/api/tickets/tickets.api";
+import { useChangeLineProgress } from "@/lib/services/api/tickets/tickets.queries";
 import { formatShopTime } from "@/lib/utils/shop-time";
 import { LineProgress } from "./line-progress";
 import { CHANGE_LABELS, STATUS_LABELS } from "./progress-labels";
@@ -21,7 +25,7 @@ type TicketProgressProps = {
 };
 
 function getBlockedReason(
-  { step }: ProgressState,
+  { step }: TicketChangeState<LineChangeRequest>,
   isOnline: boolean,
 ): string | null {
   if (step === "saving") {
@@ -43,7 +47,14 @@ export function TicketProgress({
   membershipId,
   canChange,
 }: TicketProgressProps) {
-  const { state, save, checkAgain } = useLineProgress(ticket, membershipId);
+  const { mutateAsync: changeLineProgress } = useChangeLineProgress();
+
+  const { state, save, checkAgain } = useTicketChange<LineChangeRequest>({
+    ticket,
+    membershipId,
+    send: changeLineProgress,
+  });
+
   const isOnline = useIsOnline();
   const blockedReason = getBlockedReason(state, isOnline);
 
@@ -57,7 +68,7 @@ export function TicketProgress({
       : null;
 
   function getStatus(lineId: string) {
-    if (state.step === "unknown" && state.lineId === lineId) {
+    if (state.step === "unknown" && state.change.lineId === lineId) {
       return (
         <OutcomeUnknown
           isChecking={state.isChecking}
@@ -66,7 +77,7 @@ export function TicketProgress({
       );
     }
 
-    return state.step === "stopped" && state.lineId === lineId ? (
+    return state.step === "stopped" && state.change.lineId === lineId ? (
       <ProgressNoticeAlert notice={state.notice} />
     ) : null;
   }
@@ -150,34 +161,35 @@ function OutcomeUnknown({ isChecking, onCheckAgain }: OutcomeUnknownProps) {
   );
 }
 
-function ProgressNoticeAlert({ notice }: { notice: ProgressNotice }) {
-  switch (notice.kind) {
-    case "not-saved":
-      return (
-        <Alert>
-          <AlertTitle>The change was not saved</AlertTitle>
-          <AlertDescription>
-            Try again. If the first attempt still arrives, it won&apos;t count
-            twice.
-          </AlertDescription>
-        </Alert>
-      );
-    case "line-changed":
-      return (
-        <Alert>
-          <AlertTitle>This service had already changed</AlertTitle>
-          <AlertDescription>
-            Your change was not saved. Check the service and the history before
-            going on.
-          </AlertDescription>
-        </Alert>
-      );
-    case "refused":
-      return (
-        <Alert variant="destructive">
-          <AlertTitle>The change was not saved</AlertTitle>
-          <AlertDescription>{notice.message}</AlertDescription>
-        </Alert>
-      );
+function ProgressNoticeAlert({ notice }: { notice: ChangeNotice }) {
+  if (notice.kind === "not-saved") {
+    return (
+      <Alert>
+        <AlertTitle>The change was not saved</AlertTitle>
+        <AlertDescription>
+          Try again. If the first attempt still arrives, it won&apos;t count
+          twice.
+        </AlertDescription>
+      </Alert>
+    );
   }
+
+  if (notice.code === "LINE_CHANGED") {
+    return (
+      <Alert>
+        <AlertTitle>This service had already changed</AlertTitle>
+        <AlertDescription>
+          Your change was not saved. Check the service and the history before
+          going on.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  return (
+    <Alert variant="destructive">
+      <AlertTitle>The change was not saved</AlertTitle>
+      <AlertDescription>{notice.message}</AlertDescription>
+    </Alert>
+  );
 }

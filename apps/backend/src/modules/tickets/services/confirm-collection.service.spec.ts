@@ -30,16 +30,17 @@ describe('ConfirmCollectionService', () => {
     jest.useRealTimers();
   });
 
-  it('is later than the payment when the clock was set back', async () => {
+  /** When a collection is saved while the clock is back at `LAST_CHANGE`. */
+  async function collectedAt(ticket: Ticket): Promise<Date[]> {
     jest.useFakeTimers({ now: LAST_CHANGE });
 
     const saved: SaveCollectionData[] = [];
 
-    const changeTicket = changeTicketWith(accessAs('counter'), readyTicket, {
+    const changeTicket = changeTicketWith(accessAs('counter'), ticket, {
       saveCollection: (_, data) => {
         saved.push(data);
 
-        return Promise.resolve(readyTicket);
+        return Promise.resolve(ticket);
       },
     });
 
@@ -48,8 +49,40 @@ describe('ConfirmCollectionService', () => {
       { ticketId: 'ticket', actionId: 'action', membershipId: 'membership' },
     );
 
-    expect(saved).toMatchObject([
-      { collectedAt: new Date(PAID_AT.getTime() + 1) },
+    return saved.map((data) => data.collectedAt);
+  }
+
+  it('is later than the payment when the clock was set back', async () => {
+    await expect(collectedAt(readyTicket)).resolves.toEqual([
+      new Date(PAID_AT.getTime() + 1),
+    ]);
+  });
+
+  it('is later than a settled hold when the clock was set back', async () => {
+    const resolvedAt = new Date(PAID_AT.getTime() + 120_000);
+
+    const ticket: Ticket = {
+      ...readyTicket,
+      holds: [
+        {
+          actionId: 'hold',
+          kind: 'dispute',
+          reason: 'A button is missing',
+          staffName: 'Staff',
+          openedAt: new Date(PAID_AT.getTime() + 60_000),
+          resolution: {
+            actionId: 'settled',
+            note: 'A new button',
+            proof: null,
+            staffName: 'Owner',
+            resolvedAt,
+          },
+        },
+      ],
+    };
+
+    await expect(collectedAt(ticket)).resolves.toEqual([
+      new Date(resolvedAt.getTime() + 1),
     ]);
   });
 });

@@ -10,6 +10,8 @@ import {
   type TrialShop,
 } from '../scripts/trial-shop';
 import type {
+  HoldKind,
+  HoldProof,
   LineChangeKind,
   LineProgress,
   Membership,
@@ -61,6 +63,20 @@ export type TicketBody = {
     staffName: string;
     collectedAt: string;
   } | null;
+  holds: {
+    actionId: string;
+    kind: HoldKind;
+    reason: string;
+    staffName: string;
+    openedAt: string;
+    resolution: {
+      actionId: string;
+      note: string;
+      proof: HoldProof | null;
+      staffName: string;
+      resolvedAt: string;
+    } | null;
+  }[];
 };
 
 export type Staff = {

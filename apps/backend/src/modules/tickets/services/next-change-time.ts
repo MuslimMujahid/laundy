@@ -5,11 +5,19 @@ import type { Ticket } from '../../../database/entities';
  * even if the server's clock was set back, so the history stays in order and
  * the ready time is that of the last finish.
  */
-export function nextChangeTime({ intakeAt, changes, payment }: Ticket): Date {
+export function nextChangeTime({
+  intakeAt,
+  changes,
+  payment,
+  holds,
+}: Ticket): Date {
   const previous = Math.max(
     intakeAt.getTime(),
     changes[0]?.changedAt.getTime() ?? 0,
     payment?.recordedAt.getTime() ?? 0,
+    ...holds.map(({ openedAt, resolution }) =>
+      (resolution?.resolvedAt ?? openedAt).getTime(),
+    ),
   );
 
   return new Date(Math.max(Date.now(), previous + 1));

@@ -43,6 +43,7 @@ async function saveWithPromise(promisedAt: Date) {
         reference: 'W-0001',
         readyAt: null,
         lines: [],
+        holds: [],
         changes: [],
         payment: null,
         collection: null,

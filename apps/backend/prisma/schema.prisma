@@ -108,6 +108,20 @@ enum OperatingMode {
   hybrid
 }
 
+enum HoldKind {
+  lost_ticket
+  dispute
+}
+
+/// What shows that someone without a ticket is its customer. A name alone, or
+/// an identity card, doesn't.
+enum HoldProof {
+  /// A photo or copy of the ticket that shows its reference.
+  ticket_copy
+  /// An answered call or message to the phone number on the ticket.
+  phone_check
+}
+
 enum LineChangeKind {
   start
   finish
@@ -147,6 +161,7 @@ model Shop {
   actions          Action[]
   payments         Payment[]
   collections      Collection[]
+  holds            Hold[]
 
   @@unique([providerId, id])
   @@map("shop")
@@ -263,12 +278,15 @@ model Ticket {
   readyAt             DateTime?    @db.Timestamptz(3)
   /// Set exactly when the ticket has a collection.
   collectedAt         DateTime?    @db.Timestamptz(3)
+  /// Holds without a resolution. A ticket is only collected while this is 0.
+  openHoldCount       Int          @default(0)
   actionId            String       @db.Uuid
   lines               TicketLine[]
   lineChanges         LineChange[]
   actions             Action[]
   payment             Payment?
   collection          Collection?
+  holds               Hold[]
 
   @@unique([shopId, reference])
   @@unique([shopId, actionId])
@@ -329,6 +347,8 @@ model Action {
   lineChange   LineChange?
   payment      Payment?
   collection   Collection?
+  hold         Hold?       @relation("opened")
+  resolvedHold Hold?       @relation("resolved")
 
   @@id([shopId, actionId])
   @@unique([providerId, shopId, ticketId, actionId])
@@ -361,13 +381,13 @@ model LineChange {
 /// The one full payment of a ticket. Never changed or deleted. Its action holds
 /// who recorded it and when.
 model Payment {
-  shopId     String @db.Uuid
-  actionId   String @db.Uuid
-  providerId String @db.Uuid
-  shop       Shop   @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
-  ticketId   String @db.Uuid
-  ticket     Ticket @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
-  action     Action @relation(fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
+  shopId     String      @db.Uuid
+  actionId   String      @db.Uuid
+  providerId String      @db.Uuid
+  shop       Shop        @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId   String      @db.Uuid
+  ticket     Ticket      @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  action     Action      @relation(fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
   /// Always the ticket's total.
   amountIdr  Int
   collection Collection?
@@ -395,4 +415,32 @@ model Collection {
   @@unique([providerId, shopId, ticketId])
   @@unique([providerId, shopId, ticketId, actionId])
   @@map("collection")
+}
+
+/// Stops the handover of a ticket until the owner has settled it. Its actions
+/// hold who opened and who settled it, and when. Resolved once, never deleted.
+model Hold {
+  shopId           String     @db.Uuid
+  /// The action that opened it, which also identifies the hold.
+  actionId         String     @db.Uuid
+  providerId       String     @db.Uuid
+  shop             Shop       @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId         String     @db.Uuid
+  ticket           Ticket     @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  action           Action     @relation("opened", fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
+  kind             HoldKind
+  /// Free text, so never log it.
+  reason           String
+  /// Empty while the hold is open.
+  resolvedActionId String?    @db.Uuid
+  resolvedAction   Action?    @relation("resolved", fields: [providerId, shopId, ticketId, resolvedActionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
+  /// What settled it. Free text, so never log it.
+  note             String?
+  /// Always set for a settled lost ticket, and never for a dispute.
+  proof            HoldProof?
+
+  @@id([shopId, actionId])
+  @@unique([providerId, shopId, ticketId, actionId])
+  @@unique([providerId, shopId, ticketId, resolvedActionId])
+  @@map("hold")
 }

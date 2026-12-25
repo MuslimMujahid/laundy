@@ -13,6 +13,8 @@ export function toListedTicket(ticket: TicketSummary, now: Date) {
     readyAt: ticket.readyAt,
     collectedAt: ticket.collectedAt,
     status: ticketStatus(ticket.lines, ticket.collectedAt !== null),
+    /** The laundry must not be handed over until the owner has settled it. */
+    isOnHold: ticket.openHoldCount > 0,
     /** Late only once the promise has passed, and never when ready. */
     isOverdue: ticket.readyAt === null && ticket.promisedAt < now,
     unfinishedServices: ticket.lines

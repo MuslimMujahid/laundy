@@ -1,12 +1,14 @@
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { formatRupiah } from "@/lib/utils/pricing";
 import { formatShopTime } from "@/lib/utils/shop-time";
+import { HOLD_LABELS, PROOF_LABELS } from "./hold-labels";
 import { CHANGE_LABELS } from "./progress-labels";
 
 type HistoryEntry = {
   actionId: string;
   title: string;
-  reason: string | null;
+  /** More about it, line by line. */
+  details: string[];
   staffName: string;
   at: string;
 };
@@ -17,12 +19,13 @@ function toHistory({
   changes,
   payment,
   collection,
+  holds,
 }: Ticket): HistoryEntry[] {
   const entries = changes.map(
     ({ actionId, lineId, kind, reason, staffName, changedAt }) => ({
       actionId,
       title: `${CHANGE_LABELS[kind]} ${lines.find(({ id }) => id === lineId)?.label}`,
-      reason,
+      details: reason === null ? [] : [`Reason: ${reason}`],
       staffName,
       at: changedAt,
     }),
@@ -32,7 +35,7 @@ function toHistory({
     entries.push({
       actionId: payment.actionId,
       title: `Paid ${formatRupiah(payment.amountIdr)}`,
-      reason: null,
+      details: [],
       staffName: payment.staffName,
       at: payment.recordedAt,
     });
@@ -42,10 +45,35 @@ function toHistory({
     entries.push({
       actionId: collection.actionId,
       title: "Collected by the customer",
-      reason: null,
+      details: [],
       staffName: collection.staffName,
       at: collection.collectedAt,
     });
+  }
+
+  for (const { kind, resolution, ...hold } of holds) {
+    entries.push({
+      actionId: hold.actionId,
+      title: `Put on hold: ${HOLD_LABELS[kind]}`,
+      details: [`Reason: ${hold.reason}`],
+      staffName: hold.staffName,
+      at: hold.openedAt,
+    });
+
+    if (resolution) {
+      const { actionId, proof, note, staffName, resolvedAt } = resolution;
+
+      entries.push({
+        actionId,
+        title: `Hold settled: ${HOLD_LABELS[kind]}`,
+        details: [
+          ...(proof ? [`Proof: ${PROOF_LABELS[proof]}`] : []),
+          `Note: ${note}`,
+        ],
+        staffName,
+        at: resolvedAt,
+      });
+    }
   }
 
   return entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
@@ -69,12 +97,14 @@ export function TicketHistory({ ticket }: { ticket: Ticket }) {
         </p>
       ) : (
         <ol className="flex flex-col gap-3">
-          {history.map(({ actionId, title, reason, staffName, at }) => (
+          {history.map(({ actionId, title, details, staffName, at }) => (
             <li key={actionId}>
               <p>{title}</p>
-              {reason === null ? null : (
-                <p className="break-words">Reason: {reason}</p>
-              )}
+              {details.map((detail) => (
+                <p key={detail} className="break-words">
+                  {detail}
+                </p>
+              ))}
               <p className="text-sm text-muted-foreground">
                 {staffName}, {formatShopTime(at, ticket.timeZone)}
               </p>

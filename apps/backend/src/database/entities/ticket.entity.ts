@@ -1,6 +1,7 @@
 import type {
   Action as PrismaAction,
   Collection as PrismaCollection,
+  Hold as PrismaHold,
   LineChange as PrismaLineChange,
   Payment as PrismaPayment,
   Ticket as PrismaTicket,
@@ -42,6 +43,27 @@ export type Collection = Pick<PrismaCollection, 'actionId'> & {
   collectedAt: Date;
 };
 
+export type HoldKind = PrismaHold['kind'];
+export type HoldProof = NonNullable<PrismaHold['proof']>;
+
+/** What the owner accepted before the laundry may leave again. */
+export type HoldResolution = {
+  actionId: string;
+  note: string;
+  /** Null for a dispute. */
+  proof: HoldProof | null;
+  staffName: string;
+  resolvedAt: Date;
+};
+
+/** Stops the handover of a ticket. Known by the action that opened it. */
+export type Hold = Pick<PrismaHold, 'actionId' | 'kind' | 'reason'> & {
+  staffName: string;
+  openedAt: Date;
+  /** Null while the hold is open. */
+  resolution: HoldResolution | null;
+};
+
 export type Ticket = Pick<
   PrismaTicket,
   | 'id'
@@ -61,6 +83,8 @@ export type Ticket = Pick<
   payment: Payment | null;
   /** Null until the customer has picked everything up. */
   collection: Collection | null;
+  /** Newest first. */
+  holds: Hold[];
 };
 
 /** A ticket as lists and search results need it. */
@@ -75,6 +99,7 @@ export type TicketSummary = Pick<
   | 'timeZone'
   | 'readyAt'
   | 'collectedAt'
+  | 'openHoldCount'
 > & { lines: Pick<TicketLine, 'label' | 'progress'>[] };
 
 export type TicketAction = Pick<

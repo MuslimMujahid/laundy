@@ -20,10 +20,7 @@ function TicketsPage() {
   return (
     <ShopLayout>
       {({ shop, membershipId, roles, context }) => {
-        if (
-          context === "shop" &&
-          (roles.includes("counter") || roles.includes("processing"))
-        ) {
+        if (context === "shop" && roles.length > 0) {
           return (
             <>
               {roles.includes("counter") ? (
@@ -43,7 +40,7 @@ function TicketsPage() {
             <AlertTitle>Tickets can&apos;t be viewed here</AlertTitle>
             <AlertDescription>
               {context === "shop"
-                ? "Only counter and processing staff can view tickets."
+                ? "This account has no role at this shop yet. Ask the owner for one."
                 : "Tickets can only be viewed at the shop."}
             </AlertDescription>
           </Alert>

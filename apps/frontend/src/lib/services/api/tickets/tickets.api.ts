@@ -47,6 +47,29 @@ export type Collection = {
   collectedAt: string;
 };
 
+export type HoldKind = "lost_ticket" | "dispute";
+export type HoldProof = "ticket_copy" | "phone_check";
+
+export type HoldResolution = {
+  actionId: string;
+  note: string;
+  /** Null for a dispute. */
+  proof: HoldProof | null;
+  staffName: string;
+  resolvedAt: string;
+};
+
+/** Stops the handover of a ticket. Known by the action that opened it. */
+export type Hold = {
+  actionId: string;
+  kind: HoldKind;
+  reason: string;
+  staffName: string;
+  openedAt: string;
+  /** Null while the hold is open. */
+  resolution: HoldResolution | null;
+};
+
 export type Ticket = {
   id: string;
   reference: string;
@@ -65,6 +88,8 @@ export type Ticket = {
   payment: Payment | null;
   /** Null until the customer has picked everything up. */
   collection: Collection | null;
+  /** Newest first. */
+  holds: Hold[];
 };
 
 export const TICKET_LISTS = [
@@ -87,6 +112,8 @@ export type ListedTicket = Pick<
   | "readyAt"
 > & {
   collectedAt: string | null;
+  /** The laundry must not be handed over until the owner has settled it. */
+  isOnHold: boolean;
   /** Judged by the server's clock when it answered. */
   isOverdue: boolean;
   unfinishedServices: string[];
@@ -122,6 +149,12 @@ export type ChangeLineProgressVariables = {
   reason?: string;
 };
 
+/** What staff ask for. The IDs are added when it is sent. */
+export type LineChangeRequest = Omit<
+  ChangeLineProgressVariables,
+  "ticketId" | "actionId" | "membershipId"
+>;
+
 export type RecordPaymentVariables = {
   ticketId: string;
   actionId: string;
@@ -135,6 +168,19 @@ export type ConfirmCollectionVariables = Omit<
   RecordPaymentVariables,
   "amountIdr"
 >;
+
+export type OpenHoldVariables = ConfirmCollectionVariables & {
+  kind: HoldKind;
+  reason: string;
+};
+
+export type ResolveHoldVariables = ConfirmCollectionVariables & {
+  /** The action that opened the hold. */
+  holdId: string;
+  note: string;
+  /** Required for a lost ticket, and only allowed there. */
+  proof?: HoldProof;
+};
 
 /** `isRepeat` is true if an earlier request with this action ID counted. */
 export type ConfirmedCollection = Ticket & { isRepeat: boolean };
@@ -178,6 +224,31 @@ export async function confirmCollection({
 }: ConfirmCollectionVariables): Promise<ApiResponse<ConfirmedCollection>> {
   const response = await api.post<ApiResponse<ConfirmedCollection>>(
     `/tickets/${ticketId}/collection`,
+    body,
+  );
+
+  return response.data;
+}
+
+export async function openHold({
+  ticketId,
+  ...body
+}: OpenHoldVariables): Promise<ApiResponse<Ticket>> {
+  const response = await api.post<ApiResponse<Ticket>>(
+    `/tickets/${ticketId}/holds`,
+    body,
+  );
+
+  return response.data;
+}
+
+export async function resolveHold({
+  ticketId,
+  holdId,
+  ...body
+}: ResolveHoldVariables): Promise<ApiResponse<Ticket>> {
+  const response = await api.post<ApiResponse<Ticket>>(
+    `/tickets/${ticketId}/holds/${holdId}/resolution`,
     body,
   );
 

@@ -15,6 +15,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -68,6 +69,7 @@ const READY: Ticket = {
   changes: [],
   payment: PAYMENT,
   collection: null,
+  holds: [],
 };
 
 const UNFINISHED: Ticket = {
@@ -209,6 +211,7 @@ async function openTicket({
         membershipId="ada"
         canChangeProgress={canChangeProgress}
         isCounterStaff={isCounterStaff}
+        isOwnerAtShop={false}
         shop={{ id: "shop-a", operatingMode }}
       />
     </QueryClientProvider>,
@@ -433,7 +436,7 @@ describe("a ticket that was already collected", () => {
     await screen.findByText("Don't hand anything over");
 
     expect(collection().textContent).toContain("Status: Not known yet");
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(within(collection()).queryAllByRole("button")).toEqual([]);
   });
 
   it("takes no more work, also from a page that is still open", async () => {
@@ -502,7 +505,7 @@ describe("a collection without a reply", () => {
     compareAndConfirm();
     await screen.findByRole("button", { name: "Check again" });
     expect(screen.getByText(KEEP)).toBeTruthy();
-    expect(screen.queryAllByRole("button")).toHaveLength(1);
+    expect(within(collection()).queryAllByRole("button")).toHaveLength(1);
     expect(Object.keys(sessionStorage)).toEqual([PENDING_KEY]);
 
     page.unmount();

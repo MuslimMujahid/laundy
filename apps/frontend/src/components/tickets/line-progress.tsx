@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import type { LineChangeRequest } from "@/lib/hooks/use-line-progress";
-import type { TicketLine } from "@/lib/services/api/tickets/tickets.api";
+import type {
+  LineChangeRequest,
+  TicketLine,
+} from "@/lib/services/api/tickets/tickets.api";
 import { formatQuantity } from "@/lib/utils/pricing";
 import { PROGRESS_LABELS } from "./progress-labels";
 import { ReopenForm } from "./reopen-form";

@@ -167,7 +167,9 @@ One promised time governs the entire ticket. An unfinished active ticket is over
 
 **Acceptance example.** At 14:00, a ticket due at 14:00 is not yet overdue. At 14:01 with one unfinished line it counts once. At 14:12 the final line finishes. The ticket leaves the active overdue list and appears under awaiting collection, even if unpaid. On collection it leaves that list too.
 
-**Proposed.** Sort overdue tickets by earliest promise. Show unfinished services and the original promise. Retain actual completion for later review. Exclude cancelled and collected orders from both active lists. Use the shop's local time. Require an owner reason for promise changes and preserve the original.
+**Proposed.** Sort overdue tickets by earliest promise. Show unfinished services and the original promise. Retain actual completion for later review. Exclude cancelled and collected orders from both active lists. Use the shop's local time.
+
+**Confirmed on 26 December 2026, under the project owner's standing agreement to recommended answers.** The owner at the shop may change a promise under EXC-01, with a reason. The history keeps the original.
 
 ### PAY-01 · Record full payment · P0 · Confirmed
 
@@ -190,7 +192,13 @@ Verify the ticket, check all lines and full payment, then confirm collection thr
 
 **EXC-01 · P0 · Confirmed.** Only the owner at the shop may correct or cancel an unpaid, uncollected order. Record a reason and preserve history. Require owner review and a recorded reason for conflicts or a lost ticket. Require independent proof before lost-ticket release. A name alone is insufficient. Without proof, keep collection blocked. Review never grants payment or collection rights. Handle paid disputes manually outside Laundy and suspend handover until resolved. Refund handling is deferred.
 
-**Checks.** Block a paid cancellation and a remote edit. Reject repeat collection after restart. Test a lost ticket without proof and a disputed paid ticket. Both remain held. Proposed correction rule: apply the stored rate to corrected weight and retain both totals. Exact proof and dispute clearance procedures need shop confirmation.
+**Checks.** Block a paid cancellation and a remote edit. Reject repeat collection after restart. Test a lost ticket without proof and a disputed paid ticket. Both remain held.
+
+**Confirmed on 26 December 2026, under the project owner's standing agreement to recommended answers.** Check these with the shop owner before real use.
+
+- **Corrected weight.** Apply the rate from intake and keep both totals.
+- **Lost ticket.** Two kinds of proof count: a photo or copy of the ticket that shows its reference, or an answered call or message to the phone number on the ticket. An identity card shows only a name, so it doesn't count.
+- **Dispute.** The owner settles it with the customer outside Laundy, then records how. Only then can the laundry be handed over.
 
 ## 6. Shared work and owner visibility
 
@@ -338,10 +346,10 @@ Run the first shop alongside paper until differences are reconciled. Preserve ph
 | Web pilot              | Supported browsers and computer inventory, shared-session timeout and how to verify at-shop access for staff and owner corrections | A role or a dashboard link alone cannot establish physical presence |
 | Transaction rollout    | Approve AUTH-02, including server authority for web-only shops, designated phone for hybrid shops and mode transitions             | Avoid competing counter actions during an outage                    |
 | Physical Android trial | Personal phone models and Android versions, build availability, network restrictions and expected peak load                        | Defines compatibility and what the timing evidence covers           |
-| Shop use               | Corrected weight procedure, physical bag identifiers and exact independent proof for lost tickets                                  | Keeps quotes and physical items traceable                           |
-| Live handover          | Initial assignment, exceptional recovery without release, conflict resolution options and paid dispute clearance                   | Avoids simultaneous authority and duplicate handovers               |
+| Shop use               | Physical bag identifiers. Confirm with the shop owner the corrected weight and lost-ticket proof in EXC-01                         | Keeps quotes and physical items traceable                           |
+| Live handover          | Initial assignment, exceptional recovery without release, and conflict resolution options                                          | Avoids simultaneous authority and duplicate handovers               |
 | Android release        | Minimum version after inventory and private test account readiness                                                                 | Defines install and update eligibility                              |
-| Owner reporting        | Active shift membership, shop time zone and promise edit policy                                                                    | Prevents misleading overdue counts                                  |
+| Owner reporting        | Active shift membership and shop time zone                                                                                         | Prevents misleading overdue counts                                  |
 | Real customer data     | Personal device safeguards, retention, backup operator, acceptable loss and recovery time                                          | Prevents unsupported security and recovery claims                   |
 | Commercial rollout     | Setup budget, monthly cost ceiling, daily volume, pilot date and maintenance owner                                                 | Establishes whether individual deployments are sustainable          |
 

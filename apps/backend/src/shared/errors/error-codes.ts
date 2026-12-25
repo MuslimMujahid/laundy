@@ -17,6 +17,12 @@ export const ErrorCodes = {
   ALREADY_PAID: 'ALREADY_PAID',
   /** The customer has already picked the ticket up. */
   ALREADY_COLLECTED: 'ALREADY_COLLECTED',
+  /** Something about the ticket must be settled before it can be collected. */
+  ON_HOLD: 'ON_HOLD',
+  /** The ticket already has an open hold of this kind. */
+  ALREADY_HELD: 'ALREADY_HELD',
+  /** The hold was settled before. */
+  HOLD_RESOLVED: 'HOLD_RESOLVED',
   /** A service on the ticket isn't finished. */
   NOT_READY: 'NOT_READY',
   /** The ticket has no payment yet. */

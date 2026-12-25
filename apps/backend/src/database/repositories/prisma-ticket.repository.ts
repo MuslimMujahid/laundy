@@ -2,13 +2,15 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infra/prisma';
 import type { PaginationInput } from '../../shared/pagination';
-import { ShopScope, Ticket, TicketAction } from '../entities';
+import { Hold, ShopScope, Ticket, TicketAction } from '../entities';
 import type {
   CreateTicketData,
   IIntakeTransaction,
   ITicketRepository,
   ITicketTransaction,
   SaveCollectionData,
+  SaveHoldData,
+  SaveHoldResolutionData,
   SaveLineChangeData,
   SavePaymentData,
   TicketListQuery,
@@ -69,6 +71,18 @@ const ticketSelect = {
   collection: {
     select: { actionId: true, action: { select: actionSelect } },
   },
+  holds: {
+    select: {
+      actionId: true,
+      kind: true,
+      reason: true,
+      note: true,
+      proof: true,
+      action: { select: actionSelect },
+      resolvedAction: { select: { actionId: true, ...actionSelect } },
+    },
+    orderBy: { action: { createdAt: 'desc' } },
+  },
 } as const satisfies Prisma.TicketSelect;
 
 const summarySelect = {
@@ -81,6 +95,7 @@ const summarySelect = {
   timeZone: true,
   readyAt: true,
   collectedAt: true,
+  openHoldCount: true,
   lines: {
     select: { label: true, progress: true },
     orderBy: { position: 'asc' },
@@ -89,10 +104,37 @@ const summarySelect = {
 
 type TicketRow = Prisma.TicketGetPayload<{ select: typeof ticketSelect }>;
 
+function toHold({
+  note,
+  proof,
+  action,
+  resolvedAction,
+  ...hold
+}: TicketRow['holds'][number]): Hold {
+  return {
+    ...hold,
+    staffName: action.membership.user.name,
+    openedAt: action.createdAt,
+    // The database refuses one without the other. If it ever happened, the
+    // hold would stay open, which is the safe side.
+    resolution:
+      resolvedAction && note !== null
+        ? {
+            actionId: resolvedAction.actionId,
+            note,
+            proof,
+            staffName: resolvedAction.membership.user.name,
+            resolvedAt: resolvedAction.createdAt,
+          }
+        : null,
+  };
+}
+
 function toTicket({
   lineChanges,
   payment,
   collection,
+  holds,
   ...ticket
 }: TicketRow): Ticket {
   return {
@@ -113,6 +155,7 @@ function toTicket({
       staffName: collection.action.membership.user.name,
       collectedAt: collection.action.createdAt,
     },
+    holds: holds.map(toHold),
   };
 }
 
@@ -296,6 +339,57 @@ class PrismaTicketTransaction
     await this.tx.ticket.update({
       where: { id: ticketId, providerId, shopId },
       data: { collectedAt },
+    });
+
+    return this.loadTicket(ticketId);
+  }
+
+  async saveHold(
+    { providerId, shopId }: ShopScope,
+    { ticketId, kind, reason, openedAt, action }: SaveHoldData,
+  ): Promise<Ticket> {
+    const scope = { providerId, shopId, ticketId };
+
+    await this.tx.action.create({
+      data: { ...action, ...scope, createdAt: openedAt },
+    });
+
+    await this.tx.hold.create({
+      data: { ...scope, actionId: action.actionId, kind, reason },
+    });
+
+    await this.tx.ticket.update({
+      where: { id: ticketId, providerId, shopId },
+      data: { openHoldCount: { increment: 1 } },
+    });
+
+    return this.loadTicket(ticketId);
+  }
+
+  async saveHoldResolution(
+    { providerId, shopId }: ShopScope,
+    data: SaveHoldResolutionData,
+  ): Promise<Ticket> {
+    const { ticketId, holdId, note, proof, resolvedAt, action } = data;
+    const scope = { providerId, shopId, ticketId };
+
+    await this.tx.action.create({
+      data: { ...action, ...scope, createdAt: resolvedAt },
+    });
+
+    await this.tx.hold.update({
+      where: {
+        shopId_actionId: { shopId, actionId: holdId },
+        providerId,
+        ticketId,
+        resolvedActionId: null,
+      },
+      data: { resolvedActionId: action.actionId, note, proof },
+    });
+
+    await this.tx.ticket.update({
+      where: { id: ticketId, providerId, shopId },
+      data: { openHoldCount: { decrement: 1 } },
     });
 
     return this.loadTicket(ticketId);

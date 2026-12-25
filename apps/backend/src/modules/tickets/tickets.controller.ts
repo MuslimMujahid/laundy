@@ -17,7 +17,9 @@ import {
   ConfirmCollectionDto,
   CreateTicketDto,
   ListTicketsDto,
+  OpenHoldDto,
   RecordPaymentDto,
+  ResolveHoldDto,
   SearchTicketsDto,
 } from './dto';
 import {
@@ -26,12 +28,15 @@ import {
   CreateTicketService,
   FindTicketService,
   ListTicketsService,
+  OpenHoldService,
   RecordPaymentService,
+  ResolveHoldService,
   SearchTicketsService,
 } from './services';
 import { withStatus } from './ticket-status';
 
-const TICKET_STAFF: StaffRole[] = ['counter', 'processing'];
+/** The owner reviews tickets at the shop, but never from elsewhere. */
+const TICKET_STAFF: StaffRole[] = ['counter', 'processing', 'owner'];
 
 @Controller('tickets')
 export class TicketsController {
@@ -41,6 +46,8 @@ export class TicketsController {
     private readonly changeLineProgress: ChangeLineProgressService,
     private readonly recordPayment: RecordPaymentService,
     private readonly confirmCollection: ConfirmCollectionService,
+    private readonly openHold: OpenHoldService,
+    private readonly resolveHold: ResolveHoldService,
     private readonly findTicket: FindTicketService,
     private readonly listTickets: ListTicketsService,
     private readonly searchTickets: SearchTicketsService,
@@ -121,6 +128,29 @@ export class TicketsController {
 
     // Only the first request may tell staff to hand over the laundry.
     return { ...withStatus(ticket), isRepeat };
+  }
+
+  @Post(':ticketId/holds')
+  @HttpCode(HttpStatus.OK)
+  async hold(
+    @Session() session: UserSession,
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Body() body: OpenHoldDto,
+  ) {
+    return withStatus(await this.openHold.open(session, { ...body, ticketId }));
+  }
+
+  @Post(':ticketId/holds/:holdId/resolution')
+  @HttpCode(HttpStatus.OK)
+  async settleHold(
+    @Session() session: UserSession,
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Param('holdId', ParseUUIDPipe) holdId: string,
+    @Body() body: ResolveHoldDto,
+  ) {
+    return withStatus(
+      await this.resolveHold.resolve(session, { ...body, ticketId, holdId }),
+    );
   }
 
   @Get('by-reference/:reference')

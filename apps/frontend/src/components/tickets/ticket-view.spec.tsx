@@ -54,6 +54,7 @@ function ticketWith(
     changes,
     payment: null,
     collection: null,
+    holds: [],
   };
 }
 
@@ -167,6 +168,7 @@ async function openTicket(canChangeProgress = true, reference = "W-0001") {
         membershipId="ada"
         canChangeProgress={canChangeProgress}
         isCounterStaff={false}
+        isOwnerAtShop={false}
         shop={{ id: "shop-a", operatingMode: "web" }}
       />
     </QueryClientProvider>,

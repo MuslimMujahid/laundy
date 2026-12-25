@@ -1,20 +1,10 @@
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { useAppForm } from "@/lib/hooks/forms";
+import { ReasonField, reasonSchema } from "./reason-field";
 
 const reopenSchema = z.object({
-  reason: z
-    .string()
-    .trim()
-    .min(1, "Enter why this is being reopened")
-    .max(200, "Use at most 200 characters"),
+  reason: reasonSchema("Enter why this is being reopened"),
 });
 
 type ReopenFormProps = {
@@ -32,10 +22,6 @@ export function ReopenForm({
   onSubmit,
   onCancel,
 }: ReopenFormProps) {
-  const inputId = `reason-${lineId}`;
-  const hintId = `${inputId}-hint`;
-  const errorId = `${inputId}-error`;
-
   const form = useAppForm({
     defaultValues: { reason: "" },
     validators: { onSubmit: reopenSchema },
@@ -57,34 +43,17 @@ export function ReopenForm({
       }}
     >
       <form.Field name="reason">
-        {(field) => {
-          const { errors } = field.state.meta;
-          const hasError = errors.length > 0;
-
-          return (
-            <Field data-invalid={hasError}>
-              <FieldLabel htmlFor={inputId}>
-                Why is {label} being reopened?
-              </FieldLabel>
-              <Input
-                id={inputId}
-                autoFocus
-                data-next-focus
-                autoComplete="off"
-                value={field.state.value}
-                aria-invalid={hasError}
-                aria-describedby={hasError ? `${hintId} ${errorId}` : hintId}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-              <FieldDescription id={hintId}>
-                Everyone who opens this ticket can read this. Leave out customer
-                details.
-              </FieldDescription>
-              <FieldError id={errorId} errors={errors} />
-            </Field>
-          );
-        }}
+        {(field) => (
+          <ReasonField
+            id={`reason-${lineId}`}
+            label={`Why is ${label} being reopened?`}
+            autoFocus
+            value={field.state.value}
+            errors={field.state.meta.errors}
+            onBlur={field.handleBlur}
+            onChange={field.handleChange}
+          />
+        )}
       </form.Field>
       <div className="flex gap-2">
         <Button

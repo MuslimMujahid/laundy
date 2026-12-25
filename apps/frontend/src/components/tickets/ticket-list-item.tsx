@@ -26,11 +26,10 @@ export function TicketListItem({ ticket, children }: TicketListItemProps) {
         >
           {ticket.reference} · {ticket.customerName}
         </Link>
-        {ticket.isOverdue ? (
-          <span className="rounded-4xl bg-destructive/10 px-2.5 py-0.5 text-sm font-medium text-destructive">
-            Overdue
-          </span>
-        ) : null}
+        <span className="flex gap-2">
+          {ticket.isOnHold ? <WarningBadge>On hold</WarningBadge> : null}
+          {ticket.isOverdue ? <WarningBadge>Overdue</WarningBadge> : null}
+        </span>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         {children}
@@ -62,6 +61,14 @@ export function FoundTicketItem({ ticket }: { ticket: FoundTicket }) {
         {formatShopTime(ticket.intakeAt, ticket.timeZone)}
       </TicketFact>
     </TicketListItem>
+  );
+}
+
+function WarningBadge({ children }: { children: string }) {
+  return (
+    <span className="rounded-4xl bg-destructive/10 px-2.5 py-0.5 text-sm font-medium text-destructive">
+      {children}
+    </span>
   );
 }
 

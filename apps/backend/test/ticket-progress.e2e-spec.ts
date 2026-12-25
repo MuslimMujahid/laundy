@@ -594,9 +594,17 @@ describe('Service progress (e2e)', () => {
       let isWaiting = false;
 
       while (!isWaiting) {
+        // PostgreSQL shows a transaction the same sessions until this is
+        // called, so a connection opened since then would stay hidden.
+        await tx.$executeRaw`SELECT pg_stat_clear_snapshot()`;
+
+        // Other test files use the same database at the same time, and only
+        // this app's own load counts.
         const waiting = await tx.$queryRaw<unknown[]>`
           SELECT 1 FROM pg_locks
+          JOIN pg_stat_activity USING (pid)
           WHERE relation = '"line_change"'::regclass AND NOT granted
+            AND application_name = current_setting('application_name')
         `;
 
         isWaiting = waiting.length > 0;

@@ -15,6 +15,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -57,6 +58,7 @@ const UNPAID: Ticket = {
   changes: [],
   payment: null,
   collection: null,
+  holds: [],
 };
 
 const paidBy = (staffName: string, actionId: string): Ticket => ({
@@ -231,6 +233,7 @@ async function openTicket(
       membershipId="ada"
       canChangeProgress={canChangeProgress}
       isCounterStaff={isCounterStaff}
+      isOwnerAtShop={false}
       shop={{ id: "shop-a", operatingMode }}
     />,
   );
@@ -254,6 +257,8 @@ async function openTicketDuring(prepare: () => void) {
 
   await openTicket();
 }
+
+const payment = () => screen.getByRole("region", { name: "Payment" });
 
 const button = (name: string) =>
   screen.getByRole<HTMLButtonElement>("button", { name });
@@ -302,7 +307,7 @@ describe("recording a payment", () => {
       /Status: Paid, Rp54,000Recorded by Ada, 25 December 2026/,
     );
 
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(within(payment()).queryAllByRole("button")).toEqual([]);
 
     expect(backend.sent).toEqual([
       {
@@ -331,7 +336,7 @@ describe("recording a payment", () => {
     await openTicket();
 
     expect(paymentText().textContent).toContain("Recorded by Budi");
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(within(payment()).queryAllByRole("button")).toEqual([]);
   });
 
   it("shows only the status to staff who don't take payments", async () => {
@@ -684,7 +689,7 @@ describe("a refused payment", () => {
     await screen.findByText("This ticket had already been paid");
 
     expect(paymentText().textContent).toContain("Recorded by Budi");
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(within(payment()).queryAllByRole("button")).toEqual([]);
     expect(sessionStorage.length).toBe(0);
   });
 
@@ -696,7 +701,7 @@ describe("a refused payment", () => {
     await screen.findByText("This ticket had already been paid");
 
     expect(paymentText().textContent).toContain("Status: Not known yet");
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(within(payment()).queryAllByRole("button")).toEqual([]);
   });
 
   it("says why and can be tried again", async () => {

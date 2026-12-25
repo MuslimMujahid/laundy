@@ -50,6 +50,7 @@ function ticket(
     status: "received",
     readyAt: null,
     collectedAt: null,
+    isOnHold: false,
     isOverdue: false,
     unfinishedServices: ["Bed Cover"],
     ...changes,
@@ -634,6 +635,16 @@ describe("searching", () => {
   });
 });
 
+it("marks a ticket on hold in a list and in search results", async () => {
+  backend.lists.unfinished = [ticket("W-1", { isOnHold: true })];
+  await open();
+
+  const listed = (await screen.findByText(/^W-1 ·/)).closest("li");
+
+  expect(listed?.textContent).toContain("On hold");
+  expect(listed?.textContent).not.toContain("Overdue");
+});
+
 describe("who can see tickets", () => {
   it("includes processing staff, who get a link from the start page", async () => {
     backend.session.roles = ["processing"];
@@ -648,6 +659,13 @@ describe("who can see tickets", () => {
     await screen.findByText("Showing 1 of 1");
   });
 
+  it("includes the owner at the shop", async () => {
+    backend.session.roles = ["owner"];
+    backend.lists.unfinished = tickets(1);
+    await open();
+    await screen.findByText("Showing 1 of 1");
+  });
+
   it.each([
     [
       "an owner elsewhere",
@@ -655,9 +673,9 @@ describe("who can see tickets", () => {
       "Tickets can only be viewed at the shop.",
     ],
     [
-      "an owner without another role",
-      { context: "shop", roles: ["owner"] },
-      "Only counter and processing staff can view tickets.",
+      "someone without a role",
+      { context: "shop", roles: [] },
+      "This account has no role at this shop yet. Ask the owner for one.",
     ],
   ] as const)("excludes %s", async (_, { context, roles }, message) => {
     backend.session = { ...backend.session, context, roles: [...roles] };

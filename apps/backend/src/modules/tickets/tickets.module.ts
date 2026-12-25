@@ -10,7 +10,9 @@ import {
   CreateTicketService,
   FindTicketService,
   ListTicketsService,
+  OpenHoldService,
   RecordPaymentService,
+  ResolveHoldService,
   SearchTicketsService,
 } from './services';
 import { TicketsController } from './tickets.controller';
@@ -26,7 +28,9 @@ import { TicketsController } from './tickets.controller';
     ConfirmCollectionService,
     FindTicketService,
     ListTicketsService,
+    OpenHoldService,
     RecordPaymentService,
+    ResolveHoldService,
     SearchTicketsService,
   ],
 })
