@@ -1,16 +1,13 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { formatShopTime } from "@/lib/utils/shop-time";
 
-type StaleTicketNoticeProps = {
-  /** When the server last confirmed the ticket, in milliseconds. */
+type StaleNoticeProps = {
+  /** When the server last confirmed what is shown, in milliseconds. */
   confirmedAt: number;
   timeZone: string;
 };
 
-export function StaleTicketNotice({
-  confirmedAt,
-  timeZone,
-}: StaleTicketNoticeProps) {
+export function StaleNotice({ confirmedAt, timeZone }: StaleNoticeProps) {
   return (
     <Alert>
       <AlertTitle>This may be out of date</AlertTitle>

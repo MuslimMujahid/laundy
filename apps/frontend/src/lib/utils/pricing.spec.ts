@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatQuantity,
   formatRupiah,
+  parsePrice,
   parseQuantity,
   previewAmount,
   toQuantityText,
@@ -71,5 +72,31 @@ describe("toQuantityText", () => {
 
   it("shows pieces as they are", () => {
     expect(toQuantityText(2, "piece")).toBe("2");
+  });
+});
+
+describe("parsePrice", () => {
+  it.each([
+    ["1", 1],
+    ["7000", 7000],
+    [" 7.000 ", 7000],
+    ["7,000", 7000],
+    ["10.000.000", 10_000_000],
+  ])("reads %o as %o rupiah", (text, amountIdr) => {
+    expect(parsePrice(text)).toBe(amountIdr);
+  });
+
+  it.each([
+    "",
+    "0",
+    "-5",
+    "7.5",
+    "7.00",
+    "7.0000",
+    "1e3",
+    "10000001",
+    "Rp7000",
+  ])("refuses %o", (text) => {
+    expect(parsePrice(text)).toBeNull();
   });
 });

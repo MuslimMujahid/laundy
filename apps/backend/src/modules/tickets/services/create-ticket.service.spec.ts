@@ -24,6 +24,8 @@ async function saveWithPromise(promisedAt: Date) {
     findCurrentRates: () =>
       Promise.resolve({
         version: 1,
+        setAt: new Date(),
+        staffName: null,
         rates: [
           {
             rateId: 'rate',

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { describedBy, type FieldProps } from "@/components/forms/field-props";
 import {
   Field,
   FieldDescription,
@@ -9,71 +9,7 @@ import { Input } from "@/components/ui/input";
 import type { ServiceUnit } from "@/lib/services/api/shop/shop.api";
 import { formatRupiah } from "@/lib/utils/pricing";
 
-type FieldErrors = ({ message?: string } | undefined)[];
-
-type OrderFieldProps = {
-  id: string;
-  value: string;
-  errors: FieldErrors;
-  onBlur: () => void;
-  onChange: (value: string) => void;
-};
-
-const describedBy = (...ids: (string | false)[]) =>
-  ids.filter(Boolean).join(" ") || undefined;
-
-type TextFieldProps = OrderFieldProps & {
-  label: string;
-  hint?: ReactNode;
-  type?: "text" | "tel" | "datetime-local";
-  autoFocus?: boolean;
-  readOnly?: boolean;
-};
-
-/** One detail of an order, such as the customer's name. */
-export function OrderTextField({
-  id,
-  label,
-  hint,
-  type = "text",
-  value,
-  errors,
-  autoFocus,
-  readOnly,
-  onBlur,
-  onChange,
-}: TextFieldProps) {
-  const hasError = errors.length > 0;
-  const hintId = `${id}-hint`;
-  const errorId = `${id}-error`;
-
-  return (
-    <Field data-invalid={hasError}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input
-        id={id}
-        type={type}
-        autoComplete="off"
-        autoFocus={autoFocus}
-        readOnly={readOnly}
-        value={value}
-        aria-invalid={hasError}
-        aria-describedby={describedBy(
-          hint !== undefined && hintId,
-          hasError && errorId,
-        )}
-        onBlur={onBlur}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      {hint === undefined ? null : (
-        <FieldDescription id={hintId}>{hint}</FieldDescription>
-      )}
-      <FieldError id={errorId} errors={errors} />
-    </Field>
-  );
-}
-
-type QuantityFieldProps = OrderFieldProps & {
+type QuantityFieldProps = FieldProps & {
   label: string;
   unit: ServiceUnit;
   /** What one unit costs. */

@@ -104,7 +104,7 @@ Create two trial shops with made-up staff accounts in the development database. 
 TRIAL_PASSWORD=... bun run --cwd apps/backend trial:seed
 ```
 
-Sign in at [http://localhost:3000](http://localhost:3000) as `counter-a@trial.example`. Use `combined-a@trial.example` to also start and finish services. The API refuses shop data until the session is marked as being at the shop, so mark it and reload the page. Do this after every sign-in:
+Sign in at [http://localhost:3000](http://localhost:3000) as `counter-a@trial.example`. Use `combined-a@trial.example` to also start and finish services. The API refuses shop data until the session is marked as being at the shop, so mark it and reload the page. Do this after every sign-in. `owner-a@trial.example` can also set the [prices](specs/008_service_prices.md), and may be marked as `remote`:
 
 ```sh
 bun run --cwd apps/backend trial:mark-session counter-a@trial.example shop

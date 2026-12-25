@@ -8,13 +8,13 @@ import {
   HoldResolution,
   LineChange,
   Payment,
-  ShopAccess,
   ShopScope,
   Ticket,
   TicketAction,
   TicketLine,
   TicketSummary,
 } from '../entities';
+import type { IShopTransaction } from './shop-transaction.interface';
 
 /** Every line starts as received, so its progress isn't given. */
 export type NewTicketLine = Omit<
@@ -100,20 +100,11 @@ export type SaveCancellationData = Pick<
 };
 
 /** What every change to a ticket needs, inside a single transaction. */
-interface IShopTransaction {
-  findAccess(sessionId: string, userId: string): Promise<ShopAccess | null>;
-
-  /**
-   * Makes other changes at this shop wait until this one ends. A repeat sent at
-   * the same time then finds the first one's action instead of racing it, and
-   * two people finishing the last two lines can't both see the other unfinished.
-   */
-  lockShop(scope: ShopScope): Promise<void>;
-
+interface IActionTransaction extends IShopTransaction {
   findAction(scope: ShopScope, actionId: string): Promise<TicketAction | null>;
 }
 
-export interface IIntakeTransaction extends IShopTransaction {
+export interface IIntakeTransaction extends IActionTransaction {
   findCurrentRates(scope: ShopScope): Promise<CurrentRates | null>;
 
   /** Takes the shop's next reference and saves the ticket, lines and action. */
@@ -121,7 +112,7 @@ export interface IIntakeTransaction extends IShopTransaction {
 }
 
 /** For changing a ticket that already exists. */
-export interface ITicketTransaction extends IShopTransaction {
+export interface ITicketTransaction extends IActionTransaction {
   findTicket(scope: ShopScope, ticketId: string): Promise<Ticket | null>;
 
   /** Saves the line, the ticket's ready time, the action and the history. */

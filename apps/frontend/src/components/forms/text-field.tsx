@@ -1,0 +1,63 @@
+import type { ReactNode } from "react";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { describedBy, type FieldProps } from "./field-props";
+
+type TextFieldProps = FieldProps & {
+  label: string;
+  hint?: ReactNode;
+  type?: "text" | "tel" | "datetime-local";
+  inputMode?: "numeric";
+  autoFocus?: boolean;
+  readOnly?: boolean;
+};
+
+/** One line of text with its label, hint and errors. */
+export function TextField({
+  id,
+  label,
+  hint,
+  type = "text",
+  inputMode,
+  value,
+  errors,
+  autoFocus,
+  readOnly,
+  onBlur,
+  onChange,
+}: TextFieldProps) {
+  const hasError = errors.length > 0;
+  const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
+
+  return (
+    <Field data-invalid={hasError}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Input
+        id={id}
+        type={type}
+        inputMode={inputMode}
+        autoComplete="off"
+        autoFocus={autoFocus}
+        readOnly={readOnly}
+        value={value}
+        aria-invalid={hasError}
+        aria-describedby={describedBy(
+          hint !== undefined && hintId,
+          hasError && errorId,
+        )}
+        onBlur={onBlur}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {hint === undefined ? null : (
+        <FieldDescription id={hintId}>{hint}</FieldDescription>
+      )}
+      <FieldError id={errorId} errors={errors} />
+    </Field>
+  );
+}

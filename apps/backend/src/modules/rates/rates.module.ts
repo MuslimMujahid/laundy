@@ -3,7 +3,7 @@ import { RATE_REPOSITORY } from '../../database/interfaces';
 import { PrismaRateRepository } from '../../database/repositories';
 import { ShopSessionModule } from '../shop-session/shop-session.module';
 import { RatesController } from './rates.controller';
-import { GetCurrentRatesService } from './services';
+import { GetCurrentRatesService, SetRatesService } from './services';
 
 @Module({
   imports: [ShopSessionModule],
@@ -11,6 +11,7 @@ import { GetCurrentRatesService } from './services';
   providers: [
     { provide: RATE_REPOSITORY, useClass: PrismaRateRepository },
     GetCurrentRatesService,
+    SetRatesService,
   ],
 })
 export class RatesModule {}

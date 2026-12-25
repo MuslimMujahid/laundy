@@ -1,28 +1,51 @@
-import { Controller, Get } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
+import type { CurrentRates, ServiceRate } from '../../database/entities';
 import { AuthorizeShopService } from '../shop-session/services';
-import { GetCurrentRatesService } from './services';
+import { SetRatesDto } from './dto';
+import { GetCurrentRatesService, SetRatesService } from './services';
+
+const toServices = (rates: ServiceRate[]) =>
+  rates.map(({ serviceId, label, unit, amountIdr }) => ({
+    serviceId,
+    label,
+    unit,
+    amountIdr,
+  }));
+
+/** What the owner sees. A new shop has version 0 and no services. */
+const toPriceList = (current: CurrentRates | null) => ({
+  version: current?.version ?? 0,
+  setAt: current?.setAt ?? null,
+  staffName: current?.staffName ?? null,
+  services: toServices(current?.rates ?? []),
+});
 
 @Controller('rates')
 export class RatesController {
   constructor(
     private readonly authorizeShop: AuthorizeShopService,
     private readonly getCurrentRates: GetCurrentRatesService,
+    private readonly setRates: SetRatesService,
   ) {}
+
+  @Get()
+  async list(@Session() session: UserSession) {
+    const access = await this.authorizeShop.owner(session);
+
+    return toPriceList(await this.getCurrentRates.ifAny(access));
+  }
+
+  @Post()
+  async set(@Session() session: UserSession, @Body() body: SetRatesDto) {
+    return toPriceList(await this.setRates.set(session, body));
+  }
 
   @Get('current')
   async current(@Session() session: UserSession) {
     const access = await this.authorizeShop.atShop(session, ['counter']);
     const { version, rates } = await this.getCurrentRates.forShop(access);
 
-    return {
-      version,
-      services: rates.map(({ serviceId, label, unit, amountIdr }) => ({
-        serviceId,
-        label,
-        unit,
-        amountIdr,
-      })),
-    };
+    return { version, services: toServices(rates) };
   }
 }

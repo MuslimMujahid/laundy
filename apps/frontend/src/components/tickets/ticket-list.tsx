@@ -7,8 +7,8 @@ import type { TicketList as TicketListName } from "@/lib/services/api/tickets/ti
 import { ticketListQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
 import { formatShopTime } from "@/lib/utils/shop-time";
 import { LIST_LABELS } from "./list-labels";
-import { LoadFailure } from "./load-failure";
-import { StaleTicketNotice } from "./stale-ticket-notice";
+import { LoadFailure } from "@/components/shop/load-failure";
+import { StaleNotice } from "@/components/shop/stale-notice";
 import { TicketListItem } from "./ticket-list-item";
 import { TicketSection } from "./ticket-section";
 
@@ -85,7 +85,7 @@ export function TicketList({ list, membershipId, timeZone }: TicketListProps) {
   return (
     <TicketSection title={title}>
       {pages && (!isOnline || listQuery.isError) ? (
-        <StaleTicketNotice confirmedAt={confirmedAt} timeZone={timeZone} />
+        <StaleNotice confirmedAt={confirmedAt} timeZone={timeZone} />
       ) : null}
 
       {pages ? (

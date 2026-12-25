@@ -13,3 +13,10 @@ export function trimToOptional(params: TransformFnParams): unknown {
 
   return value === '' ? undefined : value;
 }
+
+/** For names that must look the same if they are the same. */
+export function toSingleSpaced({ value }: TransformFnParams): unknown {
+  return typeof value === 'string'
+    ? value.normalize().trim().replace(/\s+/g, ' ')
+    : value;
+}

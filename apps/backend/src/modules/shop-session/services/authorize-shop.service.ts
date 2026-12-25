@@ -42,22 +42,46 @@ export class AuthorizeShopService {
       throw forbidden('This is only possible from a session at the shop');
     }
 
-    if (!member.roles.some((role) => roles.includes(role))) {
-      throw forbidden(`This needs one of these roles: ${roles.join(', ')}`);
-    }
-
-    return member;
+    return this.requireRole(member, roles);
   }
 
-  /**
-   * The same check for a change sent from a page. Tabs share one session, so a
-   * page can still be open after a colleague signed in elsewhere in the browser.
-   * Its changes must not be recorded in the colleague's name.
-   */
+  /** The same check for a change sent from a page. */
   requireAtShopAs(
     membershipId: string,
     access: ShopAccess | null,
     roles: StaffRole[],
+  ): ShopAccess {
+    return this.requireAtShop(this.requireSame(membershipId, access), roles);
+  }
+
+  /** The session's shop, if it belongs to an owner, at the shop or elsewhere. */
+  async owner(session: UserSession): Promise<ShopAccess> {
+    return this.requireRole(await this.member(session), ['owner']);
+  }
+
+  /** The same check for a change sent from a page. */
+  requireOwnerAs(membershipId: string, access: ShopAccess | null): ShopAccess {
+    return this.requireRole(this.requireSame(membershipId, access), ['owner']);
+  }
+
+  /**
+   * Payments and pickups need a single authority. In a web-only shop that is
+   * the server. In any other shop it is the designated phone.
+   */
+  requireServerApproval({ operatingMode }: ShopAccess): void {
+    if (operatingMode !== 'web') {
+      throw forbidden('This shop approves this on its designated phone');
+    }
+  }
+
+  /**
+   * Tabs share one session, so a page can still be open after a colleague
+   * signed in elsewhere in the browser. Its changes must not be recorded in the
+   * colleague's name.
+   */
+  private requireSame(
+    membershipId: string,
+    access: ShopAccess | null,
   ): ShopAccess {
     const member = this.requireMember(access);
 
@@ -69,17 +93,15 @@ export class AuthorizeShopService {
       });
     }
 
-    return this.requireAtShop(member, roles);
+    return member;
   }
 
-  /**
-   * Payments and pickups need a single authority. In a web-only shop that is
-   * the server. In any other shop it is the designated phone.
-   */
-  requireServerApproval({ operatingMode }: ShopAccess): void {
-    if (operatingMode !== 'web') {
-      throw forbidden('This shop approves this on its designated phone');
+  private requireRole(member: ShopAccess, roles: StaffRole[]): ShopAccess {
+    if (!member.roles.some((role) => roles.includes(role))) {
+      throw forbidden(`This needs one of these roles: ${roles.join(', ')}`);
     }
+
+    return member;
   }
 
   private requireMember(access: ShopAccess | null): ShopAccess {

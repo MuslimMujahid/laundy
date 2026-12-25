@@ -1,7 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsUUID, Max, Min } from 'class-validator';
 import type { TicketList } from '../../../database/interfaces';
-import { MAX_INTEGER } from '../services/quote-ticket';
+import { MAX_INTEGER } from '../../../shared/validation';
 
 export class ListTicketsDto {
   /** Who the page was opened by, from `GET /shop-session`. */

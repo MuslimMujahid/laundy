@@ -12,8 +12,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import type { LineChangeKind } from '../../../database/entities';
-import { MAX_INTEGER } from '../services/quote-ticket';
-import { NUL, trim } from './text';
+import { MAX_INTEGER, NUL, trim } from '../../../shared/validation';
 
 export class ChangeLineProgressDto {
   @IsUUID()

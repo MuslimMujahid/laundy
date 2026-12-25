@@ -1,10 +1,21 @@
-import { queryOptions } from "@tanstack/react-query";
-import { getCurrentRates, getShopSession } from "./shop.api";
+import {
+  queryOptions,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { getApiError } from "@/lib/services/api/api";
+import {
+  getCurrentRates,
+  getPriceList,
+  getShopSession,
+  setPrices,
+} from "./shop.api";
 
 export const shopQueryKeys = {
   all: ["shop"] as const,
   session: () => [...shopQueryKeys.all, "session"] as const,
   rates: () => [...shopQueryKeys.all, "rates"] as const,
+  prices: () => [...shopQueryKeys.all, "prices"] as const,
 };
 
 /** Refetched when the tab regains focus, which notices a sign-out elsewhere. */
@@ -22,3 +33,31 @@ export const currentRatesQueryOptions = () =>
     staleTime: Infinity,
     gcTime: 0,
   });
+
+export const priceListQueryOptions = () =>
+  queryOptions({ queryKey: shopQueryKeys.prices(), queryFn: getPriceList });
+
+/** Fails at once while offline, so a price can't change after the owner left. */
+export function useSetPrices() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: setPrices,
+    networkMode: "always",
+    onSuccess: async (saved) => {
+      const { queryKey } = priceListQueryOptions();
+
+      // A request already on its way may carry the prices from before.
+      await queryClient.cancelQueries({ queryKey });
+
+      queryClient.setQueryData(queryKey, (shown) =>
+        shown && shown.data.version > saved.data.version ? shown : saved,
+      );
+    },
+    onError: (error) => {
+      if (getApiError(error)?.code === "RATES_CHANGED") {
+        void queryClient.invalidateQueries(priceListQueryOptions());
+      }
+    },
+  });
+}

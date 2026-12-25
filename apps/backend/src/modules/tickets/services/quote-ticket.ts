@@ -1,9 +1,7 @@
 import type { ServiceRate, TicketLine } from '../../../database/entities';
 import type { NewTicketLine } from '../../../database/interfaces';
-import { badRequest } from './bad-request';
-
-/** The largest value of a PostgreSQL integer column. */
-export const MAX_INTEGER = 2_147_483_647;
+import { badRequest } from '../../../shared/errors';
+import { MAX_INTEGER } from '../../../shared/validation';
 
 export type Quote = {
   lines: NewTicketLine[];

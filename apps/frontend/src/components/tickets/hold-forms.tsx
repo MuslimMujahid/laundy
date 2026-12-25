@@ -1,14 +1,6 @@
-import { useLayoutEffect, useRef } from "react";
+import { Choice } from "@/components/forms/choice";
+import { choiceSchema } from "@/components/forms/choice-schema";
 import { z } from "zod";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useAppForm } from "@/lib/hooks/forms";
 import type {
   Hold,
@@ -19,98 +11,10 @@ import type {
 import { FormFrame, type FormFrameProps } from "./form-frame";
 import { ReasonField, reasonSchema } from "./reason-field";
 
-type ChoiceProps<Value extends string> = {
-  name: string;
-  legend: string;
-  hint?: string;
-  value: Value | null;
-  options: { value: Value; label: string }[];
-  errors: ({ message?: string } | undefined)[];
-  onChange: (value: Value) => void;
-};
-
-/** One of a few answers, none of them chosen in advance. */
-function Choice<Value extends string>({
-  name,
-  legend,
-  hint,
-  value,
-  options,
-  errors,
-  onChange,
-}: ChoiceProps<Value>) {
-  const groupRef = useRef<HTMLDivElement>(null);
-  const hasError = errors.length > 0;
-
-  // The first thing to answer. The radio buttons ignore `autoFocus`.
-  useLayoutEffect(
-    () => groupRef.current?.querySelector<HTMLElement>("[role=radio]")?.focus(),
-    [],
-  );
-
-  const describedBy = [
-    hint ? `${name}-hint` : null,
-    hasError ? `${name}-error` : null,
-  ]
-    .filter((id) => id !== null)
-    .join(" ");
-
-  return (
-    <FieldSet>
-      <FieldLegend id={`${name}-legend`} variant="label">
-        {legend}
-      </FieldLegend>
-      {hint ? (
-        <FieldDescription id={`${name}-hint`}>{hint}</FieldDescription>
-      ) : null}
-      <RadioGroup
-        ref={groupRef}
-        aria-labelledby={`${name}-legend`}
-        aria-describedby={describedBy || undefined}
-        aria-invalid={hasError}
-        value={value}
-        onValueChange={(chosen) => onChange(chosen as Value)}
-      >
-        {options.map((option) => (
-          <Field key={option.value} orientation="horizontal">
-            <RadioGroupItem
-              id={`${name}-${option.value}`}
-              value={option.value}
-            />
-            <FieldLabel htmlFor={`${name}-${option.value}`}>
-              {option.label}
-            </FieldLabel>
-          </Field>
-        ))}
-      </RadioGroup>
-      <FieldError id={`${name}-error`} errors={errors} />
-    </FieldSet>
-  );
-}
-
 const HOLD_QUESTIONS: Record<HoldKind, string> = {
   lost_ticket: "The customer has lost their ticket",
   dispute: "The customer disputes the order",
 };
-
-/** One of these values. Null until one is chosen, which is an error. */
-function choiceSchema<Value extends string>(
-  values: readonly Value[],
-  missing: string,
-) {
-  return z
-    .enum(values, { error: missing })
-    .nullable()
-    .transform((value, context) => {
-      if (value === null) {
-        context.addIssue({ code: "custom", message: missing });
-
-        return z.NEVER;
-      }
-
-      return value;
-    });
-}
 
 const createHoldSchema = (kinds: HoldKind[]) =>
   z.object({
@@ -154,6 +58,7 @@ export function PutOnHoldForm({
       <form.Field name="kind">
         {(field) => (
           <Choice
+            startsFocused
             name="hold-kind"
             legend="Why can't the laundry be handed over?"
             value={field.state.value}
@@ -243,6 +148,7 @@ function LostTicketForm({
       <form.Field name="proof">
         {(field) => (
           <Choice
+            startsFocused
             name="hold-proof"
             legend="What shows that this is the customer?"
             hint="A name or an identity card isn't enough. Without one of these, cancel and keep the laundry in the shop."

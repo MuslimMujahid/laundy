@@ -9,7 +9,7 @@ import {
   NotContains,
 } from 'class-validator';
 import type { HoldProof } from '../../../database/entities';
-import { NUL, trim } from './text';
+import { NUL, trim } from '../../../shared/validation';
 
 export class ResolveHoldDto {
   @IsUUID()

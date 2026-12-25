@@ -20,7 +20,7 @@ import type {
   TicketSearchQuery,
 } from '../interfaces';
 import { findCurrentRates } from './prisma-rate.repository';
-import { findShopAccess } from './prisma-shop-access.repository';
+import { PrismaShopTransaction } from './prisma-shop-transaction';
 
 /** Who took an action, and when. */
 const actionSelect = {
@@ -268,20 +268,9 @@ async function findAction(
 }
 
 class PrismaTicketTransaction
+  extends PrismaShopTransaction
   implements IIntakeTransaction, ITicketTransaction
 {
-  constructor(private readonly tx: Prisma.TransactionClient) {}
-
-  findAccess(sessionId: string, userId: string) {
-    return findShopAccess(this.tx, sessionId, userId);
-  }
-
-  async lockShop({ shopId }: ShopScope): Promise<void> {
-    await this.tx.$queryRaw`
-      SELECT "id" FROM "shop" WHERE "id" = ${shopId}::uuid FOR UPDATE
-    `;
-  }
-
   findAction(scope: ShopScope, actionId: string) {
     return findAction(this.tx, scope, actionId);
   }

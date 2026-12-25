@@ -33,6 +33,23 @@ export type CurrentRates = {
   services: ServiceRate[];
 };
 
+/** The prices as the owner sees them. */
+export type PriceList = CurrentRates & {
+  /** Null for a shop without prices. Its version is 0. */
+  setAt: string | null;
+  /** Null for the prices that were made when the shop was set up. */
+  staffName: string | null;
+};
+
+export type SetPricesVariables = {
+  actionId: string;
+  membershipId: string;
+  expectedVersion: number;
+  /** Every current service that stays. One left out is no longer offered. */
+  prices: Pick<ServiceRate, "serviceId" | "amountIdr">[];
+  newServices: Pick<ServiceRate, "label" | "unit" | "amountIdr">[];
+};
+
 export async function getShopSession(): Promise<ApiResponse<ShopSession>> {
   const response = await api.get<ApiResponse<ShopSession>>("/shop-session");
 
@@ -41,6 +58,20 @@ export async function getShopSession(): Promise<ApiResponse<ShopSession>> {
 
 export async function getCurrentRates(): Promise<ApiResponse<CurrentRates>> {
   const response = await api.get<ApiResponse<CurrentRates>>("/rates/current");
+
+  return response.data;
+}
+
+export async function getPriceList(): Promise<ApiResponse<PriceList>> {
+  const response = await api.get<ApiResponse<PriceList>>("/rates");
+
+  return response.data;
+}
+
+export async function setPrices(
+  variables: SetPricesVariables,
+): Promise<ApiResponse<PriceList>> {
+  const response = await api.post<ApiResponse<PriceList>>("/rates", variables);
 
   return response.data;
 }

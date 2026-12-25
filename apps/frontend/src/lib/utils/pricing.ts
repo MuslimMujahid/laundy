@@ -42,6 +42,25 @@ export function parseQuantity(text: string, unit: ServiceUnit): number | null {
   return quantity > 0 && Number.isSafeInteger(quantity) ? quantity : null;
 }
 
+/** Far above any real price. The backend refuses more too. */
+export const MAX_PRICE_IDR = 10_000_000;
+
+/**
+ * Turns a typed price into whole rupiah. Returns null for anything else. A dot
+ * or comma can only separate thousands, because a rupiah has no smaller part.
+ */
+export function parsePrice(text: string): number | null {
+  const digits = text.trim();
+
+  if (!/^(\d+|\d{1,3}([.,]\d{3})+)$/.test(digits)) {
+    return null;
+  }
+
+  const amountIdr = Number(digits.replace(/[.,]/g, ""));
+
+  return amountIdr > 0 && amountIdr <= MAX_PRICE_IDR ? amountIdr : null;
+}
+
 /** A preview of the line amount. The backend calculates the one it saves. */
 export function previewAmount(
   quantity: number,

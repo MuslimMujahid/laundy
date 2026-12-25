@@ -13,8 +13,9 @@ export class GetCurrentRatesService {
     private readonly rateRepository: IRateRepository,
   ) {}
 
+  /** The rates to quote an order with. Refuses if there are none. */
   async forShop(scope: ShopScope): Promise<CurrentRates> {
-    const rates = await this.rateRepository.findCurrent(scope);
+    const rates = await this.ifAny(scope);
 
     if (!rates) {
       throw new ApiException({
@@ -25,5 +26,10 @@ export class GetCurrentRatesService {
     }
 
     return rates;
+  }
+
+  /** The current rates, or null for a shop that is still being set up. */
+  ifAny(scope: ShopScope): Promise<CurrentRates | null> {
+    return this.rateRepository.findCurrent(scope);
   }
 }

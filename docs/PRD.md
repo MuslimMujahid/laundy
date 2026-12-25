@@ -133,6 +133,8 @@ The owner sets rates. Staff enter quantities. Calculate each line from its quant
 
 **Acceptance.** If the first rate later becomes Rp8,000/kg, reopening the ticket still shows Rp54,000. A new ticket with the same quantities on a phone that received the new rate totals Rp57,000. A processing-only employee cannot change rates.
 
+**Confirmed on 26 December 2026, under the project owner's standing agreement to recommended answers.** The owner may set prices at the shop or elsewhere, add a service, and stop offering one. A price is whole rupiah from 1 to 10,000,000. The name and unit of a service never change. To change them, the owner stops offering it and adds a new one.
+
 **Validation.** Reject zero and negative quantities and fractional pieces. Display the rate version used when a phone is offline. Never silently reprice a saved order on reconnection.
 
 **Confirmed pricing.** Use IDR with no minimum charge. Take the final weight at intake in steps of 0.01 kg. Require positive quantities and whole pieces. Reject excessive precision and provisional weights. Round each line once to the nearest rupiah, halves up, then sum. Example boundary check: 0.01 kg at Rp7,050/kg gives Rp70.50 before rounding and Rp71 billed.

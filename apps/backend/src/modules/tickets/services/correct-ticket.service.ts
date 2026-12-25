@@ -5,9 +5,8 @@ import type {
   Ticket,
   TicketDetails,
 } from '../../../database/entities';
-import { ErrorCodes } from '../../../shared/errors';
+import { ErrorCodes, badRequest } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
-import { badRequest } from './bad-request';
 import { ChangeTicketService } from './change-ticket.service';
 import { conflict } from './conflict';
 import { nextChangeTime } from './next-change-time';

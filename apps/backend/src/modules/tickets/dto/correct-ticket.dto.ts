@@ -14,9 +14,13 @@ import {
   NotContains,
   ValidateNested,
 } from 'class-validator';
-import { MAX_INTEGER } from '../services/quote-ticket';
+import {
+  MAX_INTEGER,
+  NUL,
+  trim,
+  trimToOptional,
+} from '../../../shared/validation';
 import { IsInstant } from './iso-time';
-import { NUL, trim, trimToOptional } from './text';
 
 export class CorrectedLineDto {
   @IsUUID()

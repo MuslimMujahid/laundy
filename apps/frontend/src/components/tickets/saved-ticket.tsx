@@ -11,7 +11,7 @@ import { useIsOnline } from "@/lib/hooks/use-is-online";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { ticketQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
-import { StaleTicketNotice } from "./stale-ticket-notice";
+import { StaleNotice } from "@/components/shop/stale-notice";
 import { TicketDetails } from "./ticket-details";
 import { TicketPayment } from "./ticket-payment";
 
@@ -50,10 +50,7 @@ export function SavedTicket({
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         {isOnline && !isError ? null : (
-          <StaleTicketNotice
-            confirmedAt={dataUpdatedAt}
-            timeZone={ticket.timeZone}
-          />
+          <StaleNotice confirmedAt={dataUpdatedAt} timeZone={ticket.timeZone} />
         )}
         <TicketDetails ticket={ticket} />
         <TicketPayment

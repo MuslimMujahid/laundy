@@ -8,7 +8,7 @@ import { getErrorStatus, isRefused, toApiError } from "@/lib/services/api/api";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { ticketQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
-import { StaleTicketNotice } from "./stale-ticket-notice";
+import { StaleNotice } from "@/components/shop/stale-notice";
 import { TicketCollection } from "./ticket-collection";
 import {
   CancelledNotice,
@@ -51,7 +51,7 @@ export function TicketView({ reference, ...person }: TicketViewProps) {
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
           {!isOnline || ticketQuery.isError ? (
-            <StaleTicketNotice
+            <StaleNotice
               confirmedAt={ticketQuery.dataUpdatedAt}
               timeZone={ticket.timeZone}
             />

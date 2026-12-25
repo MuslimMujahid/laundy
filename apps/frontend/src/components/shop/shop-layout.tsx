@@ -10,6 +10,8 @@ import { useSignOut } from "@/lib/services/api/auth/auth.queries";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { shopSessionQueryOptions } from "@/lib/services/api/shop/shop.queries";
 
+const NAV_LINK = "text-sm font-medium underline-offset-4 hover:underline";
+
 type ShopLayoutProps = {
   children: (session: ShopSession) => ReactNode;
 };
@@ -40,16 +42,16 @@ export function ShopLayout({ children }: ShopLayoutProps) {
         </Link>
         <div className="flex flex-wrap items-center gap-4">
           {session?.context === "shop" ? (
-            <>
-              <Link
-                to="/tickets"
-                className="text-sm font-medium underline-offset-4 hover:underline"
-              >
-                Tickets
-              </Link>
-              <TicketLookup />
-            </>
+            <Link to="/tickets" className={NAV_LINK}>
+              Tickets
+            </Link>
           ) : null}
+          {session?.roles.includes("owner") ? (
+            <Link to="/prices" className={NAV_LINK}>
+              Prices
+            </Link>
+          ) : null}
+          {session?.context === "shop" ? <TicketLookup /> : null}
           <Button
             variant="ghost"
             disabled={signOut.isPending}

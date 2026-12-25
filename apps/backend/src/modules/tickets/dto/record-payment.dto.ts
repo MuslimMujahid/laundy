@@ -1,5 +1,5 @@
 import { IsInt, IsUUID, Max, Min } from 'class-validator';
-import { MAX_INTEGER } from '../services/quote-ticket';
+import { MAX_INTEGER } from '../../../shared/validation';
 
 export class RecordPaymentDto {
   @IsUUID()

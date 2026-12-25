@@ -16,7 +16,8 @@ import {
 } from "@/lib/utils/pricing";
 import { shopTimeToInstant } from "@/lib/utils/shop-time";
 import { createIntakeSchema, type IntakeInput } from "./intake-schema";
-import { OrderTextField, QuantityField } from "./order-fields";
+import { TextField } from "@/components/forms/text-field";
+import { QuantityField } from "./order-fields";
 
 type IntakeFormProps = {
   rates: CurrentRates;
@@ -113,7 +114,7 @@ export function IntakeForm({
       <FieldGroup>
         <form.Field name="customerName">
           {(field) => (
-            <OrderTextField
+            <TextField
               id="customerName"
               label="Customer name"
               value={field.state.value}
@@ -126,7 +127,7 @@ export function IntakeForm({
 
         <form.Field name="customerPhone">
           {(field) => (
-            <OrderTextField
+            <TextField
               id="customerPhone"
               label="Phone number (optional)"
               type="tel"
@@ -140,7 +141,7 @@ export function IntakeForm({
 
         <form.Field name="promisedAt">
           {(field) => (
-            <OrderTextField
+            <TextField
               id="promisedAt"
               label="Promised for"
               type="datetime-local"

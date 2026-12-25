@@ -9,8 +9,7 @@ import {
   Min,
   NotContains,
 } from 'class-validator';
-import { MAX_INTEGER } from '../services/quote-ticket';
-import { NUL, trim } from './text';
+import { MAX_INTEGER, NUL, trim } from '../../../shared/validation';
 
 export class CancelTicketDto {
   @IsUUID()

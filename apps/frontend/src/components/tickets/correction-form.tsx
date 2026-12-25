@@ -20,7 +20,8 @@ import {
 import { instantToShopTime, shopTimeToInstant } from "@/lib/utils/shop-time";
 import { FormFrame, type FormFrameProps } from "./form-frame";
 import { addPromiseIssue, addQuantityIssue } from "./intake-schema";
-import { OrderTextField, QuantityField } from "./order-fields";
+import { TextField } from "@/components/forms/text-field";
+import { QuantityField } from "./order-fields";
 import { ReasonField, reasonSchema } from "./reason-field";
 
 export type CorrectionValues = Pick<
@@ -200,7 +201,7 @@ export function CorrectionForm({
         </form.Field>
         <form.Field name="customerName">
           {(field) => (
-            <OrderTextField
+            <TextField
               id="correction-name"
               label="Customer name"
               hint={customerHint}
@@ -214,7 +215,7 @@ export function CorrectionForm({
         </form.Field>
         <form.Field name="customerPhone">
           {(field) => (
-            <OrderTextField
+            <TextField
               id="correction-phone"
               label="Phone number (optional)"
               type="tel"
@@ -229,7 +230,7 @@ export function CorrectionForm({
         </form.Field>
         <form.Field name="promisedAt">
           {(field) => (
-            <OrderTextField
+            <TextField
               id="correction-promise"
               label="Promised for"
               type="datetime-local"

@@ -7,9 +7,10 @@ import {
   type ITicketRepository,
   type ITicketTransaction,
 } from '../../../database/interfaces';
+import { fingerprintOf } from '../../../shared/actions';
 import { AuthorizeShopService } from '../../shop-session/services';
 import { notFound } from './not-found';
-import { fingerprintOf, requireSameContent } from './repeated-action';
+import { requireSameContent } from './repeated-action';
 
 type TicketChange = {
   /** Who the page was opened by. */

@@ -5,12 +5,12 @@ import {
   TICKET_REPOSITORY,
   type ITicketRepository,
 } from '../../../database/interfaces';
-import { ApiException, ErrorCodes } from '../../../shared/errors';
+import { fingerprintOf } from '../../../shared/actions';
+import { ApiException, ErrorCodes, badRequest } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
-import { badRequest } from './bad-request';
 import { toPhoneDigits } from './phone-digits';
 import { quoteTicket } from './quote-ticket';
-import { fingerprintOf, requireSameContent } from './repeated-action';
+import { requireSameContent } from './repeated-action';
 
 export type CreateTicketInput = {
   /** Who the page was opened by. */

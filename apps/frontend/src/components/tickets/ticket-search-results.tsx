@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { isRefused } from "@/lib/services/api/api";
 import { ticketSearchQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
-import { LoadFailure } from "./load-failure";
-import { StaleTicketNotice } from "./stale-ticket-notice";
+import { LoadFailure } from "@/components/shop/load-failure";
+import { StaleNotice } from "@/components/shop/stale-notice";
 import { FoundTicketItem } from "./ticket-list-item";
 import { TicketSection } from "./ticket-section";
 
@@ -40,7 +40,7 @@ export function TicketSearchResults({
   return (
     <TicketSection title={`Results for “${query}”`}>
       {found && (!isOnline || searchQuery.isError) ? (
-        <StaleTicketNotice
+        <StaleNotice
           confirmedAt={searchQuery.dataUpdatedAt}
           timeZone={timeZone}
         />

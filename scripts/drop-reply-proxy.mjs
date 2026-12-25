@@ -26,6 +26,7 @@ function mustDrop({ method, url }) {
   const isSave =
     method === "POST" &&
     (url === "/tickets" ||
+      url === "/rates" ||
       /^\/tickets\/[^/]+\/(lines\/[^/]+\/progress|payment|collection|correction|cancellation|holds(\/[^/]+\/resolution)?)$/.test(
         url,
       ));

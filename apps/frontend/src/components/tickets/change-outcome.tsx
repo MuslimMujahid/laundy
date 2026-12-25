@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { TicketChangeState } from "@/lib/hooks/use-ticket-change";
-import { OutcomeUnknown } from "./outcome-unknown";
+import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
 
 type ChangeOutcomeProps = {
   state: TicketChangeState<unknown>;
