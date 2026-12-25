@@ -10,6 +10,7 @@ import type {
   Ticket,
 } from "@/lib/services/api/tickets/tickets.api";
 import {
+  showChangedTicket,
   ticketQueryOptions,
   useChangeLineProgress,
 } from "@/lib/services/api/tickets/tickets.queries";
@@ -160,11 +161,7 @@ export function useLineProgress(ticket: Ticket, membershipId: string) {
     setState({ step: "saving", lineId });
 
     try {
-      const response = await changeLineProgress(attempt);
-      const { queryKey } = ticketQueryOptions(reference);
-
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData(queryKey, response);
+      await showChangedTicket(queryClient, await changeLineProgress(attempt));
       setState({ step: "idle", saved: attempt });
     } catch (error) {
       if (isOutcomeUnknown(error)) {

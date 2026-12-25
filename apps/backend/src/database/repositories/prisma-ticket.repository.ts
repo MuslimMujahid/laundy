@@ -6,15 +6,22 @@ import { ShopScope, Ticket, TicketAction } from '../entities';
 import type {
   CreateTicketData,
   IIntakeTransaction,
-  IProgressTransaction,
   ITicketRepository,
+  ITicketTransaction,
   SaveLineChangeData,
+  SavePaymentData,
   TicketListQuery,
   TicketPage,
   TicketSearchQuery,
 } from '../interfaces';
 import { findCurrentRates } from './prisma-rate.repository';
 import { findShopAccess } from './prisma-shop-access.repository';
+
+/** Who took an action, and when. */
+const actionSelect = {
+  createdAt: true,
+  membership: { select: { user: { select: { name: true } } } },
+} as const satisfies Prisma.ActionSelect;
 
 const ticketSelect = {
   id: true,
@@ -47,14 +54,16 @@ const ticketSelect = {
       lineId: true,
       kind: true,
       reason: true,
-      action: {
-        select: {
-          createdAt: true,
-          membership: { select: { user: { select: { name: true } } } },
-        },
-      },
+      action: { select: actionSelect },
     },
     orderBy: [{ action: { createdAt: 'desc' } }, { revision: 'desc' }],
+  },
+  payment: {
+    select: {
+      actionId: true,
+      amountIdr: true,
+      action: { select: actionSelect },
+    },
   },
 } as const satisfies Prisma.TicketSelect;
 
@@ -75,7 +84,7 @@ const summarySelect = {
 
 type TicketRow = Prisma.TicketGetPayload<{ select: typeof ticketSelect }>;
 
-function toTicket({ lineChanges, ...ticket }: TicketRow): Ticket {
+function toTicket({ lineChanges, payment, ...ticket }: TicketRow): Ticket {
   return {
     ...ticket,
     changes: lineChanges.map(({ action, ...change }) => ({
@@ -83,6 +92,12 @@ function toTicket({ lineChanges, ...ticket }: TicketRow): Ticket {
       staffName: action.membership.user.name,
       changedAt: action.createdAt,
     })),
+    payment: payment && {
+      actionId: payment.actionId,
+      amountIdr: payment.amountIdr,
+      staffName: payment.action.membership.user.name,
+      recordedAt: payment.action.createdAt,
+    },
   };
 }
 
@@ -115,7 +130,7 @@ async function findAction(
 }
 
 class PrismaTicketTransaction
-  implements IIntakeTransaction, IProgressTransaction
+  implements IIntakeTransaction, ITicketTransaction
 {
   constructor(private readonly tx: Prisma.TransactionClient) {}
 
@@ -227,6 +242,23 @@ class PrismaTicketTransaction
         revision: line.revision,
         reason,
       },
+    });
+
+    return this.loadTicket(ticketId);
+  }
+
+  async savePayment(
+    { providerId, shopId }: ShopScope,
+    { ticketId, amountIdr, recordedAt, action }: SavePaymentData,
+  ): Promise<Ticket> {
+    const scope = { providerId, shopId, ticketId };
+
+    await this.tx.action.create({
+      data: { ...action, ...scope, createdAt: recordedAt },
+    });
+
+    await this.tx.payment.create({
+      data: { ...scope, actionId: action.actionId, amountIdr },
     });
 
     return this.loadTicket(ticketId);
@@ -349,8 +381,8 @@ export class PrismaTicketRepository implements ITicketRepository {
     );
   }
 
-  runProgressChange<T>(
-    work: (change: IProgressTransaction) => Promise<T>,
+  runTicketChange<T>(
+    work: (change: ITicketTransaction) => Promise<T>,
   ): Promise<T> {
     return this.prisma.$transaction((tx) =>
       work(new PrismaTicketTransaction(tx)),

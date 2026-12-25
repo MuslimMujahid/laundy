@@ -1,10 +1,44 @@
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
+import { formatRupiah } from "@/lib/utils/pricing";
 import { formatShopTime } from "@/lib/utils/shop-time";
 import { CHANGE_LABELS } from "./progress-labels";
 
-/** Who changed which service, newest first. */
+type HistoryEntry = {
+  actionId: string;
+  title: string;
+  reason: string | null;
+  staffName: string;
+  at: string;
+};
+
+/** Everything that happened to the ticket, newest first. */
+function toHistory({ lines, changes, payment }: Ticket): HistoryEntry[] {
+  const entries = changes.map(
+    ({ actionId, lineId, kind, reason, staffName, changedAt }) => ({
+      actionId,
+      title: `${CHANGE_LABELS[kind]} ${lines.find(({ id }) => id === lineId)?.label}`,
+      reason,
+      staffName,
+      at: changedAt,
+    }),
+  );
+
+  if (payment) {
+    entries.push({
+      actionId: payment.actionId,
+      title: `Paid ${formatRupiah(payment.amountIdr)}`,
+      reason: null,
+      staffName: payment.staffName,
+      at: payment.recordedAt,
+    });
+  }
+
+  return entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
+/** Who did what to the ticket, and when. */
 export function TicketHistory({ ticket }: { ticket: Ticket }) {
-  const { lines, changes, timeZone } = ticket;
+  const history = toHistory(ticket);
 
   return (
     <section
@@ -14,26 +48,23 @@ export function TicketHistory({ ticket }: { ticket: Ticket }) {
       <h2 id="history-heading" className="text-lg font-medium">
         History
       </h2>
-      {changes.length === 0 ? (
-        <p className="text-muted-foreground">No work has started yet.</p>
+      {history.length === 0 ? (
+        <p className="text-muted-foreground">
+          Nothing has happened since intake.
+        </p>
       ) : (
         <ol className="flex flex-col gap-3">
-          {changes.map(
-            ({ actionId, lineId, kind, reason, staffName, changedAt }) => (
-              <li key={actionId}>
-                <p>
-                  {CHANGE_LABELS[kind]}{" "}
-                  {lines.find(({ id }) => id === lineId)?.label}
-                </p>
-                {reason === null ? null : (
-                  <p className="break-words">Reason: {reason}</p>
-                )}
-                <p className="text-sm text-muted-foreground">
-                  {staffName}, {formatShopTime(changedAt, timeZone)}
-                </p>
-              </li>
-            ),
-          )}
+          {history.map(({ actionId, title, reason, staffName, at }) => (
+            <li key={actionId}>
+              <p>{title}</p>
+              {reason === null ? null : (
+                <p className="break-words">Reason: {reason}</p>
+              )}
+              <p className="text-sm text-muted-foreground">
+                {staffName}, {formatShopTime(at, ticket.timeZone)}
+              </p>
+            </li>
+          ))}
         </ol>
       )}
     </section>

@@ -2,13 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useIntake, type IntakeState } from "@/lib/hooks/use-intake";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { toApiError } from "@/lib/services/api/api";
@@ -16,8 +10,8 @@ import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { currentRatesQueryOptions } from "@/lib/services/api/shop/shop.queries";
 import { IntakeForm } from "./intake-form";
 import { IntakeNotice } from "./intake-notice";
-import { StaleTicketNotice } from "./stale-ticket-notice";
-import { TicketDetails } from "./ticket-details";
+import { PendingPaymentsNotice } from "./pending-payments-notice";
+import { SavedTicket } from "./saved-ticket";
 
 function getBlockedReason(
   state: IntakeState,
@@ -60,35 +54,18 @@ export function Intake({ shop, membershipId }: IntakeProps) {
 
   if (state.step === "saved") {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle role="status">
-            <h1 className="text-2xl">Saved as {state.ticket.reference}</h1>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          {isOnline ? null : (
-            <StaleTicketNotice
-              confirmedAt={state.confirmedAt}
-              timeZone={state.ticket.timeZone}
-            />
-          )}
-          <TicketDetails ticket={state.ticket} />
-        </CardContent>
-        <CardFooter>
-          <Button
-            autoFocus
-            onClick={() => {
-              startNewTicket();
-              setDraftNumber((number) => number + 1);
-              setHasDraft(true);
-              void ratesQuery.refetch();
-            }}
-          >
-            New ticket
-          </Button>
-        </CardFooter>
-      </Card>
+      <SavedTicket
+        savedTicket={state.ticket}
+        confirmedAt={state.confirmedAt}
+        shop={shop}
+        membershipId={membershipId}
+        onNewTicket={() => {
+          startNewTicket();
+          setDraftNumber((number) => number + 1);
+          setHasDraft(true);
+          void ratesQuery.refetch();
+        }}
+      />
     );
   }
 
@@ -131,6 +108,7 @@ export function Intake({ shop, membershipId }: IntakeProps) {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
+        <PendingPaymentsNotice shopId={shop.id} />
         {hasDraft ? null : status}
 
         {ratesQuery.isError ? (

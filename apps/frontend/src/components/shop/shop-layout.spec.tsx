@@ -20,7 +20,12 @@ function sessionOf(membershipId: string, shopId = "shop-a"): Reply {
     status: 200,
     data: {
       data: {
-        shop: { id: shopId, name: shopId, timeZone: "Asia/Jakarta" },
+        shop: {
+          id: shopId,
+          name: shopId,
+          timeZone: "Asia/Jakarta",
+          operatingMode: "web",
+        },
         membershipId,
         roles: ["counter"],
         context: "shop",
@@ -58,6 +63,7 @@ const TICKET: Reply = {
         },
       ],
       changes: [],
+      payment: null,
     },
   },
 };
@@ -122,6 +128,8 @@ async function openTicket() {
               reference="W-0001"
               membershipId="ada"
               canChangeProgress
+              isCounterStaff
+              shop={{ id: "shop-a", operatingMode: "web" }}
             />
           )}
         </ShopLayout>
@@ -189,6 +197,25 @@ describe("returning to a tab", () => {
     };
 
     fireEvent.click(screen.getByRole("button", { name: "Start Bed Cover" }));
+
+    await vi.waitFor(() =>
+      expect(document.body.textContent).not.toContain("Ibu Sari"),
+    );
+  });
+
+  it("removes customer details when a payment is refused as someone else's", async () => {
+    await openTicket();
+
+    replies["/tickets/ticket-1/payment"] = {
+      status: 409,
+      data: { error: { code: "SESSION_CHANGED", message: "", details: {} } },
+    };
+
+    fireEvent.click(screen.getByRole("button", { name: "Record payment" }));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Yes, record payment" }),
+    );
 
     await vi.waitFor(() =>
       expect(document.body.textContent).not.toContain("Ibu Sari"),

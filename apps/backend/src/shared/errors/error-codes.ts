@@ -13,6 +13,8 @@ export const ErrorCodes = {
   RATES_CHANGED: 'RATES_CHANGED',
   /** The line is no longer in the state that the change was based on. */
   LINE_CHANGED: 'LINE_CHANGED',
+  /** The ticket already has its one payment. */
+  ALREADY_PAID: 'ALREADY_PAID',
   /** The page belongs to someone who is no longer signed in. */
   SESSION_CHANGED: 'SESSION_CHANGED',
 } as const;

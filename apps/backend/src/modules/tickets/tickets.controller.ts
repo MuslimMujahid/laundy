@@ -16,6 +16,7 @@ import {
   ChangeLineProgressDto,
   CreateTicketDto,
   ListTicketsDto,
+  RecordPaymentDto,
   SearchTicketsDto,
 } from './dto';
 import {
@@ -23,6 +24,7 @@ import {
   CreateTicketService,
   FindTicketService,
   ListTicketsService,
+  RecordPaymentService,
   SearchTicketsService,
 } from './services';
 import { withStatus } from './ticket-status';
@@ -35,6 +37,7 @@ export class TicketsController {
     private readonly authorizeShop: AuthorizeShopService,
     private readonly createTicket: CreateTicketService,
     private readonly changeLineProgress: ChangeLineProgressService,
+    private readonly recordPayment: RecordPaymentService,
     private readonly findTicket: FindTicketService,
     private readonly listTickets: ListTicketsService,
     private readonly searchTickets: SearchTicketsService,
@@ -86,6 +89,18 @@ export class TicketsController {
         ticketId,
         lineId,
       }),
+    );
+  }
+
+  @Post(':ticketId/payment')
+  @HttpCode(HttpStatus.OK)
+  async pay(
+    @Session() session: UserSession,
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Body() body: RecordPaymentDto,
+  ) {
+    return withStatus(
+      await this.recordPayment.record(session, { ...body, ticketId }),
     );
   }
 

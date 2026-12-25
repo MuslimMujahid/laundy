@@ -15,6 +15,7 @@ export class ShopSessionController {
         id: access.shopId,
         name: access.shopName,
         timeZone: access.timeZone,
+        operatingMode: access.operatingMode,
       },
       membershipId: access.membershipId,
       roles: access.roles,

@@ -2,15 +2,19 @@ import {
   infiniteQueryOptions,
   queryOptions,
   useMutation,
+  type QueryClient,
 } from "@tanstack/react-query";
+import type { ApiResponse } from "@/lib/services/api/api.types";
 import {
   changeLineProgress,
   createTicket,
   getAction,
   getTicketByReference,
   getTicketList,
+  recordPayment,
   searchTickets,
   type TicketListVariables,
+  type Ticket,
   type TicketSearchVariables,
 } from "./tickets.api";
 
@@ -35,6 +39,35 @@ export const ticketQueryOptions = (typedReference: string) => {
     queryFn: () => getTicketByReference(reference),
   });
 };
+
+/** Changes to a ticket always have increasing times. */
+function lastChangeTime({ intakeAt, changes, payment }: Ticket): number {
+  return Math.max(
+    ...[intakeAt, changes[0]?.changedAt, payment?.recordedAt]
+      .filter((time) => time !== undefined)
+      .map((time) => Date.parse(time)),
+  );
+}
+
+/**
+ * Shows a ticket that came back from a change. Replies to two changes can
+ * arrive in the wrong order, and the older one must not undo the newer.
+ */
+export async function showChangedTicket(
+  queryClient: QueryClient,
+  response: ApiResponse<Ticket>,
+): Promise<void> {
+  const { queryKey } = ticketQueryOptions(response.data.reference);
+
+  // A request already on its way may carry the ticket from before the change.
+  await queryClient.cancelQueries({ queryKey });
+
+  queryClient.setQueryData(queryKey, (shown) =>
+    shown && lastChangeTime(shown.data) > lastChangeTime(response.data)
+      ? shown
+      : response,
+  );
+}
 
 /** A promise can pass while a list stays open, and only the server decides that. */
 const REFRESH_EVERY_MINUTE = { refetchInterval: 60_000 } as const;
@@ -83,4 +116,8 @@ export function useCreateTicket() {
 
 export function useChangeLineProgress() {
   return useMutation({ mutationFn: changeLineProgress, ...SEND_ONCE });
+}
+
+export function useRecordPayment() {
+  return useMutation({ mutationFn: recordPayment, ...SEND_ONCE });
 }

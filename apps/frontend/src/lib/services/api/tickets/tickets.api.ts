@@ -31,6 +31,13 @@ export type LineChange = {
   changedAt: string;
 };
 
+export type Payment = {
+  actionId: string;
+  amountIdr: number;
+  staffName: string;
+  recordedAt: string;
+};
+
 export type Ticket = {
   id: string;
   reference: string;
@@ -45,6 +52,8 @@ export type Ticket = {
   lines: TicketLine[];
   /** Newest first. */
   changes: LineChange[];
+  /** Null until the customer has paid in full. */
+  payment: Payment | null;
 };
 
 export const TICKET_LISTS = [
@@ -101,6 +110,15 @@ export type ChangeLineProgressVariables = {
   reason?: string;
 };
 
+export type RecordPaymentVariables = {
+  ticketId: string;
+  actionId: string;
+  /** Who the page was opened by. The backend refuses anyone else. */
+  membershipId: string;
+  /** What staff confirmed they received. */
+  amountIdr: number;
+};
+
 export async function createTicket(
   variables: CreateTicketVariables,
 ): Promise<ApiResponse<Ticket>> {
@@ -116,6 +134,18 @@ export async function changeLineProgress({
 }: ChangeLineProgressVariables): Promise<ApiResponse<Ticket>> {
   const response = await api.post<ApiResponse<Ticket>>(
     `/tickets/${ticketId}/lines/${lineId}/progress`,
+    body,
+  );
+
+  return response.data;
+}
+
+export async function recordPayment({
+  ticketId,
+  ...body
+}: RecordPaymentVariables): Promise<ApiResponse<Ticket>> {
+  const response = await api.post<ApiResponse<Ticket>>(
+    `/tickets/${ticketId}/payment`,
     body,
   );
 

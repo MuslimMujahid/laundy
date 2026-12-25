@@ -17,6 +17,7 @@ export type ShopScope = {
 export type ShopAccess = ShopScope & {
   shopName: Shop['name'];
   timeZone: Shop['timeZone'];
+  operatingMode: Shop['operatingMode'];
   membershipId: Membership['id'];
   roles: StaffRole[];
   context: SessionContextKind;

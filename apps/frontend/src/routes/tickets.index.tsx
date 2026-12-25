@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ShopLayout } from "@/components/shop/shop-layout";
+import { PendingPaymentsNotice } from "@/components/tickets/pending-payments-notice";
 import { TicketBrowser } from "@/components/tickets/ticket-browser";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { TICKET_LISTS } from "@/lib/services/api/tickets/tickets.api";
@@ -24,11 +25,16 @@ function TicketsPage() {
           (roles.includes("counter") || roles.includes("processing"))
         ) {
           return (
-            <TicketBrowser
-              list={list}
-              membershipId={membershipId}
-              timeZone={shop.timeZone}
-            />
+            <>
+              {roles.includes("counter") ? (
+                <PendingPaymentsNotice shopId={shop.id} />
+              ) : null}
+              <TicketBrowser
+                list={list}
+                membershipId={membershipId}
+                timeZone={shop.timeZone}
+              />
+            </>
           );
         }
 

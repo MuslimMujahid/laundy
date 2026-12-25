@@ -649,7 +649,7 @@ describe('Service progress (e2e)', () => {
     const changedAt = new Date();
 
     // The line and ticket are written first, then the membership is unknown.
-    const failedChange = repository.runProgressChange((change) =>
+    const failedChange = repository.runTicketChange((change) =>
       change.saveLineChange(scope, {
         ticketId: ticket.id,
         line: {

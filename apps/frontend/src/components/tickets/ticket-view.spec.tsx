@@ -52,6 +52,7 @@ function ticketWith(
       line("rug", "Karpet", "received"),
     ],
     changes,
+    payment: null,
   };
 }
 
@@ -164,6 +165,8 @@ async function openTicket(canChangeProgress = true, reference = "W-0001") {
         reference={reference}
         membershipId="ada"
         canChangeProgress={canChangeProgress}
+        isCounterStaff={false}
+        shop={{ id: "shop-a", operatingMode: "web" }}
       />
     </QueryClientProvider>,
   );
@@ -191,7 +194,7 @@ describe("a ticket's services", () => {
     backend.ticket = ticketWith("received");
     await openTicket();
 
-    expect(screen.getByText("No work has started yet.")).toBeTruthy();
+    expect(screen.getByText("Nothing has happened since intake.")).toBeTruthy();
     expect(screen.getAllByText("Received")).toHaveLength(3);
     expect(screen.queryByText(/^since/)).toBeNull();
 

@@ -3,8 +3,16 @@ import type { ApiResponse } from "@/lib/services/api/api.types";
 
 export type StaffRole = "counter" | "processing" | "owner";
 
+/** Only a web-only shop lets the server approve payments. */
+export type OperatingMode = "web" | "mobile" | "hybrid";
+
 export type ShopSession = {
-  shop: { id: string; name: string; timeZone: string };
+  shop: {
+    id: string;
+    name: string;
+    timeZone: string;
+    operatingMode: OperatingMode;
+  };
   /** Identifies the signed-in person at this shop. */
   membershipId: string;
   roles: StaffRole[];

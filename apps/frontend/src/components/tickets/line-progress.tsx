@@ -5,6 +5,7 @@ import type { TicketLine } from "@/lib/services/api/tickets/tickets.api";
 import { formatQuantity } from "@/lib/utils/pricing";
 import { PROGRESS_LABELS } from "./progress-labels";
 import { ReopenForm } from "./reopen-form";
+import { singlePress } from "./single-press";
 
 type LineProgressProps = {
   line: TicketLine;
@@ -60,25 +61,14 @@ export function LineProgress({
             disabled={isBlocked}
             aria-label={`${action} ${label}`}
             aria-describedby={blockedReasonId ?? undefined}
-            // The next step takes this button's place. Holding Enter or
-            // double-clicking must not also take that step.
-            onKeyDown={(event) => {
-              if (event.repeat) {
-                event.preventDefault();
-              }
-            }}
-            onClick={(event) => {
-              if (event.detail > 1) {
-                return;
-              }
-
+            {...singlePress(() => {
               if (change === "reopen") {
                 setReopening(revision);
                 setHasClosedForm(true);
               } else {
                 void onChange({ lineId, change, expectedRevision: revision });
               }
-            }}
+            })}
           >
             {action}
           </Button>

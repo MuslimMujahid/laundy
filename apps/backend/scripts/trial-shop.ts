@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type {
   Membership,
+  OperatingMode,
   PrismaClient,
   SessionContextKind,
   Shop,
@@ -21,20 +22,25 @@ export type TrialShop = {
   serviceIds: Record<ServiceName, string>;
 };
 
-/**
- * Creates a shop with its services and rate list 1. It gets its own provider
- * unless one is given.
- */
+type TrialShopOptions = {
+  /** The shop gets its own provider if this isn't given. */
+  providerId?: string;
+  operatingMode?: OperatingMode;
+};
+
+/** Creates a shop with its services and rate list 1. */
 export async function createTrialShop(
   prisma: PrismaClient,
   name: string,
-  existingProviderId?: string,
+  options: TrialShopOptions = {},
 ): Promise<TrialShop> {
+  const { operatingMode = 'web' } = options;
+
   const providerId =
-    existingProviderId ?? (await prisma.provider.create({ data: { name } })).id;
+    options.providerId ?? (await prisma.provider.create({ data: { name } })).id;
 
   const shop = await prisma.shop.create({
-    data: { providerId, name, timeZone: 'Asia/Jakarta' },
+    data: { providerId, name, timeZone: 'Asia/Jakarta', operatingMode },
   });
 
   const serviceIds: TrialShop['serviceIds'] = {

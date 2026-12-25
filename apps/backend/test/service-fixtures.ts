@@ -1,0 +1,102 @@
+import type { UserSession } from '@thallesp/nestjs-better-auth';
+import type { ShopAccess, StaffRole, Ticket } from '../src/database/entities';
+import type {
+  ITicketRepository,
+  ITicketTransaction,
+} from '../src/database/interfaces';
+import { AuthorizeShopService } from '../src/modules/shop-session/services';
+
+/** For parts of a repository that a test must not reach. */
+export const unused = () => Promise.reject(new Error('not used'));
+
+/** Services that read access in a transaction never use its repository. */
+export const authorizeShop = new AuthorizeShopService({ find: unused });
+
+export const userSession = {
+  session: { id: 'session' },
+  user: { id: 'user' },
+} as UserSession;
+
+export function accessAs(role: StaffRole): ShopAccess {
+  return {
+    providerId: 'provider',
+    shopId: 'shop',
+    shopName: 'Shop',
+    timeZone: 'Asia/Jakarta',
+    operatingMode: 'web',
+    membershipId: 'membership',
+    roles: [role],
+    context: 'shop',
+  };
+}
+
+/** When the only service of `startedTicket` was started. */
+export const LAST_CHANGE = new Date('2026-12-25T07:12:00.000Z');
+
+export const startedTicket: Ticket = {
+  id: 'ticket',
+  reference: 'W-0001',
+  customerName: 'Ibu Sari',
+  customerPhone: null,
+  intakeAt: new Date('2026-12-25T07:00:00.000Z'),
+  promisedAt: new Date('2026-12-28T07:00:00.000Z'),
+  timeZone: 'Asia/Jakarta',
+  totalIdr: 25_000,
+  readyAt: null,
+  lines: [
+    {
+      id: 'line',
+      serviceId: 'bed-cover',
+      label: 'Bed Cover',
+      unit: 'piece',
+      quantity: 1,
+      unitPriceIdr: 25_000,
+      amountIdr: 25_000,
+      progress: 'in_progress',
+      revision: 2,
+      completedAt: null,
+    },
+  ],
+  changes: [
+    {
+      actionId: 'earlier',
+      lineId: 'line',
+      kind: 'start',
+      reason: null,
+      staffName: 'Staff',
+      changedAt: LAST_CHANGE,
+    },
+  ],
+  payment: null,
+};
+
+export function fakeTicketRepository(
+  parts: Partial<ITicketRepository>,
+): ITicketRepository {
+  return {
+    findByReference: unused,
+    findAction: unused,
+    findList: unused,
+    search: unused,
+    runIntake: unused,
+    runTicketChange: unused,
+    ...parts,
+  };
+}
+
+/** A transaction that finds this ticket and no earlier action. */
+export function fakeTicketTransaction(
+  access: ShopAccess,
+  ticket: Ticket,
+  parts: Partial<ITicketTransaction>,
+): ITicketTransaction {
+  return {
+    findAccess: () => Promise.resolve(access),
+    lockShop: () => Promise.resolve(),
+    findAction: () => Promise.resolve(null),
+    findTicket: () => Promise.resolve(ticket),
+    saveLineChange: unused,
+    savePayment: unused,
+    ...parts,
+  };
+}

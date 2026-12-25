@@ -62,7 +62,12 @@ const tickets = (count: number) =>
 /** Stands in for the network under the real Axios client. */
 class FakeBackend {
   session: ShopSession = {
-    shop: { id: "shop", name: "Laundry A", timeZone: "Asia/Jakarta" },
+    shop: {
+      id: "shop",
+      name: "Laundry A",
+      timeZone: "Asia/Jakarta",
+      operatingMode: "web",
+    },
     membershipId: "ada",
     roles: ["counter"],
     context: "shop",

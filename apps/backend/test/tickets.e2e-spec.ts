@@ -359,6 +359,7 @@ describe('Ticket intake (e2e)', () => {
             id: shop.shop.id,
             name: shop.shop.name,
             timeZone: 'Asia/Jakarta',
+            operatingMode: 'web',
           },
           membershipId: membership.id,
           roles: ['counter'],

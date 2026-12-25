@@ -101,6 +101,13 @@ enum LineProgress {
   ready
 }
 
+/// Which devices the shop runs on, and so who may approve payments.
+enum OperatingMode {
+  web
+  mobile
+  hybrid
+}
+
 enum LineChangeKind {
   start
   finish
@@ -125,6 +132,8 @@ model Shop {
   timeZone         String
   /// Only ever increases, so a ticket reference is never reused.
   nextTicketNumber Int              @default(1)
+  /// No default, so that every new shop must choose.
+  operatingMode    OperatingMode
   createdAt        DateTime         @default(now()) @db.Timestamptz(3)
   memberships      Membership[]
   roles            MembershipRole[]
@@ -136,6 +145,7 @@ model Shop {
   ticketLines      TicketLine[]
   lineChanges      LineChange[]
   actions          Action[]
+  payments         Payment[]
 
   @@unique([providerId, id])
   @@map("shop")
@@ -254,6 +264,7 @@ model Ticket {
   lines               TicketLine[]
   lineChanges         LineChange[]
   actions             Action[]
+  payment             Payment?
 
   @@unique([shopId, reference])
   @@unique([shopId, actionId])
@@ -312,6 +323,7 @@ model Action {
   ticket       Ticket      @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
   createdAt    DateTime    @db.Timestamptz(3)
   lineChange   LineChange?
+  payment      Payment?
 
   @@id([shopId, actionId])
   @@unique([providerId, shopId, ticketId, actionId])
@@ -339,4 +351,23 @@ model LineChange {
   @@unique([providerId, shopId, ticketId, actionId])
   @@unique([lineId, revision])
   @@map("line_change")
+}
+
+/// The one full payment of a ticket. Never changed or deleted. Its action holds
+/// who recorded it and when.
+model Payment {
+  shopId     String @db.Uuid
+  actionId   String @db.Uuid
+  providerId String @db.Uuid
+  shop       Shop   @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId   String @db.Uuid
+  ticket     Ticket @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  action     Action @relation(fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
+  /// Always the ticket's total.
+  amountIdr  Int
+
+  @@id([shopId, actionId])
+  @@unique([providerId, shopId, ticketId])
+  @@unique([providerId, shopId, ticketId, actionId])
+  @@map("payment")
 }

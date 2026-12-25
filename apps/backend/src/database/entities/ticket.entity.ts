@@ -1,6 +1,7 @@
 import type {
   Action as PrismaAction,
   LineChange as PrismaLineChange,
+  Payment as PrismaPayment,
   Ticket as PrismaTicket,
   TicketLine as PrismaTicketLine,
 } from '../../generated/prisma/client';
@@ -28,6 +29,12 @@ export type LineChange = Pick<
   'actionId' | 'lineId' | 'kind' | 'reason'
 > & { staffName: string; changedAt: Date };
 
+/** The full payment of a ticket. */
+export type Payment = Pick<PrismaPayment, 'actionId' | 'amountIdr'> & {
+  staffName: string;
+  recordedAt: Date;
+};
+
 export type Ticket = Pick<
   PrismaTicket,
   | 'id'
@@ -43,6 +50,8 @@ export type Ticket = Pick<
   lines: TicketLine[];
   /** Newest first. */
   changes: LineChange[];
+  /** Null until the customer has paid in full. */
+  payment: Payment | null;
 };
 
 /** A ticket as lists and search results need it. */

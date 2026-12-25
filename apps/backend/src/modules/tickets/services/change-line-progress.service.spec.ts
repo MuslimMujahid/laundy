@@ -1,102 +1,37 @@
 import { jest } from '@jest/globals';
-import type { UserSession } from '@thallesp/nestjs-better-auth';
-import type { ShopAccess, Ticket } from '../../../database/entities';
-import type {
-  IProgressTransaction,
-  ITicketRepository,
-  SaveLineChangeData,
-} from '../../../database/interfaces';
-import { AuthorizeShopService } from '../../shop-session/services';
+import {
+  accessAs,
+  authorizeShop,
+  fakeTicketRepository,
+  fakeTicketTransaction,
+  LAST_CHANGE,
+  startedTicket,
+  userSession,
+} from '../../../../test/service-fixtures';
+import type { Ticket } from '../../../database/entities';
+import type { SaveLineChangeData } from '../../../database/interfaces';
 import { ChangeLineProgressService } from './change-line-progress.service';
 
-const LAST_CHANGE = new Date('2026-12-25T07:12:00.000Z');
-
-const access: ShopAccess = {
-  providerId: 'provider',
-  shopId: 'shop',
-  shopName: 'Shop',
-  timeZone: 'Asia/Jakarta',
-  membershipId: 'membership',
-  roles: ['processing'],
-  context: 'shop',
-};
-
-const ticket: Ticket = {
-  id: 'ticket',
-  reference: 'W-0001',
-  customerName: 'Ibu Sari',
-  customerPhone: null,
-  intakeAt: new Date('2026-12-25T07:00:00.000Z'),
-  promisedAt: new Date('2026-12-28T07:00:00.000Z'),
-  timeZone: 'Asia/Jakarta',
-  totalIdr: 25_000,
-  readyAt: null,
-  lines: [
-    {
-      id: 'line',
-      serviceId: 'bed-cover',
-      label: 'Bed Cover',
-      unit: 'piece',
-      quantity: 1,
-      unitPriceIdr: 25_000,
-      amountIdr: 25_000,
-      progress: 'in_progress',
-      revision: 2,
-      completedAt: null,
-    },
-  ],
-  changes: [
-    {
-      actionId: 'earlier',
-      lineId: 'line',
-      kind: 'start',
-      reason: null,
-      staffName: 'Staff',
-      changedAt: LAST_CHANGE,
-    },
-  ],
-};
-
-const unused = () => Promise.reject(new Error('not used'));
-
 /** Finishes the only line at this time and returns what would be stored. */
-async function finishAt(now: Date) {
+async function finishAt(now: Date, ticket: Ticket = startedTicket) {
   jest.useFakeTimers({ now });
 
   const saved: SaveLineChangeData[] = [];
 
-  const transaction: IProgressTransaction = {
-    findAccess: () => Promise.resolve(access),
-    lockShop: () => Promise.resolve(),
-    findAction: () => Promise.resolve(null),
-    findTicket: () => Promise.resolve(ticket),
+  const transaction = fakeTicketTransaction(accessAs('processing'), ticket, {
     saveLineChange: (_, data) => {
       saved.push(data);
 
       return Promise.resolve(ticket);
     },
-  };
-
-  const repository: ITicketRepository = {
-    findByReference: unused,
-    findAction: unused,
-    findList: unused,
-    search: unused,
-    runIntake: unused,
-    runProgressChange: (work) => work(transaction),
-  };
+  });
 
   const service = new ChangeLineProgressService(
-    repository,
-    new AuthorizeShopService({ find: unused }),
+    fakeTicketRepository({ runTicketChange: (work) => work(transaction) }),
+    authorizeShop,
   );
 
-  const session = {
-    session: { id: 'session' },
-    user: { id: 'user' },
-  } as UserSession;
-
-  await service.change(session, {
+  await service.change(userSession, {
     ticketId: 'ticket',
     lineId: 'line',
     actionId: 'action',
@@ -127,6 +62,24 @@ describe('ChangeLineProgressService', () => {
 
     await expect(finishAt(twoSecondsBefore)).resolves.toMatchObject([
       { changedAt: justAfter, readyAt: justAfter },
+    ]);
+  });
+
+  it('is later than a payment when the clock was set back', async () => {
+    const recordedAt = new Date(LAST_CHANGE.getTime() + 60_000);
+
+    const paidTicket: Ticket = {
+      ...startedTicket,
+      payment: {
+        actionId: 'paid',
+        amountIdr: 25_000,
+        staffName: 'Staff',
+        recordedAt,
+      },
+    };
+
+    await expect(finishAt(LAST_CHANGE, paidTicket)).resolves.toMatchObject([
+      { changedAt: new Date(recordedAt.getTime() + 1) },
     ]);
   });
 });

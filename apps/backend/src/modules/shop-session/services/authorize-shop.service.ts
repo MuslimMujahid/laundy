@@ -72,6 +72,16 @@ export class AuthorizeShopService {
     return this.requireAtShop(member, roles);
   }
 
+  /**
+   * Payments and pickups need a single authority. In a web-only shop that is
+   * the server. In any other shop it is the designated phone.
+   */
+  requireServerApproval({ operatingMode }: ShopAccess): void {
+    if (operatingMode !== 'web') {
+      throw forbidden('This shop approves this on its designated phone');
+    }
+  }
+
   private requireMember(access: ShopAccess | null): ShopAccess {
     if (!access) {
       throw forbidden('This session has no access to a shop');

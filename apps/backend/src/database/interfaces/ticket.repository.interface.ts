@@ -2,6 +2,7 @@ import type { PaginationInput } from '../../shared/pagination';
 import {
   CurrentRates,
   LineChange,
+  Payment,
   ShopAccess,
   ShopScope,
   Ticket,
@@ -46,6 +47,11 @@ export type SaveLineChangeData = Pick<LineChange, 'kind' | 'reason'> & {
   action: ActionData;
 };
 
+export type SavePaymentData = Pick<Payment, 'amountIdr' | 'recordedAt'> & {
+  ticketId: string;
+  action: ActionData;
+};
+
 /** What every change to a ticket needs, inside a single transaction. */
 interface IShopTransaction {
   findAccess(sessionId: string, userId: string): Promise<ShopAccess | null>;
@@ -67,11 +73,15 @@ export interface IIntakeTransaction extends IShopTransaction {
   createTicket(scope: ShopScope, data: CreateTicketData): Promise<Ticket>;
 }
 
-export interface IProgressTransaction extends IShopTransaction {
+/** For changing a ticket that already exists. */
+export interface ITicketTransaction extends IShopTransaction {
   findTicket(scope: ShopScope, ticketId: string): Promise<Ticket | null>;
 
   /** Saves the line, the ticket's ready time, the action and the history. */
   saveLineChange(scope: ShopScope, data: SaveLineChangeData): Promise<Ticket>;
+
+  /** Saves the payment and its action. */
+  savePayment(scope: ShopScope, data: SavePaymentData): Promise<Ticket>;
 }
 
 /**
@@ -112,8 +122,8 @@ export interface ITicketRepository {
   runIntake<T>(work: (intake: IIntakeTransaction) => Promise<T>): Promise<T>;
 
   /** Commits when `work` resolves. Saves nothing when it rejects. */
-  runProgressChange<T>(
-    work: (change: IProgressTransaction) => Promise<T>,
+  runTicketChange<T>(
+    work: (change: ITicketTransaction) => Promise<T>,
   ): Promise<T>;
 }
 

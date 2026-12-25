@@ -11,6 +11,7 @@ import {
 } from '../../../database/interfaces';
 import { ApiException, ErrorCodes } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
+import { nextChangeTime } from './next-change-time';
 import { notFound } from './not-found';
 import { fingerprintOf, requireSameContent } from './repeated-action';
 
@@ -32,17 +33,6 @@ const STEPS: Record<LineChangeKind, { from: LineProgress; to: LineProgress }> =
     finish: { from: 'in_progress', to: 'ready' },
     reopen: { from: 'ready', to: 'in_progress' },
   };
-
-/**
- * The time of the next change to a ticket. Always later than the one before,
- * even if the server's clock was set back, so the history stays in order and
- * the ready time is that of the last finish.
- */
-function nextChangeTime({ intakeAt, changes }: Ticket): Date {
-  const previous = changes[0]?.changedAt ?? intakeAt;
-
-  return new Date(Math.max(Date.now(), previous.getTime() + 1));
-}
 
 @Injectable()
 export class ChangeLineProgressService {
@@ -72,7 +62,7 @@ export class ChangeLineProgressService {
       reason,
     ]);
 
-    return this.ticketRepository.runProgressChange(async (transaction) => {
+    return this.ticketRepository.runTicketChange(async (transaction) => {
       const access = this.authorizeShop.requireAtShopAs(
         input.membershipId,
         await transaction.findAccess(session.session.id, session.user.id),

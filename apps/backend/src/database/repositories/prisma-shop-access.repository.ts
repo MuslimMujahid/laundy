@@ -16,7 +16,7 @@ export async function findShopAccess(
       shopId: true,
       membershipId: true,
       context: true,
-      shop: { select: { name: true, timeZone: true } },
+      shop: { select: { name: true, timeZone: true, operatingMode: true } },
       membership: { select: { roles: { select: { role: true } } } },
     },
   });
@@ -30,6 +30,7 @@ export async function findShopAccess(
     shopId: row.shopId,
     shopName: row.shop.name,
     timeZone: row.shop.timeZone,
+    operatingMode: row.shop.operatingMode,
     membershipId: row.membershipId,
     roles: row.membership.roles.map(({ role }) => role),
     context: row.context,

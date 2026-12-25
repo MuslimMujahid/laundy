@@ -3,10 +3,12 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { getErrorStatus, isRefused, toApiError } from "@/lib/services/api/api";
+import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { ticketQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
 import { StaleTicketNotice } from "./stale-ticket-notice";
 import { TicketDetails } from "./ticket-details";
 import { TicketHistory } from "./ticket-history";
+import { TicketPayment } from "./ticket-payment";
 import { TicketProgress } from "./ticket-progress";
 
 type TicketViewProps = {
@@ -14,12 +16,17 @@ type TicketViewProps = {
   membershipId: string;
   /** Whether this person may start, finish and reopen services here. */
   canChangeProgress: boolean;
+  /** Whether this person takes payments here. */
+  isCounterStaff: boolean;
+  shop: Pick<ShopSession["shop"], "id" | "operatingMode">;
 };
 
 export function TicketView({
   reference,
   membershipId,
   canChangeProgress,
+  isCounterStaff,
+  shop,
 }: TicketViewProps) {
   const ticketQuery = useQuery(ticketQueryOptions(reference));
   const isOnline = useIsOnline();
@@ -47,6 +54,12 @@ export function TicketView({
             ticket={ticket}
             membershipId={membershipId}
             canChange={canChangeProgress}
+          />
+          <TicketPayment
+            ticket={ticket}
+            isCounterStaff={isCounterStaff}
+            shop={shop}
+            membershipId={membershipId}
           />
           <TicketDetails ticket={ticket} />
           <TicketHistory ticket={ticket} />

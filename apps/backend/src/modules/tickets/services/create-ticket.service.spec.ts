@@ -1,34 +1,24 @@
 import { jest } from '@jest/globals';
-import type { UserSession } from '@thallesp/nestjs-better-auth';
-import type { ShopAccess } from '../../../database/entities';
+import {
+  accessAs,
+  authorizeShop,
+  fakeTicketRepository,
+  userSession,
+} from '../../../../test/service-fixtures';
 import type {
   CreateTicketData,
   IIntakeTransaction,
-  ITicketRepository,
 } from '../../../database/interfaces';
-import { AuthorizeShopService } from '../../shop-session/services';
 import { CreateTicketService } from './create-ticket.service';
 
 const NOW = new Date('2026-12-25T07:00:00.000Z');
-
-const access: ShopAccess = {
-  providerId: 'provider',
-  shopId: 'shop',
-  shopName: 'Shop',
-  timeZone: 'Asia/Jakarta',
-  membershipId: 'membership',
-  roles: ['counter'],
-  context: 'shop',
-};
-
-const unused = () => Promise.reject(new Error('not used'));
 
 /** Saves with a promise at this time and returns what would be stored. */
 async function saveWithPromise(promisedAt: Date) {
   const created: CreateTicketData[] = [];
 
   const intake: IIntakeTransaction = {
-    findAccess: () => Promise.resolve(access),
+    findAccess: () => Promise.resolve(accessAs('counter')),
     lockShop: () => Promise.resolve(),
     findAction: () => Promise.resolve(null),
     findCurrentRates: () =>
@@ -54,30 +44,17 @@ async function saveWithPromise(promisedAt: Date) {
         readyAt: null,
         lines: [],
         changes: [],
+        payment: null,
       });
     },
   };
 
-  const repository: ITicketRepository = {
-    findByReference: unused,
-    findAction: unused,
-    findList: unused,
-    search: unused,
-    runIntake: (work) => work(intake),
-    runProgressChange: unused,
-  };
-
   const service = new CreateTicketService(
-    repository,
-    new AuthorizeShopService({ find: unused }),
+    fakeTicketRepository({ runIntake: (work) => work(intake) }),
+    authorizeShop,
   );
 
-  const session = {
-    session: { id: 'session' },
-    user: { id: 'user' },
-  } as UserSession;
-
-  await service.create(session, {
+  await service.create(userSession, {
     actionId: 'action',
     membershipId: 'membership',
     rateListVersion: 1,

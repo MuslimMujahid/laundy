@@ -13,7 +13,13 @@ import { createQueryClient } from "@/lib/query-client";
 import { api } from "@/lib/services/api/api";
 import { Intake } from "./intake";
 
-const SHOP = { id: "shop-a", name: "Shop A", timeZone: "Asia/Jakarta" };
+const SHOP = {
+  id: "shop-a",
+  name: "Shop A",
+  timeZone: "Asia/Jakarta",
+  operatingMode: "web",
+} as const;
+
 const STORAGE_KEY = "laundy.pending-intake.shop-a";
 const PENDING_ID = "0b2f3c1e-6a0b-4d5e-8f70-1a2b3c4d5e6f";
 
@@ -30,6 +36,7 @@ const TICKET = {
   readyAt: null,
   lines: [],
   changes: [],
+  payment: null,
 };
 
 type Reply = { status: number; data: unknown } | "no reply";
@@ -108,6 +115,10 @@ class FakeBackend {
   private route({ method, url, data }: InternalAxiosRequestConfig) {
     if (method === "get" && url === "/rates/current") {
       return this.rates;
+    }
+
+    if (method === "get" && url === "/tickets/by-reference/W-0001") {
+      return { status: 200, data: { data: TICKET } };
     }
 
     if (method === "get" && url?.startsWith("/actions/")) {

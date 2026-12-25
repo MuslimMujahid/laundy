@@ -13,6 +13,7 @@ import type {
   LineChangeKind,
   LineProgress,
   Membership,
+  OperatingMode,
   SessionContextKind,
   StaffRole,
 } from '../src/generated/prisma/client';
@@ -49,6 +50,12 @@ export type TicketBody = {
     staffName: string;
     changedAt: string;
   }[];
+  payment: {
+    actionId: string;
+    amountIdr: number;
+    staffName: string;
+    recordedAt: string;
+  } | null;
 };
 
 export type Staff = {
@@ -122,9 +129,15 @@ export function useShopApp() {
     return { browser, sessionId, membership };
   }
 
-  /** Creates a shop, by default with its own provider. */
-  function createShop(providerId?: string): Promise<TrialShop> {
-    return createTrialShop(prisma, `Shop ${randomUUID()}`, providerId);
+  /** Creates a shop, by default web-only and with its own provider. */
+  function createShop(
+    providerId?: string,
+    operatingMode?: OperatingMode,
+  ): Promise<TrialShop> {
+    return createTrialShop(prisma, `Shop ${randomUUID()}`, {
+      providerId,
+      operatingMode,
+    });
   }
 
   async function save(staff: Staff, order: object): Promise<TicketBody> {
