@@ -92,16 +92,12 @@ export class SetRatesService {
     ]);
 
     return this.rateRepository.runRateChange(async (change) => {
-      const readAccess = async () =>
-        this.authorizeShop.requireOwnerAs(
-          input.membershipId,
-          await change.findAccess(session.session.id, session.user.id),
-        );
+      const access = await this.authorizeShop.lockShop(
+        change,
+        session,
+        (found) => this.authorizeShop.requireOwnerAs(input.membershipId, found),
+      );
 
-      await change.lockShop(await readAccess());
-
-      // Another owner may have taken the role away during the wait.
-      const access = await readAccess();
       const current = await change.findCurrentRates(access);
       const existing = await change.findRateListAction(access, actionId);
 

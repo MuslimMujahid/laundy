@@ -13,6 +13,9 @@ export type ShopScope = {
   shopId: Shop['id'];
 };
 
+/** What is chosen when a shop is set up. */
+export type ShopSettings = Pick<Shop, 'name' | 'timeZone' | 'operatingMode'>;
+
 /** What a signed-in session may do, and at which shop. */
 export type ShopAccess = ShopScope & {
   shopName: Shop['name'];

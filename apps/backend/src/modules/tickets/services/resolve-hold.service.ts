@@ -1,12 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 import type { Hold, HoldProof, Ticket } from '../../../database/entities';
-import { ErrorCodes, badRequest } from '../../../shared/errors';
+import {
+  ErrorCodes,
+  badRequest,
+  conflict,
+  notFound,
+} from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
 import { ChangeTicketService } from './change-ticket.service';
-import { conflict } from './conflict';
 import { nextChangeTime } from './next-change-time';
-import { notFound } from './not-found';
 import { requireNotCancelled } from './require-active';
 
 export type ResolveHoldInput = {

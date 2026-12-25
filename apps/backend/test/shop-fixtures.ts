@@ -3,8 +3,10 @@ import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { AuthService } from '@thallesp/nestjs-better-auth';
 import {
   addMember,
+  createAccount,
   createTrialShop,
   markSession,
   type TrialShop,
@@ -19,10 +21,11 @@ import type {
   SessionContextKind,
   StaffRole,
 } from '../src/generated/prisma/client';
+import type { Auth } from '../src/infra/auth';
 import { PrismaService } from '../src/infra/prisma';
 import { createTestApp } from './create-test-app';
 
-const PASSWORD = 'correct-horse-battery';
+export const PASSWORD = 'correct-horse-battery';
 
 export type TicketBody = {
   id: string;
@@ -132,11 +135,15 @@ export function exampleOrder({ serviceIds }: TrialShop) {
 export function useShopApp() {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  let auth: Auth;
   let frontendUrl: string;
+  let passwordHash: string;
 
   beforeAll(async () => {
     app = await createTestApp();
     prisma = app.get(PrismaService);
+    auth = app.get<AuthService<Auth>>(AuthService).instance;
+    passwordHash = await (await auth.$context).password.hash(PASSWORD);
     frontendUrl = app.get(ConfigService).getOrThrow<string>('FRONTEND_URL');
   });
 
@@ -144,23 +151,33 @@ export function useShopApp() {
     await app.close();
   });
 
-  async function signUp() {
-    const browser = request
-      .agent(app.getHttpServer())
-      .set('Origin', frontendUrl);
+  /** A browser on the frontend: it sends its origin and keeps its cookies. */
+  function openBrowser() {
+    return request.agent(app.getHttpServer()).set('Origin', frontendUrl);
+  }
 
+  /** The database outlives the test run, so everyone gets a new email. */
+  async function signInAs(name: string) {
+    const browser = openBrowser();
     const email = `${randomUUID()}@example.com`;
 
+    const userId = await createAccount(
+      prisma,
+      auth,
+      { name, email },
+      passwordHash,
+    );
+
     await browser
-      .post('/api/auth/sign-up/email')
-      .send({ name: 'Staff', email, password: PASSWORD })
+      .post('/api/auth/sign-in/email')
+      .send({ email, password: PASSWORD })
       .expect(200);
 
-    const session = await prisma.session.findFirstOrThrow({
-      where: { user: { email } },
+    const { id: sessionId } = await prisma.session.findFirstOrThrow({
+      where: { userId },
     });
 
-    return { browser, userId: session.userId, sessionId: session.id };
+    return { browser, email, userId, sessionId };
   }
 
   async function signInStaff(
@@ -168,7 +185,7 @@ export function useShopApp() {
     roles: StaffRole[] = ['counter'],
     context: SessionContextKind | null = 'shop',
   ): Promise<Staff> {
-    const { browser, userId, sessionId } = await signUp();
+    const { browser, userId, sessionId } = await signInAs('Staff');
     const membership = await addMember(prisma, trialShop, userId, roles);
 
     if (context) {
@@ -205,7 +222,8 @@ export function useShopApp() {
     get prisma() {
       return prisma;
     },
-    signUp,
+    openBrowser,
+    signInAs,
     signInStaff,
     createShop,
     save,

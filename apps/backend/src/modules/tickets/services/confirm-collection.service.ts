@@ -1,12 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
-import { ErrorCodes } from '../../../shared/errors';
+import { ErrorCodes, conflict } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
 import {
   ChangeTicketService,
   type ChangeResult,
 } from './change-ticket.service';
-import { conflict } from './conflict';
 import { nextChangeTime } from './next-change-time';
 import { requireActive } from './require-active';
 

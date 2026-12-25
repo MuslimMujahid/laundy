@@ -5,10 +5,9 @@ import type {
   Ticket,
   TicketDetails,
 } from '../../../database/entities';
-import { ErrorCodes, badRequest } from '../../../shared/errors';
+import { ErrorCodes, badRequest, conflict } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
 import { ChangeTicketService } from './change-ticket.service';
-import { conflict } from './conflict';
 import { nextChangeTime } from './next-change-time';
 import { toPhoneDigits } from './phone-digits';
 import { priceLines } from './quote-ticket';

@@ -8,8 +8,8 @@ import {
   type ITicketTransaction,
 } from '../../../database/interfaces';
 import { fingerprintOf } from '../../../shared/actions';
+import { notFound } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
-import { notFound } from './not-found';
 import { requireSameContent } from './repeated-action';
 
 type TicketChange = {
@@ -61,13 +61,16 @@ export class ChangeTicketService {
     ]);
 
     return this.ticketRepository.runTicketChange(async (transaction) => {
-      const access = this.authorizeShop.requireAtShopAs(
-        change.membershipId,
-        await transaction.findAccess(session.session.id, session.user.id),
-        change.roles,
+      const access = await this.authorizeShop.lockShop(
+        transaction,
+        session,
+        (found) =>
+          this.authorizeShop.requireAtShopAs(
+            change.membershipId,
+            found,
+            change.roles,
+          ),
       );
-
-      await transaction.lockShop(access);
 
       const existing = await transaction.findAction(access, actionId);
 

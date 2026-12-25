@@ -9,8 +9,9 @@ NestJS 12 with Better Auth and Prisma 7. To add a module, endpoint, or table, us
 | `src/modules/<name>`        | Controllers and use-case services                  | `database/entities`, `database/interfaces`, `shared` |
 | `src/database/interfaces`   | Repository contracts and their injection tokens    | `database/entities`                                  |
 | `src/database/entities`     | Record types derived from generated Prisma types   | Types from `generated/prisma/client`                 |
-| `src/database/repositories` | Prisma implementations of the contracts            | `infra/prisma`, entities, interfaces                 |
+| `src/database/repositories` | Prisma implementations of the contracts            | `infra`, entities, interfaces                        |
 | `src/infra/<name>`          | One Nest module per external system (Prisma, auth) | Other `infra` modules, never `modules`               |
+| `src/commands`              | Commands for whoever runs Laundy, started by hand  | Anything                                             |
 | `src/shared`                | Errors, response wrapping, pagination              | Nothing in the app                                   |
 
 The linter enforces these import rules.
@@ -26,7 +27,9 @@ The linter enforces these import rules.
 
 - Better Auth registers a global guard, so **every route needs a signed-in user by default**. Don't add another guard for that. Use `@AllowAnonymous()` for public routes and `@OptionalAuth()` where a session is optional.
 - Read the user with `@Session() session: UserSession`.
-- Better Auth owns the user, session, account, and verification tables. Never write to them from a repository.
+- Better Auth owns the user, session, account, and verification tables. Never write to them with Prisma. `accountsIn` in `src/infra/auth` lets Better Auth write to them inside one of our transactions.
+- Only the Better Auth endpoints in `OPEN_PATHS` in `auth.ts` are reachable. Add one there before the frontend uses it.
+- After waiting for the shop's lock, access may have ended. Use `AuthorizeShopService.lockShop`, which reads it again.
 - `main.ts` sets `bodyParser: false` because Better Auth needs the raw body. The integration restores parsing for other routes, so leave this as it is.
 
 ## Responses
@@ -55,4 +58,4 @@ Throw `ApiException` from `src/shared/errors` with a code from `error-codes.ts`,
 - Jest runs as ES modules, so the `jest` global is not available. Use small hand-written fakes for repositories.
 - `main.ts` isn't used in e2e tests. If you change its global pipes, filters, or interceptors, update `test/create-test-app.ts` too.
 - e2e tests run against a real Postgres. The setup applies all migrations to a separate `<BACKEND_DB_NAME>_test` database, which is kept between runs, so give each test its own users and records.
-- For an endpoint that returns a user's records, add an e2e test showing that another signed-in user can't reach them. `test/auth.e2e-spec.ts` shows how to sign users up.
+- For an endpoint that returns a user's records, add an e2e test showing that another signed-in user can't reach them. `signInStaff` in `test/shop-fixtures.ts` signs someone in.

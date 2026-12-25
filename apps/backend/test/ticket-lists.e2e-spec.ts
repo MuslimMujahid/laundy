@@ -44,7 +44,7 @@ const references = ({ data }: Page) => data.map(({ reference }) => reference);
 
 describe('Ticket lists and search (e2e)', () => {
   const context = useShopApp();
-  const { signInStaff, createShop, signUp, save } = context;
+  const { signInStaff, createShop, signInAs, save } = context;
 
   /** Inserts tickets directly, because intake refuses times in the past. */
   async function addTickets(
@@ -552,7 +552,7 @@ describe('Ticket lists and search (e2e)', () => {
         await signInStaff(shop, ['owner'], 'remote'),
         await signInStaff(shop, ['owner', 'counter'], 'remote'),
         await signInStaff(shop, ['counter'], null),
-        { ...(await signUp()), membership: { id: randomUUID() } },
+        { ...(await signInAs('Nobody')), membership: { id: randomUUID() } },
       ];
 
       for (const { browser, membership } of refused) {

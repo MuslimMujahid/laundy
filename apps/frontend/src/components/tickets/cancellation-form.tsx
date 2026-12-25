@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { useAppForm } from "@/lib/hooks/forms";
-import { FormFrame, type FormFrameProps } from "./form-frame";
+import { FormFrame, type FormFrameProps } from "@/components/forms/form-frame";
 import { ReasonField, reasonSchema } from "./reason-field";
 
 const cancellationSchema = z.object({

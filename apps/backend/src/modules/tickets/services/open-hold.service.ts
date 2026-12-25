@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 import type { HoldKind, Ticket } from '../../../database/entities';
-import { ErrorCodes } from '../../../shared/errors';
+import { ErrorCodes, conflict } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
 import { ChangeTicketService } from './change-ticket.service';
-import { conflict } from './conflict';
 import { nextChangeTime } from './next-change-time';
 import { requireActive } from './require-active';
 

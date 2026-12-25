@@ -78,7 +78,7 @@ Compose uses `laundy` for development and `laundy-prod` for production. Developm
 docker compose --env-file .env -f docker/docker-compose.dev.yml up -d
 ```
 
-Once it is running, apply the migrations to create the tables. Sign-up and sign-in fail without them:
+Once it is running, apply the migrations to create the tables. Sign-in fails without them:
 
 ```sh
 bun run --cwd apps/backend db:migrate
@@ -104,13 +104,33 @@ Create two trial shops with made-up staff accounts in the development database. 
 TRIAL_PASSWORD=... bun run --cwd apps/backend trial:seed
 ```
 
-Sign in at [http://localhost:3000](http://localhost:3000) as `counter-a@trial.example`. Use `combined-a@trial.example` to also start and finish services. The API refuses shop data until the session is marked as being at the shop, so mark it and reload the page. Do this after every sign-in. `owner-a@trial.example` can also set the [prices](specs/008_service_prices.md), and may be marked as `remote`:
+Sign in at [http://localhost:3000](http://localhost:3000) as `counter-a@trial.example`. Use `combined-a@trial.example` to also start and finish services. The API refuses shop data until the session is marked as being at the shop, so mark it and reload the page. Do this after every sign-in. `owner-a@trial.example` can set the [prices](specs/008_service_prices.md) and the [staff](specs/009_staff_access.md), and may be marked as `remote`:
 
 ```sh
 bun run --cwd apps/backend trial:mark-session counter-a@trial.example shop
 ```
 
 Both scripts refuse to run when `NODE_ENV` is `production`. To check that a save survives a lost reply, use `scripts/drop-reply-proxy.mjs`; its header explains how. The specs for [intake](specs/001_ticket_intake.md), [service progress](specs/002_service_progress.md) and [lists and search](specs/003_ticket_lists_and_search.md) list what is covered.
+
+## Setting up a shop
+
+Nobody can sign up by themselves. Whoever runs Laundy creates a shop with its first owner, and passes the printed link on. The owner chooses a password with it, within 24 hours, and then adds the staff on the Staff page:
+
+```sh
+bun run --cwd apps/backend shop:create --provider "Laundry Co" \
+  --shop "Laundry Co Menteng" --time-zone Asia/Jakarta --mode web \
+  --owner-name "Rina" --owner-email rina@example.com
+```
+
+If a shop's only owner forgets their password, make them a new link. Check first that you are really talking to them:
+
+```sh
+bun run --cwd apps/backend shop:owner-link rina@example.com
+```
+
+In the production image, run `node dist/src/commands/create-shop.js` or `node dist/src/commands/create-owner-link.js` with `docker exec`.
+
+A new session still has no access to the shop until it is marked, which only the trial script can do. Real shops have to wait for [the next step](docs/IMPLEMENTATION_PLAN.md).
 
 ## Production images
 
@@ -120,9 +140,9 @@ Both scripts refuse to run when `NODE_ENV` is `production`. To check that a save
 docker compose --env-file .env -f docker/docker-compose.prod.yml up -d --build
 ```
 
-`VITE_API_URL` is inlined into the frontend bundle at build time, so the compose file passes it as a build argument; changing it requires a rebuild of the frontend image. To check that a running frontend serves its page, scripts, styles, and fonts, run `scripts/smoke-frontend.sh http://localhost:3000`. To check that a running backend can create a user and read it back, run `scripts/smoke-backend.sh http://localhost:5000`. It leaves a test user in the database, so don't run it against real data. The backend reads its configuration (`BACKEND_PORT`, `FRONTEND_PORT`) from the container environment at runtime.
+`VITE_API_URL` is inlined into the frontend bundle at build time, so the compose file passes it as a build argument; changing it requires a rebuild of the frontend image. To check that a running frontend serves its page, scripts, styles, and fonts, run `scripts/smoke-frontend.sh http://localhost:3000`. To check that a running backend can set up a shop and let its owner sign in, run `scripts/smoke-backend.sh http://localhost:5000 http://localhost:3000 <container>`, with `FRONTEND_URL` as the second value. It leaves a test shop in the database, so don't run it against real data. The backend reads its configuration (`BACKEND_PORT`, `FRONTEND_PORT`) from the container environment at runtime.
 
-The backend image doesn't apply database migrations. Before you start a new version, run them from the repository, with `BACKEND_DB_*` pointing at the production database. Sign-up and sign-in fail on a database without the tables:
+The backend image doesn't apply database migrations. Before you start a new version, run them from the repository, with `BACKEND_DB_*` pointing at the production database. Sign-in fails on a database without the tables:
 
 ```sh
 BACKEND_DB_HOST=db.example.com BACKEND_DB_USER=... BACKEND_DB_PASSWORD=... BACKEND_DB_NAME=... \
@@ -170,7 +190,7 @@ bun run --cwd apps/backend test:e2e
 
 They create and migrate their own database, named after `BACKEND_DB_NAME` with `_test` added, so they don't touch your development data.
 
-GitHub Actions runs the same checks, plus builds and backend e2e tests, on pull requests and pushes to `main`. It also builds both production images and starts them, then checks that the frontend's page and assets load and that a user can sign up on the backend.
+GitHub Actions runs the same checks, plus builds and backend e2e tests, on pull requests and pushes to `main`. It also builds both production images and starts them, then checks that the frontend's page and assets load and that a new shop's owner can sign in on the backend.
 
 ### Run one workspace
 

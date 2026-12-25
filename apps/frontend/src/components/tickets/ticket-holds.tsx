@@ -18,7 +18,7 @@ import { formatShopTime } from "@/lib/utils/shop-time";
 import { ChangeOutcome } from "./change-outcome";
 import { PutOnHoldForm, SettleHoldForm } from "./hold-forms";
 import { HOLD_LABELS } from "./hold-labels";
-import { singlePress } from "./single-press";
+import { singlePress } from "@/components/forms/single-press";
 import { TicketSection } from "./ticket-section";
 
 const BLOCKED_REASON_ID = "hold-blocked-reason";

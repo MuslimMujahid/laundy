@@ -11,8 +11,10 @@ import { describedBy, type FieldProps } from "./field-props";
 type TextFieldProps = FieldProps & {
   label: string;
   hint?: ReactNode;
-  type?: "text" | "tel" | "datetime-local";
+  type?: "text" | "tel" | "datetime-local" | "email" | "password";
   inputMode?: "numeric";
+  /** What the browser may fill in. By default nothing, on a shared computer. */
+  autoComplete?: "off" | "new-password";
   autoFocus?: boolean;
   readOnly?: boolean;
 };
@@ -24,6 +26,7 @@ export function TextField({
   hint,
   type = "text",
   inputMode,
+  autoComplete = "off",
   value,
   errors,
   autoFocus,
@@ -42,7 +45,7 @@ export function TextField({
         id={id}
         type={type}
         inputMode={inputMode}
-        autoComplete="off"
+        autoComplete={autoComplete}
         autoFocus={autoFocus}
         readOnly={readOnly}
         value={value}

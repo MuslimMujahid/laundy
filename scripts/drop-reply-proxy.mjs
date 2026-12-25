@@ -27,6 +27,9 @@ function mustDrop({ method, url }) {
     method === "POST" &&
     (url === "/tickets" ||
       url === "/rates" ||
+      url === "/staff" ||
+      url === "/api/auth/reset-password" ||
+      /^\/staff\/[^/]+\/(access|password-link)$/.test(url) ||
       /^\/tickets\/[^/]+\/(lines\/[^/]+\/progress|payment|collection|correction|cancellation|holds(\/[^/]+\/resolution)?)$/.test(
         url,
       ));

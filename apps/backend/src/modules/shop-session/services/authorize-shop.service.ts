@@ -4,6 +4,7 @@ import type { ShopAccess, StaffRole } from '../../../database/entities';
 import {
   SHOP_ACCESS_REPOSITORY,
   type IShopAccessRepository,
+  type IShopTransaction,
 } from '../../../database/interfaces';
 import { ApiException, ErrorCodes } from '../../../shared/errors';
 
@@ -62,6 +63,23 @@ export class AuthorizeShopService {
   /** The same check for a change sent from a page. */
   requireOwnerAs(membershipId: string, access: ShopAccess | null): ShopAccess {
     return this.requireRole(this.requireSame(membershipId, access), ['owner']);
+  }
+
+  /**
+   * Locks the shop for a change, and returns the session's access. An owner may
+   * have ended it while the change waited, so it is read again afterwards.
+   */
+  async lockShop(
+    transaction: IShopTransaction,
+    { session, user }: UserSession,
+    requireAccess: (access: ShopAccess | null) => ShopAccess,
+  ): Promise<ShopAccess> {
+    const readAccess = async () =>
+      requireAccess(await transaction.findAccess(session.id, user.id));
+
+    await transaction.lockShop(await readAccess());
+
+    return readAccess();
   }
 
   /**

@@ -47,9 +47,14 @@ export function ShopLayout({ children }: ShopLayoutProps) {
             </Link>
           ) : null}
           {session?.roles.includes("owner") ? (
-            <Link to="/prices" className={NAV_LINK}>
-              Prices
-            </Link>
+            <>
+              <Link to="/prices" className={NAV_LINK}>
+                Prices
+              </Link>
+              <Link to="/staff" className={NAV_LINK}>
+                Staff
+              </Link>
+            </>
           ) : null}
           {session?.context === "shop" ? <TicketLookup /> : null}
           <Button

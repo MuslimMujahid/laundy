@@ -12,7 +12,7 @@ import { exampleOrder, useShopApp, type Staff } from './shop-fixtures';
 
 describe('Ticket intake (e2e)', () => {
   const context = useShopApp();
-  const { signUp, signInStaff, createShop, save } = context;
+  const { signInAs, signInStaff, createShop, save } = context;
 
   async function expectRefusal(
     staff: Staff,
@@ -287,7 +287,7 @@ describe('Ticket intake (e2e)', () => {
 
         const { browser } =
           missing === 'no membership'
-            ? await signUp()
+            ? await signInAs('Nobody')
             : await signInStaff(shop, ['counter'], null);
 
         await browser.get('/shop-session').expect(403);

@@ -31,6 +31,12 @@ export const ErrorCodes = {
   NOT_READY: 'NOT_READY',
   /** The ticket has no payment yet. */
   NOT_PAID: 'NOT_PAID',
+  /** Someone already signs in with this email address. */
+  EMAIL_TAKEN: 'EMAIL_TAKEN',
+  /** The person's access isn't what the page showed any more. */
+  STAFF_CHANGED: 'STAFF_CHANGED',
+  /** Owners can't change their own access, so a shop always keeps one. */
+  OWN_ACCESS: 'OWN_ACCESS',
   /** The page belongs to someone who is no longer signed in. */
   SESSION_CHANGED: 'SESSION_CHANGED',
 } as const;

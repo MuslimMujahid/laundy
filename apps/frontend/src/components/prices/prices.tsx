@@ -149,21 +149,28 @@ function SaveOutcome({
           <AlertDescription>{state.message}</AlertDescription>
         </Alert>
       );
-    case "saved":
+
+    case "saved": {
+      // Other prices came after these before the reply did.
+      const isReplaced =
+        state.result.version !== state.request.expectedVersion + 1;
+
       return (
         <Alert role="status">
           <AlertTitle>
-            {state.isReplaced
+            {isReplaced
               ? "Your prices were saved, but no longer count"
               : "Prices saved"}
           </AlertTitle>
           <AlertDescription>
-            {state.isReplaced
+            {isReplaced
               ? "The prices were changed again after that. New orders use the ones shown above."
               : "New orders use them from now on."}
           </AlertDescription>
         </Alert>
       );
+    }
+
     default:
       return null;
   }

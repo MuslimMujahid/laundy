@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { signIn, signOut } from "./auth.api";
+import { choosePassword, signIn, signOut } from "./auth.api";
 
 // "always" makes these fail at once while offline. By default they would wait
 // and run on reconnect, perhaps after someone else has taken the computer.
@@ -9,4 +9,8 @@ export function useSignIn() {
 
 export function useSignOut() {
   return useMutation({ mutationFn: signOut, networkMode: "always" });
+}
+
+export function useChoosePassword() {
+  return useMutation({ mutationFn: choosePassword, networkMode: "always" });
 }

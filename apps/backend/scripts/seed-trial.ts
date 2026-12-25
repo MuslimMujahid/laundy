@@ -5,7 +5,7 @@
 import { createAuth } from '../src/infra/auth';
 import type { StaffRole } from '../src/generated/prisma/client';
 import { openTrialDatabase } from './trial-environment';
-import { addMember, createTrialShop } from './trial-shop';
+import { addMember, createAccount, createTrialShop } from './trial-shop';
 
 const SHOPS: { name: string; staff: Record<string, StaffRole[]> }[] = [
   {
@@ -46,17 +46,23 @@ async function seedTrial(): Promise<void> {
       trustedOrigins: [config.getOrThrow<string>('FRONTEND_URL')],
     });
 
+    const context = await auth.$context;
+    const passwordHash = await context.password.hash(password);
+
     for (const { name, staff } of SHOPS) {
       const trialShop = await createTrialShop(prisma, name);
 
       for (const [account, roles] of Object.entries(staff)) {
         const email = `${account}@trial.example`;
 
-        const { user } = await auth.api.signUpEmail({
-          body: { name: account, email, password },
-        });
+        const userId = await createAccount(
+          prisma,
+          auth,
+          { name: account, email },
+          passwordHash,
+        );
 
-        await addMember(prisma, trialShop, user.id, roles);
+        await addMember(prisma, trialShop, userId, roles);
         console.log(`${name}: ${email} (${roles.join(', ')})`);
       }
     }

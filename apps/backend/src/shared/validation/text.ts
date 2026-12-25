@@ -20,3 +20,9 @@ export function toSingleSpaced({ value }: TransformFnParams): unknown {
     ? value.normalize().trim().replace(/\s+/g, ' ')
     : value;
 }
+
+export function toLowerCase(params: TransformFnParams): unknown {
+  const value = trim(params);
+
+  return typeof value === 'string' ? value.toLowerCase() : value;
+}

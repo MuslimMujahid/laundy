@@ -13,7 +13,7 @@ import { useConfirmCollection } from "@/lib/services/api/tickets/tickets.queries
 import { formatRupiah } from "@/lib/utils/pricing";
 import { formatShopTime } from "@/lib/utils/shop-time";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
-import { singlePress } from "./single-press";
+import { singlePress } from "@/components/forms/single-press";
 import type { CounterWorkProps } from "./ticket-payment";
 import { TicketSection } from "./ticket-section";
 

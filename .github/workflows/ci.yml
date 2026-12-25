@@ -121,7 +121,7 @@ jobs:
           cat apps/backend/prisma/migrations/*/migration.sql |
             docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -d app -v ON_ERROR_STOP=1
 
-      - name: Start it and check a user can sign up and be read back
+      - name: Start it, set up a shop and check its owner can sign in
         run: |
           docker run -d --name backend --network host --env-file .env.example backend
           scripts/smoke-backend.sh http://localhost:5000

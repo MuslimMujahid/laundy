@@ -7,7 +7,7 @@ import type {
 import { formatQuantity } from "@/lib/utils/pricing";
 import { PROGRESS_LABELS } from "./progress-labels";
 import { ReopenForm } from "./reopen-form";
-import { singlePress } from "./single-press";
+import { singlePress } from "@/components/forms/single-press";
 
 type LineProgressProps = {
   line: TicketLine;

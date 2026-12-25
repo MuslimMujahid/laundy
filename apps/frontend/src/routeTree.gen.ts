@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PricesRouteImport } from './routes/prices'
+import { Route as SetPasswordRouteImport } from './routes/set-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as StaffRouteImport } from './routes/staff'
 import { Route as TicketsIndexRouteImport } from './routes/tickets.index'
 import { Route as TicketsReferenceRouteImport } from './routes/tickets.$reference'
 
@@ -25,9 +27,19 @@ const PricesRoute = PricesRouteImport.update({
   path: '/prices',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SetPasswordRoute = SetPasswordRouteImport.update({
+  id: '/set-password',
+  path: '/set-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StaffRoute = StaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TicketsIndexRoute = TicketsIndexRouteImport.update({
@@ -44,14 +56,18 @@ const TicketsReferenceRoute = TicketsReferenceRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/prices': typeof PricesRoute
+  '/set-password': typeof SetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/staff': typeof StaffRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
   '/tickets/': typeof TicketsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/prices': typeof PricesRoute
+  '/set-password': typeof SetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/staff': typeof StaffRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
   '/tickets': typeof TicketsIndexRoute
 }
@@ -59,20 +75,38 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/prices': typeof PricesRoute
+  '/set-password': typeof SetPasswordRoute
   '/sign-in': typeof SignInRoute
+  '/staff': typeof StaffRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
   '/tickets/': typeof TicketsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/prices' | '/sign-in' | '/tickets/$reference' | '/tickets/'
+  fullPaths:
+    | '/'
+    | '/prices'
+    | '/set-password'
+    | '/sign-in'
+    | '/staff'
+    | '/tickets/$reference'
+    | '/tickets/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/prices' | '/sign-in' | '/tickets/$reference' | '/tickets'
+  to:
+    | '/'
+    | '/prices'
+    | '/set-password'
+    | '/sign-in'
+    | '/staff'
+    | '/tickets/$reference'
+    | '/tickets'
   id:
     | '__root__'
     | '/'
     | '/prices'
+    | '/set-password'
     | '/sign-in'
+    | '/staff'
     | '/tickets/$reference'
     | '/tickets/'
   fileRoutesById: FileRoutesById
@@ -80,7 +114,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PricesRoute: typeof PricesRoute
+  SetPasswordRoute: typeof SetPasswordRoute
   SignInRoute: typeof SignInRoute
+  StaffRoute: typeof StaffRoute
   TicketsReferenceRoute: typeof TicketsReferenceRoute
   TicketsIndexRoute: typeof TicketsIndexRoute
 }
@@ -101,11 +137,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/set-password': {
+      id: '/set-password'
+      path: '/set-password'
+      fullPath: '/set-password'
+      preLoaderRoute: typeof SetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-in': {
       id: '/sign-in'
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/staff': {
+      id: '/staff'
+      path: '/staff'
+      fullPath: '/staff'
+      preLoaderRoute: typeof StaffRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tickets/': {
@@ -128,7 +178,9 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PricesRoute: PricesRoute,
+  SetPasswordRoute: SetPasswordRoute,
   SignInRoute: SignInRoute,
+  StaffRoute: StaffRoute,
   TicketsReferenceRoute: TicketsReferenceRoute,
   TicketsIndexRoute: TicketsIndexRoute,
 }

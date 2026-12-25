@@ -5,11 +5,9 @@ import type {
   LineProgress,
   Ticket,
 } from '../../../database/entities';
-import { ErrorCodes } from '../../../shared/errors';
+import { ErrorCodes, conflict, notFound } from '../../../shared/errors';
 import { ChangeTicketService } from './change-ticket.service';
-import { conflict } from './conflict';
 import { nextChangeTime } from './next-change-time';
-import { notFound } from './not-found';
 import { requireActive } from './require-active';
 
 export type ChangeLineProgressInput = {

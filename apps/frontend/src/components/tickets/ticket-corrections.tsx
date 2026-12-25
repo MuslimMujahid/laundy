@@ -17,7 +17,7 @@ import { formatShopTime } from "@/lib/utils/shop-time";
 import { CancellationForm } from "./cancellation-form";
 import { ChangeOutcome } from "./change-outcome";
 import { CorrectionForm, type CorrectionValues } from "./correction-form";
-import { singlePress } from "./single-press";
+import { singlePress } from "@/components/forms/single-press";
 import { TicketSection } from "./ticket-section";
 
 const BLOCKED_REASON_ID = "correction-blocked-reason";

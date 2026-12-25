@@ -1,0 +1,88 @@
+import { useRef, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import type { PasswordLink } from "@/lib/services/api/staff/staff.api";
+import { formatShopTime } from "@/lib/utils/shop-time";
+
+type PasswordLinkNoticeProps = {
+  /** Identifies the person on the page. */
+  id: string;
+  name: string;
+  link: PasswordLink;
+  timeZone: string;
+  onDone: () => void;
+};
+
+/** The only time that anyone sees the link. */
+export function PasswordLinkNotice({
+  id,
+  name,
+  link: { token, expiresAt },
+  timeZone,
+  onDone,
+}: PasswordLinkNoticeProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
+  // The part after # is never sent to a server, so it can't end up in a log.
+  const address = `${window.location.origin}/set-password#token=${token}`;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied("yes");
+    } catch {
+      // Selects it too, so that copying by hand takes one key press.
+      inputRef.current?.focus();
+      setCopied("failed");
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4 rounded-2xl border p-4">
+      <Field>
+        <FieldLabel htmlFor={`${id}-link`}>Password link for {name}</FieldLabel>
+        <Input
+          ref={inputRef}
+          autoFocus
+          readOnly
+          id={`${id}-link`}
+          value={address}
+          aria-describedby={`${id}-link-hint`}
+          onFocus={(event) => event.target.select()}
+        />
+        <FieldDescription id={`${id}-link-hint`}>
+          Give it only to {name}, who chooses a password with it. It works once,
+          until {formatShopTime(expiresAt, timeZone)}. It can&apos;t be shown
+          again, but you can always make a new one.
+        </FieldDescription>
+      </Field>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button onClick={() => void copy()}>Copy link</Button>
+        <Button variant="outline" onClick={onDone}>
+          Done
+        </Button>
+        <p role="status" className="text-sm">
+          {copied === "yes" ? "Copied." : null}
+          {copied === "failed"
+            ? "Couldn't copy it. The link is selected, so copy it yourself."
+            : null}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** A lost link may exist, but nobody has it, so a new one is always safe. */
+export function PasswordLinkFailure({ message }: { message: string | null }) {
+  return (
+    <Alert variant="destructive">
+      <AlertTitle>There is no link to pass on</AlertTitle>
+      <AlertDescription>
+        {message ??
+          "The server's answer didn't arrive. Make a link again. Earlier ones stop working."}
+      </AlertDescription>
+    </Alert>
+  );
+}

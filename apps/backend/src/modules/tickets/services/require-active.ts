@@ -1,6 +1,5 @@
 import type { Ticket } from '../../../database/entities';
-import { ErrorCodes } from '../../../shared/errors';
-import { conflict } from './conflict';
+import { ErrorCodes, conflict } from '../../../shared/errors';
 
 /** Nothing about a ticket changes once the owner has cancelled it. */
 export function requireNotCancelled({ cancellation }: Ticket): void {

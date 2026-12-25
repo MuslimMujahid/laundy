@@ -18,7 +18,7 @@ import {
   toQuantityText,
 } from "@/lib/utils/pricing";
 import { instantToShopTime, shopTimeToInstant } from "@/lib/utils/shop-time";
-import { FormFrame, type FormFrameProps } from "./form-frame";
+import { FormFrame, type FormFrameProps } from "@/components/forms/form-frame";
 import { addPromiseIssue, addQuantityIssue } from "./intake-schema";
 import { TextField } from "@/components/forms/text-field";
 import { QuantityField } from "./order-fields";

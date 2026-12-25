@@ -56,13 +56,14 @@ export class CreateTicketService {
     const contentFingerprint = fingerprint(input);
 
     return this.ticketRepository.runIntake(async (intake) => {
-      const access = this.authorizeShop.requireAtShopAs(
-        input.membershipId,
-        await intake.findAccess(session.session.id, session.user.id),
-        ['counter'],
+      const access = await this.authorizeShop.lockShop(
+        intake,
+        session,
+        (found) =>
+          this.authorizeShop.requireAtShopAs(input.membershipId, found, [
+            'counter',
+          ]),
       );
-
-      await intake.lockShop(access);
 
       const existing = await intake.findAction(access, input.actionId);
 

@@ -35,6 +35,8 @@ With internet access and an authorised shop session, staff can use one browser f
 
 **Acceptance.** Start with zero enrolled phones. An owner sets rates, signs out and leaves the counter to a combined-role employee. They create the §4 example, reload, find it by reference, finish each line, record full payment and collect once. The owner sees the updated lists remotely. A processing-only login cannot mark Paid, including by replaying a counter request.
 
+**Confirmed on 26 December 2026, under the project owner's standing agreement to recommended answers.** Only an owner of the shop, there or elsewhere, adds staff, changes their roles and deactivates them. Nobody changes their own access, so a shop always keeps an owner. Everyone chooses their own password with a link that works once, for 24 hours, and that the owner passes on. Laundy sends no email. Deactivating someone signs them out everywhere at once and keeps their name in the history. Whoever runs Laundy creates a shop with its first owner, and makes a link for an owner whom no other owner can help. Nobody can sign up by themselves.
+
 ### WEB-02 · Online confirmation and interruption · P0 · Proposed
 
 The browser requires a live server connection for operational changes. Disable submissions when disconnected. Label any remaining view with its last confirmed time. Never queue offline browser writes. If a response is lost after submission, show the outcome as unknown, block repeat handover and check the original action against server history on reconnect. Retry only with the same action identifier. Require explicit confirmation before treating a ticket as saved, paid or collected.

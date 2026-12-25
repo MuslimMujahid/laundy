@@ -8,7 +8,7 @@ import type {
   HoldProof,
   Ticket,
 } from "@/lib/services/api/tickets/tickets.api";
-import { FormFrame, type FormFrameProps } from "./form-frame";
+import { FormFrame, type FormFrameProps } from "@/components/forms/form-frame";
 import { ReasonField, reasonSchema } from "./reason-field";
 
 const HOLD_QUESTIONS: Record<HoldKind, string> = {

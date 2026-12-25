@@ -1,45 +1,17 @@
 import { randomUUID } from 'node:crypto';
-import { INestApplication } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import request from 'supertest';
-import { App } from 'supertest/types';
-import { createTestApp } from './create-test-app';
+import { PASSWORD, useShopApp } from './shop-fixtures';
 
-const PASSWORD = 'correct-horse-battery';
+const EVIL_ORIGIN = 'https://evil.example';
 
 describe('Authentication (e2e)', () => {
-  let app: INestApplication<App>;
-  let frontendUrl: string;
+  const context = useShopApp();
+  const { openBrowser, signInAs } = context;
 
-  beforeAll(async () => {
-    app = await createTestApp();
-    frontendUrl = app.get(ConfigService).getOrThrow<string>('FRONTEND_URL');
-  });
-
-  afterAll(async () => {
-    await app.close();
-  });
-
-  /** A browser on the frontend: it sends its origin and keeps its cookies. */
-  function openBrowser() {
-    return request.agent(app.getHttpServer()).set('Origin', frontendUrl);
-  }
-
-  /** The database outlives the test run, so every user gets a new email. */
-  async function signUp(name: string) {
-    const browser = openBrowser();
-    const email = `${randomUUID()}@example.com`;
-
-    await browser
-      .post('/api/auth/sign-up/email')
-      .send({ name, email, password: PASSWORD })
-      .expect(200);
-
-    return { browser, email };
-  }
+  const signIn = (email: string, password = PASSWORD) =>
+    openBrowser().post('/api/auth/sign-in/email').send({ email, password });
 
   it('rejects signed-out requests', () => {
-    return request(app.getHttpServer())
+    return openBrowser()
       .get('/users/me')
       .expect(401)
       .expect({
@@ -48,8 +20,8 @@ describe('Authentication (e2e)', () => {
   });
 
   it('gives each signed-in user their own record', async () => {
-    const ada = await signUp('Ada');
-    const bob = await signUp('Bob');
+    const ada = await signInAs('Ada');
+    const bob = await signInAs('Bob');
 
     const adaResponse = await ada.browser.get('/users/me').expect(200);
     const bobResponse = await bob.browser.get('/users/me').expect(200);
@@ -63,56 +35,90 @@ describe('Authentication (e2e)', () => {
     });
   });
 
-  it('starts a session when an existing user signs in', async () => {
-    const { email } = await signUp('Ada');
-    const browser = openBrowser();
-
-    await browser
-      .post('/api/auth/sign-in/email')
-      .send({ email, password: PASSWORD })
-      .expect(200);
-
-    const response = await browser.get('/users/me').expect(200);
-
-    expect(response.body).toMatchObject({ data: { email } });
-  });
-
   it('refuses a session cookie after its user signs out', async () => {
-    const { email } = await signUp('Ada');
-
-    const signIn = await request(app.getHttpServer())
-      .post('/api/auth/sign-in/email')
-      .set('Origin', frontendUrl)
-      .send({ email, password: PASSWORD })
-      .expect(200);
+    const { email } = await signInAs('Ada');
 
     // Sent by hand, because signing out also clears a browser's own copy.
-    const cookie = signIn.get('Set-Cookie') ?? [];
+    const cookie = (await signIn(email).expect(200)).get('Set-Cookie') ?? [];
 
-    await request(app.getHttpServer())
-      .get('/users/me')
-      .set('Cookie', cookie)
-      .expect(200);
+    await openBrowser().get('/users/me').set('Cookie', cookie).expect(200);
 
-    await request(app.getHttpServer())
+    await openBrowser()
       .post('/api/auth/sign-out')
-      .set('Origin', frontendUrl)
       .set('Cookie', cookie)
       .expect(200);
 
-    await request(app.getHttpServer())
-      .get('/users/me')
-      .set('Cookie', cookie)
-      .expect(401);
+    await openBrowser().get('/users/me').set('Cookie', cookie).expect(401);
+  });
+
+  it('refuses sign-in with a wrong password', async () => {
+    const { email } = await signInAs('Ada');
+
+    await signIn(email, `${PASSWORD}!`).expect(401);
   });
 
   it('refuses sign-in from an origin other than the frontend', async () => {
-    const { email } = await signUp('Ada');
+    const { email } = await signInAs('Ada');
 
-    await request(app.getHttpServer())
-      .post('/api/auth/sign-in/email')
-      .set('Origin', 'https://evil.example')
-      .send({ email, password: PASSWORD })
-      .expect(403);
+    await signIn(email).set('Origin', EVIL_ORIGIN).expect(403);
+  });
+
+  describe('endpoints that the app does not use', () => {
+    it('lets nobody create an account', async () => {
+      const email = `${randomUUID()}@example.com`;
+
+      const signUp = () =>
+        openBrowser()
+          .post('/api/auth/sign-up/email')
+          .send({ name: 'Eve', email, password: PASSWORD });
+
+      await signUp().expect(404);
+
+      await expect(
+        context.prisma.user.count({ where: { email } }),
+      ).resolves.toBe(0);
+    });
+
+    it.each([
+      ['/update-user', { name: 'Someone else' }],
+      ['/change-email', { newEmail: `${randomUUID()}@example.com` }],
+      [
+        '/change-password',
+        { currentPassword: PASSWORD, newPassword: 'x'.repeat(12) },
+      ],
+      ['/delete-user', { password: PASSWORD }],
+    ])('refuses %s to someone who is signed in', async (path, body) => {
+      const { browser, email, userId } = await signInAs('Ada');
+
+      await browser.post(`/api/auth${path}`).send(body).expect(404);
+
+      await expect(
+        context.prisma.user.findUnique({ where: { id: userId } }),
+      ).resolves.toMatchObject({ name: 'Ada', email });
+
+      await signIn(email).expect(200);
+    });
+
+    it('sends nobody a password reset', async () => {
+      const { email, userId } = await signInAs('Ada');
+
+      await openBrowser()
+        .post('/api/auth/request-password-reset')
+        .send({ email })
+        .expect(404);
+
+      await expect(
+        context.prisma.verification.count({ where: { value: userId } }),
+      ).resolves.toBe(0);
+    });
+
+    it.each(['/list-sessions', '/list-accounts', '/ok'])(
+      'refuses GET %s',
+      async (path) => {
+        const { browser } = await signInAs('Ada');
+
+        await browser.get(`/api/auth${path}`).expect(404);
+      },
+    );
   });
 });

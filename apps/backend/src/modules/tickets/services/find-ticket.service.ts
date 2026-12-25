@@ -8,7 +8,7 @@ import {
   TICKET_REPOSITORY,
   type ITicketRepository,
 } from '../../../database/interfaces';
-import { notFound } from './not-found';
+import { notFound } from '../../../shared/errors';
 
 @Injectable()
 export class FindTicketService {

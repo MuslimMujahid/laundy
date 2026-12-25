@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { accountsIn, type Auth } from '../src/infra/auth';
 import type {
   Membership,
   OperatingMode,
@@ -87,6 +88,26 @@ export async function addRateList(
       amountIdr: changedRates[key as ServiceName] ?? amountIdr,
     })),
   });
+}
+
+/** Creates an account that can already sign in, unlike a real one. */
+export async function createAccount(
+  prisma: PrismaClient,
+  auth: Auth,
+  account: { name: string; email: string },
+  passwordHash: string,
+): Promise<string> {
+  const { internalAdapter } = await auth.$context;
+  const userId = await (await accountsIn(auth, prisma)).create(account);
+
+  await internalAdapter.createAccount({
+    userId,
+    accountId: userId,
+    providerId: 'credential',
+    password: passwordHash,
+  });
+
+  return userId;
 }
 
 export async function addMember(

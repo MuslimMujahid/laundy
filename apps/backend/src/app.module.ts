@@ -11,6 +11,7 @@ import { AuthModule } from './infra/auth';
 import { PrismaModule } from './infra/prisma';
 import { RatesModule } from './modules/rates/rates.module';
 import { ShopSessionModule } from './modules/shop-session/shop-session.module';
+import { StaffModule } from './modules/staff/staff.module';
 import { TicketsModule } from './modules/tickets/tickets.module';
 import { UsersModule } from './modules/users/users.module';
 import { AppController } from './app.controller';
@@ -112,6 +113,7 @@ function preventCaching(
     UsersModule,
     ShopSessionModule,
     RatesModule,
+    StaffModule,
     TicketsModule,
   ],
   controllers: [AppController],
