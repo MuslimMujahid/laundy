@@ -2,8 +2,7 @@ import { jest } from '@jest/globals';
 import {
   accessAs,
   authorizeShop,
-  fakeTicketRepository,
-  fakeTicketTransaction,
+  changeTicketWith,
   LAST_CHANGE,
   startedTicket,
   userSession,
@@ -18,7 +17,7 @@ async function payAt(now: Date, ticket: Ticket = startedTicket) {
 
   const saved: SavePaymentData[] = [];
 
-  const transaction = fakeTicketTransaction(accessAs('counter'), ticket, {
+  const changeTicket = changeTicketWith(accessAs('counter'), ticket, {
     savePayment: (_, data) => {
       saved.push(data);
 
@@ -26,10 +25,7 @@ async function payAt(now: Date, ticket: Ticket = startedTicket) {
     },
   });
 
-  const service = new RecordPaymentService(
-    fakeTicketRepository({ runTicketChange: (work) => work(transaction) }),
-    authorizeShop,
-  );
+  const service = new RecordPaymentService(changeTicket, authorizeShop);
 
   await service.record(userSession, {
     ticketId: 'ticket',

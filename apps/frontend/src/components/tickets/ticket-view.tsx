@@ -6,6 +6,7 @@ import { getErrorStatus, isRefused, toApiError } from "@/lib/services/api/api";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { ticketQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
 import { StaleTicketNotice } from "./stale-ticket-notice";
+import { TicketCollection } from "./ticket-collection";
 import { TicketDetails } from "./ticket-details";
 import { TicketHistory } from "./ticket-history";
 import { TicketPayment } from "./ticket-payment";
@@ -53,9 +54,15 @@ export function TicketView({
           <TicketProgress
             ticket={ticket}
             membershipId={membershipId}
-            canChange={canChangeProgress}
+            canChange={canChangeProgress && !ticket.collection}
           />
           <TicketPayment
+            ticket={ticket}
+            isCounterStaff={isCounterStaff}
+            shop={shop}
+            membershipId={membershipId}
+          />
+          <TicketCollection
             ticket={ticket}
             isCounterStaff={isCounterStaff}
             shop={shop}

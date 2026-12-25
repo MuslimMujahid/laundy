@@ -15,6 +15,12 @@ export const ErrorCodes = {
   LINE_CHANGED: 'LINE_CHANGED',
   /** The ticket already has its one payment. */
   ALREADY_PAID: 'ALREADY_PAID',
+  /** The customer has already picked the ticket up. */
+  ALREADY_COLLECTED: 'ALREADY_COLLECTED',
+  /** A service on the ticket isn't finished. */
+  NOT_READY: 'NOT_READY',
+  /** The ticket has no payment yet. */
+  NOT_PAID: 'NOT_PAID',
   /** The page belongs to someone who is no longer signed in. */
   SESSION_CHANGED: 'SESSION_CHANGED',
 } as const;

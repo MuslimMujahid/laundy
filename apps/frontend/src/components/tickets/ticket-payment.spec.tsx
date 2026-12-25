@@ -56,6 +56,7 @@ const UNPAID: Ticket = {
   ],
   changes: [],
   payment: null,
+  collection: null,
 };
 
 const paidBy = (staffName: string, actionId: string): Ticket => ({

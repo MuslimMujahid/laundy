@@ -5,6 +5,7 @@ import type {
   ITicketTransaction,
 } from '../src/database/interfaces';
 import { AuthorizeShopService } from '../src/modules/shop-session/services';
+import { ChangeTicketService } from '../src/modules/tickets/services';
 
 /** For parts of a repository that a test must not reach. */
 export const unused = () => Promise.reject(new Error('not used'));
@@ -68,6 +69,7 @@ export const startedTicket: Ticket = {
     },
   ],
   payment: null,
+  collection: null,
 };
 
 export function fakeTicketRepository(
@@ -84,19 +86,25 @@ export function fakeTicketRepository(
   };
 }
 
-/** A transaction that finds this ticket and no earlier action. */
-export function fakeTicketTransaction(
+/** Finds this ticket and no earlier action, and saves with these parts. */
+export function changeTicketWith(
   access: ShopAccess,
   ticket: Ticket,
   parts: Partial<ITicketTransaction>,
-): ITicketTransaction {
-  return {
+): ChangeTicketService {
+  const transaction: ITicketTransaction = {
     findAccess: () => Promise.resolve(access),
     lockShop: () => Promise.resolve(),
     findAction: () => Promise.resolve(null),
     findTicket: () => Promise.resolve(ticket),
     saveLineChange: unused,
     savePayment: unused,
+    saveCollection: unused,
     ...parts,
   };
+
+  return new ChangeTicketService(
+    fakeTicketRepository({ runTicketChange: (work) => work(transaction) }),
+    authorizeShop,
+  );
 }

@@ -37,6 +37,7 @@ const TICKET = {
   lines: [],
   changes: [],
   payment: null,
+  collection: null,
 };
 
 type Reply = { status: number; data: unknown } | "no reply";

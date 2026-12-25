@@ -6,6 +6,9 @@ import type {
 import type { ServiceUnit } from "@/lib/services/api/shop/shop.api";
 
 export type LineProgress = "received" | "in_progress" | "ready";
+/** Collected once the customer has picked everything up. */
+export type TicketStatus = LineProgress | "collected";
+
 export type LineChangeKind = "start" | "finish" | "reopen";
 
 export type TicketLine = {
@@ -38,6 +41,12 @@ export type Payment = {
   recordedAt: string;
 };
 
+export type Collection = {
+  actionId: string;
+  staffName: string;
+  collectedAt: string;
+};
+
 export type Ticket = {
   id: string;
   reference: string;
@@ -47,13 +56,15 @@ export type Ticket = {
   promisedAt: string;
   timeZone: string;
   totalIdr: number;
-  status: LineProgress;
+  status: TicketStatus;
   readyAt: string | null;
   lines: TicketLine[];
   /** Newest first. */
   changes: LineChange[];
   /** Null until the customer has paid in full. */
   payment: Payment | null;
+  /** Null until the customer has picked everything up. */
+  collection: Collection | null;
 };
 
 export const TICKET_LISTS = [
@@ -75,6 +86,7 @@ export type ListedTicket = Pick<
   | "status"
   | "readyAt"
 > & {
+  collectedAt: string | null;
   /** Judged by the server's clock when it answered. */
   isOverdue: boolean;
   unfinishedServices: string[];
@@ -119,6 +131,14 @@ export type RecordPaymentVariables = {
   amountIdr: number;
 };
 
+export type ConfirmCollectionVariables = Omit<
+  RecordPaymentVariables,
+  "amountIdr"
+>;
+
+/** `isRepeat` is true if an earlier request with this action ID counted. */
+export type ConfirmedCollection = Ticket & { isRepeat: boolean };
+
 export async function createTicket(
   variables: CreateTicketVariables,
 ): Promise<ApiResponse<Ticket>> {
@@ -146,6 +166,18 @@ export async function recordPayment({
 }: RecordPaymentVariables): Promise<ApiResponse<Ticket>> {
   const response = await api.post<ApiResponse<Ticket>>(
     `/tickets/${ticketId}/payment`,
+    body,
+  );
+
+  return response.data;
+}
+
+export async function confirmCollection({
+  ticketId,
+  ...body
+}: ConfirmCollectionVariables): Promise<ApiResponse<ConfirmedCollection>> {
+  const response = await api.post<ApiResponse<ConfirmedCollection>>(
+    `/tickets/${ticketId}/collection`,
     body,
   );
 

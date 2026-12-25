@@ -10,7 +10,7 @@ const pendingTicketActionSchema = z.object({
 export type PendingTicketAction = z.infer<typeof pendingTicketActionSchema>;
 
 /** Changes that must never look undone after a reload while they're unknown. */
-export type OneTimeAction = "payment";
+export type OneTimeAction = "payment" | "collection";
 
 function keyPrefix(action: OneTimeAction): string {
   return `laundy.pending-${action}.`;
@@ -25,8 +25,8 @@ function read(key: string): PendingTicketAction | null {
 }
 
 /**
- * The action ID of a payment whose result staff haven't seen yet. It survives a
- * reload, so the payment can be looked up instead of being asked for twice.
+ * The action ID of a payment or collection whose result staff haven't seen yet.
+ * It survives a reload, so it can be looked up instead of being done twice.
  * Only IDs and the reference are stored, never customer details or amounts.
  */
 export function readPendingTicketAction(

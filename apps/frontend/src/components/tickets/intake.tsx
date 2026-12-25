@@ -10,7 +10,7 @@ import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { currentRatesQueryOptions } from "@/lib/services/api/shop/shop.queries";
 import { IntakeForm } from "./intake-form";
 import { IntakeNotice } from "./intake-notice";
-import { PendingPaymentsNotice } from "./pending-payments-notice";
+import { PendingActionsNotice } from "./pending-actions-notice";
 import { SavedTicket } from "./saved-ticket";
 
 function getBlockedReason(
@@ -108,7 +108,7 @@ export function Intake({ shop, membershipId }: IntakeProps) {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
-        <PendingPaymentsNotice shopId={shop.id} />
+        <PendingActionsNotice shopId={shop.id} />
         {hasDraft ? null : status}
 
         {ratesQuery.isError ? (

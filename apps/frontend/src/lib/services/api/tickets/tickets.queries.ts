@@ -7,6 +7,7 @@ import {
 import type { ApiResponse } from "@/lib/services/api/api.types";
 import {
   changeLineProgress,
+  confirmCollection,
   createTicket,
   getAction,
   getTicketByReference,
@@ -41,9 +42,16 @@ export const ticketQueryOptions = (typedReference: string) => {
 };
 
 /** Changes to a ticket always have increasing times. */
-function lastChangeTime({ intakeAt, changes, payment }: Ticket): number {
+export function lastChangeTime(ticket: Ticket): number {
+  const { intakeAt, changes, payment, collection } = ticket;
+
   return Math.max(
-    ...[intakeAt, changes[0]?.changedAt, payment?.recordedAt]
+    ...[
+      intakeAt,
+      changes[0]?.changedAt,
+      payment?.recordedAt,
+      collection?.collectedAt,
+    ]
       .filter((time) => time !== undefined)
       .map((time) => Date.parse(time)),
   );
@@ -120,4 +128,8 @@ export function useChangeLineProgress() {
 
 export function useRecordPayment() {
   return useMutation({ mutationFn: recordPayment, ...SEND_ONCE });
+}
+
+export function useConfirmCollection() {
+  return useMutation({ mutationFn: confirmCollection, ...SEND_ONCE });
 }

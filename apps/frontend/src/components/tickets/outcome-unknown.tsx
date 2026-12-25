@@ -1,0 +1,38 @@
+import type { ReactNode } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+
+type OutcomeUnknownProps = {
+  title: string;
+  /** What staff must not do until this has been checked. */
+  children: ReactNode;
+  isChecking: boolean;
+  onCheckAgain: () => void;
+};
+
+/** Shown while nobody can tell whether the server recorded something. */
+export function OutcomeUnknown({
+  title,
+  children,
+  isChecking,
+  onCheckAgain,
+}: OutcomeUnknownProps) {
+  return (
+    <Alert variant="destructive">
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription className="flex flex-col items-start gap-3">
+        <p>{children}</p>
+        <Button
+          variant="outline"
+          size="sm"
+          // Keeps keyboard focus here if the check fails.
+          focusableWhenDisabled
+          disabled={isChecking}
+          onClick={onCheckAgain}
+        >
+          {isChecking ? "Checking…" : "Check again"}
+        </Button>
+      </AlertDescription>
+    </Alert>
+  );
+}

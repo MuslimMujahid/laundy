@@ -1,5 +1,6 @@
 import type { PaginationInput } from '../../shared/pagination';
 import {
+  Collection,
   CurrentRates,
   LineChange,
   Payment,
@@ -32,7 +33,11 @@ export type CreateTicketData = Pick<
   action: ActionData;
 };
 
-type ActionData = Pick<TicketAction, 'actionId' | 'kind' | 'fingerprint'> & {
+/** Who made a change, and its fingerprint. */
+export type ActionData = Pick<
+  TicketAction,
+  'actionId' | 'kind' | 'fingerprint'
+> & {
   membershipId: string;
   sessionId: string;
 };
@@ -48,6 +53,11 @@ export type SaveLineChangeData = Pick<LineChange, 'kind' | 'reason'> & {
 };
 
 export type SavePaymentData = Pick<Payment, 'amountIdr' | 'recordedAt'> & {
+  ticketId: string;
+  action: ActionData;
+};
+
+export type SaveCollectionData = Pick<Collection, 'collectedAt'> & {
   ticketId: string;
   action: ActionData;
 };
@@ -82,12 +92,17 @@ export interface ITicketTransaction extends IShopTransaction {
 
   /** Saves the payment and its action. */
   savePayment(scope: ShopScope, data: SavePaymentData): Promise<Ticket>;
+
+  /** Saves the collection and its action. Fails without a payment. */
+  saveCollection(scope: ShopScope, data: SaveCollectionData): Promise<Ticket>;
 }
 
 /**
  * - `unfinished`: not ready yet, by earliest promise.
  * - `overdue`: the unfinished ones promised before `now`, in the same order.
  * - `awaiting-collection`: ready, by earliest ready time.
+ *
+ * Collected tickets are in none of them.
  */
 export type TicketList = 'unfinished' | 'overdue' | 'awaiting-collection';
 

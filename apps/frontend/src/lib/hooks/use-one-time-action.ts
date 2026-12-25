@@ -10,6 +10,7 @@ import type { ApiResponse } from "@/lib/services/api/api.types";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import {
   actionQueryOptions,
+  lastChangeTime,
   showChangedTicket,
   ticketQueryOptions,
 } from "@/lib/services/api/tickets/tickets.queries";
@@ -20,12 +21,30 @@ import {
   type OneTimeAction,
 } from "@/lib/services/pending-ticket-action";
 
-export type OneTimeActionNotice =
+/** What became of the last attempt on this page. */
+export type OneTimeActionOutcome =
+  | { kind: "accepted" }
+  /** It had been recorded, but its reply was lost. */
+  | { kind: "found" }
+  /** Another attempt was recorded instead, here or elsewhere. */
+  | { kind: "someone-else" }
   | { kind: "not-recorded" }
-  | { kind: "refused"; code: string | null; message: string };
+  | { kind: "refused"; message: string };
+
+type OwnState =
+  | { step: "idle"; actionId: null; outcome: null }
+  | {
+      step: "settled";
+      actionId: string;
+      outcome: OneTimeActionOutcome;
+      /** When the ticket had last changed. */
+      ticketTime: number;
+    }
+  | { step: "sending"; actionId: string }
+  | { step: "unknown"; actionId: string; isChecking: boolean };
 
 export type OneTimeActionState =
-  | { step: "idle"; notice: OneTimeActionNotice | null }
+  | { step: "ready"; outcome: OneTimeActionOutcome | null }
   | { step: "sending" }
   | { step: "unknown"; isChecking: boolean };
 
@@ -33,36 +52,81 @@ type OneTimeActionOptions = {
   action: OneTimeAction;
   shopId: string;
   ticket: Ticket;
-  /** Whether the ticket shows that this has happened, whoever did it. */
-  isDone: boolean;
-  send: (actionId: string) => Promise<ApiResponse<Ticket>>;
+  /** The action ID that the ticket shows as recorded, whoever sent it. */
+  recordedId: string | null;
+  /** A repeat of a request that had already counted is marked as one. */
+  send: (
+    actionId: string,
+  ) => Promise<ApiResponse<Ticket & { isRepeat?: boolean }>>;
 };
 
-const IDLE = { step: "idle", notice: null } as const;
+const ALREADY_RECORDED: Record<OneTimeAction, string> = {
+  payment: "ALREADY_PAID",
+  collection: "ALREADY_COLLECTED",
+};
+
+/**
+ * Any load of the ticket can bring the answer, not only the one made to check.
+ * A refusal no longer applies once the ticket has changed.
+ */
+function toState(
+  own: OwnState,
+  recordedId: string | null,
+  ticketTime: number,
+): OneTimeActionState {
+  if (own.step === "sending") {
+    return { step: "sending" };
+  }
+
+  const isAccepted = own.step === "settled" && own.outcome.kind === "accepted";
+
+  if (recordedId !== null && own.actionId !== null && !isAccepted) {
+    const kind = recordedId === own.actionId ? "found" : "someone-else";
+
+    return { step: "ready", outcome: { kind } };
+  }
+
+  if (own.step === "unknown") {
+    return { step: "unknown", isChecking: own.isChecking };
+  }
+
+  const isOutdated =
+    own.step === "settled" &&
+    own.outcome.kind === "refused" &&
+    own.ticketTime !== ticketTime;
+
+  return { step: "ready", outcome: isOutdated ? null : own.outcome };
+}
 
 /**
  * Does something that may happen only once per ticket, even when the reply is
  * lost.
  *
- * The action ID is kept until the page has shown the result or a refusal. A lookup that finds nothing keeps it too, because the first request
- * may still be on its way.
+ * The action ID is kept until the page has shown the result or a refusal. A
+ * lookup that finds nothing keeps it too, because the first request may still
+ * be on its way.
  */
 export function useOneTimeAction({
   action,
   shopId,
-  ticket: { id: ticketId, reference },
-  isDone,
+  ticket,
+  recordedId,
   send,
 }: OneTimeActionOptions) {
+  const { id: ticketId, reference } = ticket;
   const queryClient = useQueryClient();
   const isSending = useRef(false);
   const isOnPage = useRef(true);
 
-  const [state, setState] = useState<OneTimeActionState>(() =>
-    !isDone && readPendingTicketAction(action, ticketId)
-      ? { step: "unknown", isChecking: true }
-      : IDLE,
-  );
+  const [own, setOwn] = useState<OwnState>(() => {
+    const actionId = readPendingTicketAction(action, ticketId);
+
+    return actionId
+      ? { step: "unknown", actionId, isChecking: true }
+      : { step: "idle", actionId: null, outcome: null };
+  });
+
+  const state = toState(own, recordedId, lastChangeTime(ticket));
 
   useEffect(() => {
     isOnPage.current = true;
@@ -74,18 +138,10 @@ export function useOneTimeAction({
 
   // In an effect, so the ID is only dropped once staff can see the result.
   useEffect(() => {
-    if (isDone) {
+    if (recordedId !== null) {
       clearPendingTicketAction(action, ticketId);
     }
-  }, [action, ticketId, isDone]);
-
-  const showTicket = useCallback(
-    async (response: ApiResponse<Ticket>): Promise<void> => {
-      await showChangedTicket(queryClient, response);
-      setState(IDLE);
-    },
-    [queryClient],
-  );
+  }, [action, ticketId, recordedId]);
 
   /** Loads the ticket again. The page itself shows why if that fails. */
   const reloadTicket = useCallback(async (): Promise<void> => {
@@ -98,40 +154,60 @@ export function useOneTimeAction({
       .catch(() => null);
   }, [queryClient, reference]);
 
+  /** Call after the ticket was loaded again, so that both belong together. */
+  const settle = useCallback(
+    (actionId: string, outcome: OneTimeActionOutcome) => {
+      const { queryKey } = ticketQueryOptions(reference);
+      const shown = queryClient.getQueryData(queryKey)?.data;
+
+      setOwn({
+        step: "settled",
+        actionId,
+        outcome,
+        ticketTime: shown ? lastChangeTime(shown) : 0,
+      });
+    },
+    [queryClient, reference],
+  );
+
   const lookUp = useCallback(
     (actionId: string): Promise<void> =>
       queryClient.fetchQuery(actionQueryOptions(actionId)).then(
-        ({ data }) => showTicket({ data: data.ticket }),
+        async ({ data }) => {
+          await showChangedTicket(queryClient, { data: data.ticket });
+          settle(actionId, { kind: "found" });
+        },
         async (error: unknown) => {
           if (getApiError(error)?.code !== "NOT_FOUND") {
-            setState({ step: "unknown", isChecking: false });
+            setOwn({ step: "unknown", actionId, isChecking: false });
 
             return;
           }
 
           // A colleague may have done it in the meantime.
           await reloadTicket();
-          setState({ step: "idle", notice: { kind: "not-recorded" } });
+
+          settle(actionId, { kind: "not-recorded" });
         },
       ),
-    [queryClient, showTicket, reloadTicket],
+    [queryClient, reloadTicket, settle],
   );
 
   const checkAgain = useCallback(() => {
-    const pendingId = readPendingTicketAction(action, ticketId);
+    const actionId = readPendingTicketAction(action, ticketId);
 
-    if (pendingId) {
-      setState({ step: "unknown", isChecking: true });
-      void lookUp(pendingId);
+    if (actionId) {
+      setOwn({ step: "unknown", actionId, isChecking: true });
+      void lookUp(actionId);
     }
   }, [action, ticketId, lookUp]);
 
   // A pending ID at the start means the page was left before the result.
   useEffect(() => {
-    const pendingId = readPendingTicketAction(action, ticketId);
+    const actionId = readPendingTicketAction(action, ticketId);
 
-    if (pendingId) {
-      void lookUp(pendingId);
+    if (actionId) {
+      void lookUp(actionId);
     }
   }, [action, ticketId, lookUp]);
 
@@ -150,7 +226,7 @@ export function useOneTimeAction({
   }, [isStuck, checkAgain]);
 
   async function run(): Promise<void> {
-    if (isSending.current || state.step !== "idle") {
+    if (isSending.current || state.step !== "ready") {
       return;
     }
 
@@ -167,13 +243,16 @@ export function useOneTimeAction({
       actionId,
     });
 
-    setState({ step: "sending" });
+    setOwn({ step: "sending", actionId });
 
     try {
-      await showTicket(await send(actionId));
+      const { isRepeat, ...changed } = (await send(actionId)).data;
+
+      await showChangedTicket(queryClient, { data: changed });
+      settle(actionId, { kind: isRepeat ? "found" : "accepted" });
     } catch (error) {
       if (isOutcomeUnknown(error)) {
-        setState({ step: "unknown", isChecking: true });
+        setOwn({ step: "unknown", actionId, isChecking: true });
         await lookUp(actionId);
 
         return;
@@ -184,15 +263,22 @@ export function useOneTimeAction({
         clearPendingTicketAction(action, ticketId);
       }
 
-      const { message } = toApiError(error, "Please try again");
-      const code = getApiError(error)?.code ?? null;
+      const code = getApiError(error)?.code;
 
       // The ticket isn't in the state that the page showed.
       if (getErrorStatus(error) === 409 && code !== "SESSION_CHANGED") {
         await reloadTicket();
       }
 
-      setState({ step: "idle", notice: { kind: "refused", code, message } });
+      const outcome: OneTimeActionOutcome =
+        code === ALREADY_RECORDED[action]
+          ? { kind: "someone-else" }
+          : {
+              kind: "refused",
+              message: toApiError(error, "Please try again").message,
+            };
+
+      settle(actionId, outcome);
     } finally {
       isSending.current = false;
     }

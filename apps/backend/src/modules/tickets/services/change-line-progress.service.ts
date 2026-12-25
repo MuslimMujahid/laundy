@@ -1,19 +1,15 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 import type {
   LineChangeKind,
   LineProgress,
   Ticket,
 } from '../../../database/entities';
-import {
-  TICKET_REPOSITORY,
-  type ITicketRepository,
-} from '../../../database/interfaces';
-import { ApiException, ErrorCodes } from '../../../shared/errors';
-import { AuthorizeShopService } from '../../shop-session/services';
+import { ErrorCodes } from '../../../shared/errors';
+import { ChangeTicketService } from './change-ticket.service';
+import { conflict } from './conflict';
 import { nextChangeTime } from './next-change-time';
 import { notFound } from './not-found';
-import { fingerprintOf, requireSameContent } from './repeated-action';
 
 export type ChangeLineProgressInput = {
   /** Who the page was opened by. */
@@ -36,92 +32,77 @@ const STEPS: Record<LineChangeKind, { from: LineProgress; to: LineProgress }> =
 
 @Injectable()
 export class ChangeLineProgressService {
-  constructor(
-    @Inject(TICKET_REPOSITORY)
-    private readonly ticketRepository: ITicketRepository,
-    private readonly authorizeShop: AuthorizeShopService,
-  ) {}
+  constructor(private readonly changeTicket: ChangeTicketService) {}
 
-  /**
-   * Changes a line once per action ID. A repeat returns the ticket as it is now,
-   * even if the line has moved on since, so it is checked before the revision.
-   */
-  change(
+  /** Moves a service on, or back if it is reopened. */
+  async change(
     session: UserSession,
     input: ChangeLineProgressInput,
   ): Promise<Ticket> {
-    const { ticketId, lineId, actionId, change, expectedRevision } = input;
+    const { membershipId, ticketId, actionId, change, expectedRevision } =
+      input;
+
+    const lineId = input.lineId.toLowerCase();
     const reason = change === 'reopen' ? (input.reason ?? null) : null;
-    const kind = `line.${change}`;
 
-    const fingerprint = fingerprintOf([
-      kind,
-      ticketId.toLowerCase(),
-      lineId.toLowerCase(),
-      expectedRevision,
-      reason,
-    ]);
+    const { ticket: changed } = await this.changeTicket.change(
+      session,
+      {
+        membershipId,
+        ticketId,
+        actionId,
+        kind: `line.${change}`,
+        content: [lineId, expectedRevision, reason],
+        roles: ['processing'],
+      },
+      (ticket, { transaction, access, action }) => {
+        const line = ticket.lines.find(({ id }) => id === lineId);
 
-    return this.ticketRepository.runTicketChange(async (transaction) => {
-      const access = this.authorizeShop.requireAtShopAs(
-        input.membershipId,
-        await transaction.findAccess(session.session.id, session.user.id),
-        ['processing'],
-      );
+        if (!line) {
+          throw notFound('No ticket has this service');
+        }
 
-      await transaction.lockShop(access);
+        if (ticket.collection) {
+          throw conflict(
+            ErrorCodes.ALREADY_COLLECTED,
+            'This ticket has already been collected',
+          );
+        }
 
-      const existing = await transaction.findAction(access, actionId);
+        const { from, to } = STEPS[change];
 
-      if (existing) {
-        return requireSameContent(existing, fingerprint);
-      }
+        if (line.revision !== expectedRevision || line.progress !== from) {
+          throw conflict(
+            ErrorCodes.LINE_CHANGED,
+            'This service has changed since it was shown',
+          );
+        }
 
-      const ticket = await transaction.findTicket(access, ticketId);
-      const line = ticket?.lines.find(({ id }) => id === lineId.toLowerCase());
+        const changedAt = nextChangeTime(ticket);
 
-      if (!ticket || !line) {
-        throw notFound('No ticket has this service');
-      }
+        const isTicketReady =
+          to === 'ready' &&
+          ticket.lines.every(
+            ({ id, progress }) => id === line.id || progress === 'ready',
+          );
 
-      const { from, to } = STEPS[change];
-
-      if (line.revision !== expectedRevision || line.progress !== from) {
-        throw new ApiException({
-          code: ErrorCodes.LINE_CHANGED,
-          message: 'This service has changed since it was shown',
-          status: HttpStatus.CONFLICT,
+        return transaction.saveLineChange(access, {
+          ticketId: ticket.id,
+          line: {
+            id: line.id,
+            progress: to,
+            revision: line.revision + 1,
+            completedAt: to === 'ready' ? changedAt : null,
+          },
+          readyAt: isTicketReady ? changedAt : null,
+          changedAt,
+          kind: change,
+          reason,
+          action,
         });
-      }
+      },
+    );
 
-      const changedAt = nextChangeTime(ticket);
-
-      const isTicketReady =
-        to === 'ready' &&
-        ticket.lines.every(
-          ({ id, progress }) => id === line.id || progress === 'ready',
-        );
-
-      return transaction.saveLineChange(access, {
-        ticketId: ticket.id,
-        line: {
-          id: line.id,
-          progress: to,
-          revision: line.revision + 1,
-          completedAt: to === 'ready' ? changedAt : null,
-        },
-        readyAt: isTicketReady ? changedAt : null,
-        changedAt,
-        kind: change,
-        reason,
-        action: {
-          actionId,
-          kind,
-          fingerprint,
-          membershipId: access.membershipId,
-          sessionId: session.session.id,
-        },
-      });
-    });
+    return changed;
   }
 }

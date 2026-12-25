@@ -180,6 +180,10 @@ export function useLineProgress(ticket: Ticket, membershipId: string) {
         return;
       }
 
+      if (getApiError(error)?.code === "ALREADY_COLLECTED") {
+        await reloadTicket();
+      }
+
       const { message } = toApiError(error, "The change was not saved");
       const notice = { kind: "refused", message } as const;
 

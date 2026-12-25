@@ -1,9 +1,19 @@
 import type { LineProgress, Ticket, TicketLine } from '../../database/entities';
 
-/** Received until work starts, and ready only once every line is. */
+export type TicketStatus = LineProgress | 'collected';
+
+/**
+ * Received until work starts, ready only once every service is, and collected
+ * once the customer has picked it up.
+ */
 export function ticketStatus(
   lines: Pick<TicketLine, 'progress'>[],
-): LineProgress {
+  isCollected: boolean,
+): TicketStatus {
+  if (isCollected) {
+    return 'collected';
+  }
+
   if (lines.every(({ progress }) => progress === 'ready')) {
     return 'ready';
   }
@@ -14,5 +24,8 @@ export function ticketStatus(
 }
 
 export function withStatus(ticket: Ticket) {
-  return { ...ticket, status: ticketStatus(ticket.lines) };
+  return {
+    ...ticket,
+    status: ticketStatus(ticket.lines, ticket.collection !== null),
+  };
 }

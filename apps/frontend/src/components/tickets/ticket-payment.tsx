@@ -4,19 +4,20 @@ import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import {
   useOneTimeAction,
-  type OneTimeActionNotice,
+  type OneTimeActionOutcome,
 } from "@/lib/hooks/use-one-time-action";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { useRecordPayment } from "@/lib/services/api/tickets/tickets.queries";
 import { formatRupiah } from "@/lib/utils/pricing";
 import { formatShopTime } from "@/lib/utils/shop-time";
+import { OutcomeUnknown } from "./outcome-unknown";
 import { singlePress } from "./single-press";
 import { TicketSection } from "./ticket-section";
 
-type TicketPaymentProps = {
+export type CounterWorkProps = {
   ticket: Ticket;
-  /** Whether this person takes payments here. */
+  /** Whether this person works at the counter here. */
   isCounterStaff: boolean;
   shop: Pick<ShopSession["shop"], "id" | "operatingMode">;
   membershipId: string;
@@ -28,7 +29,7 @@ export function TicketPayment({
   isCounterStaff,
   shop,
   membershipId,
-}: TicketPaymentProps) {
+}: CounterWorkProps) {
   if (isCounterStaff && shop.operatingMode === "web") {
     return (
       <PaymentRecorder
@@ -77,9 +78,11 @@ function PaymentStatus({ ticket, isUncertain = false }: PaymentStatusProps) {
 }
 
 type PaymentRecorderProps = Pick<
-  TicketPaymentProps,
+  CounterWorkProps,
   "ticket" | "membershipId"
-> & { shopId: string };
+> & {
+  shopId: string;
+};
 
 function PaymentRecorder({
   ticket,
@@ -95,18 +98,17 @@ function PaymentRecorder({
     action: "payment",
     shopId,
     ticket,
-    isDone: payment !== null,
+    recordedId: payment?.actionId ?? null,
     send: (actionId) =>
       recordPayment({ ticketId, actionId, membershipId, amountIdr }),
   });
 
-  const notice = state.step === "idle" ? state.notice : null;
+  const outcome = state.step === "ready" ? state.outcome : null;
 
   // Also true if the ticket couldn't be loaded again to show the payment.
-  const wasAlreadyPaid =
-    notice?.kind === "refused" && notice.code === "ALREADY_PAID";
+  const wasAlreadyPaid = outcome?.kind === "someone-else";
 
-  if (payment || wasAlreadyPaid || state.step === "unknown") {
+  if (payment || wasAlreadyPaid) {
     return (
       <TicketSection title="Payment">
         <PaymentStatus ticket={ticket} isUncertain />
@@ -119,12 +121,22 @@ function PaymentRecorder({
             </AlertDescription>
           </Alert>
         ) : null}
-        {state.step === "unknown" && !payment ? (
-          <PaymentUnknown
-            isChecking={state.isChecking}
-            onCheckAgain={checkAgain}
-          />
-        ) : null}
+      </TicketSection>
+    );
+  }
+
+  if (state.step === "unknown") {
+    return (
+      <TicketSection title="Payment">
+        <PaymentStatus ticket={ticket} isUncertain />
+        <OutcomeUnknown
+          title="Outcome unknown"
+          isChecking={state.isChecking}
+          onCheckAgain={checkAgain}
+        >
+          This payment may or may not have been recorded. Don&apos;t ask for the
+          money again until this has been checked.
+        </OutcomeUnknown>
       </TicketSection>
     );
   }
@@ -138,7 +150,7 @@ function PaymentRecorder({
   return (
     <TicketSection title="Payment">
       <PaymentStatus ticket={ticket} />
-      {notice && !isAsking ? <PaymentNotice notice={notice} /> : null}
+      {outcome && !isAsking ? <PaymentNotice outcome={outcome} /> : null}
       {isAsking ? (
         <div
           role="group"
@@ -194,48 +206,19 @@ function PaymentRecorder({
   );
 }
 
-type PaymentUnknownProps = {
-  isChecking: boolean;
-  onCheckAgain: () => void;
-};
-
-function PaymentUnknown({ isChecking, onCheckAgain }: PaymentUnknownProps) {
-  return (
+function PaymentNotice({ outcome }: { outcome: OneTimeActionOutcome }) {
+  return outcome.kind === "refused" ? (
     <Alert variant="destructive">
-      <AlertTitle>Outcome unknown</AlertTitle>
-      <AlertDescription className="flex flex-col items-start gap-3">
-        <p>
-          This payment may or may not have been recorded. Don&apos;t ask for the
-          money again until this has been checked.
-        </p>
-        <Button
-          variant="outline"
-          size="sm"
-          // Keeps keyboard focus here if the check fails.
-          focusableWhenDisabled
-          disabled={isChecking}
-          onClick={onCheckAgain}
-        >
-          {isChecking ? "Checking…" : "Check again"}
-        </Button>
-      </AlertDescription>
+      <AlertTitle>The payment was not recorded</AlertTitle>
+      <AlertDescription>{outcome.message}</AlertDescription>
     </Alert>
-  );
-}
-
-function PaymentNotice({ notice }: { notice: OneTimeActionNotice }) {
-  return notice.kind === "not-recorded" ? (
+  ) : (
     <Alert>
       <AlertTitle>The payment was not recorded</AlertTitle>
       <AlertDescription>
         Record it again. If the first attempt still arrives, it won&apos;t count
         twice.
       </AlertDescription>
-    </Alert>
-  ) : (
-    <Alert variant="destructive">
-      <AlertTitle>The payment was not recorded</AlertTitle>
-      <AlertDescription>{notice.message}</AlertDescription>
     </Alert>
   );
 }

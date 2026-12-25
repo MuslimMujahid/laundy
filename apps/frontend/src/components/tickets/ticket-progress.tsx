@@ -10,7 +10,7 @@ import {
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { formatShopTime } from "@/lib/utils/shop-time";
 import { LineProgress } from "./line-progress";
-import { CHANGE_LABELS, PROGRESS_LABELS } from "./progress-labels";
+import { CHANGE_LABELS, STATUS_LABELS } from "./progress-labels";
 
 const BLOCKED_REASON_ID = "progress-blocked-reason";
 
@@ -47,6 +47,7 @@ export function TicketProgress({
   const isOnline = useIsOnline();
   const blockedReason = getBlockedReason(state, isOnline);
 
+  const since = ticket.collection?.collectedAt ?? ticket.readyAt;
   const saved = state.step === "idle" ? state.saved : null;
   const savedLine = ticket.lines.find(({ id }) => id === saved?.lineId);
 
@@ -77,9 +78,9 @@ export function TicketProgress({
       </h2>
       <p>
         <span className="text-muted-foreground">Status: </span>
-        <span className="font-medium">{PROGRESS_LABELS[ticket.status]}</span>
-        {ticket.readyAt ? (
-          <span> since {formatShopTime(ticket.readyAt, ticket.timeZone)}</span>
+        <span className="font-medium">{STATUS_LABELS[ticket.status]}</span>
+        {since ? (
+          <span> since {formatShopTime(since, ticket.timeZone)}</span>
         ) : null}
       </p>
       <ul>

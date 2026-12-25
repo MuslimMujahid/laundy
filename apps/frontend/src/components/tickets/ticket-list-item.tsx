@@ -5,7 +5,7 @@ import type {
   ListedTicket,
 } from "@/lib/services/api/tickets/tickets.api";
 import { formatShopTime } from "@/lib/utils/shop-time";
-import { PROGRESS_LABELS } from "./progress-labels";
+import { STATUS_LABELS } from "./progress-labels";
 
 type TicketListItemProps = {
   ticket: ListedTicket;
@@ -14,6 +14,8 @@ type TicketListItemProps = {
 };
 
 export function TicketListItem({ ticket, children }: TicketListItemProps) {
+  const since = ticket.collectedAt ?? ticket.readyAt;
+
   return (
     <li className="flex flex-col gap-2 rounded-lg border bg-background p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -36,10 +38,8 @@ export function TicketListItem({ ticket, children }: TicketListItemProps) {
           {formatShopTime(ticket.promisedAt, ticket.timeZone)}
         </TicketFact>
         <TicketFact name="Status">
-          {PROGRESS_LABELS[ticket.status]}
-          {ticket.readyAt
-            ? ` since ${formatShopTime(ticket.readyAt, ticket.timeZone)}`
-            : null}
+          {STATUS_LABELS[ticket.status]}
+          {since ? ` since ${formatShopTime(since, ticket.timeZone)}` : null}
         </TicketFact>
         {ticket.unfinishedServices.length > 0 ? (
           <TicketFact name="Unfinished">

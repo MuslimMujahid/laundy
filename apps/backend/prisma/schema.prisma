@@ -146,6 +146,7 @@ model Shop {
   lineChanges      LineChange[]
   actions          Action[]
   payments         Payment[]
+  collections      Collection[]
 
   @@unique([providerId, id])
   @@map("shop")
@@ -260,16 +261,19 @@ model Ticket {
   totalIdr            Int
   /// Set exactly while every line is ready.
   readyAt             DateTime?    @db.Timestamptz(3)
+  /// Set exactly when the ticket has a collection.
+  collectedAt         DateTime?    @db.Timestamptz(3)
   actionId            String       @db.Uuid
   lines               TicketLine[]
   lineChanges         LineChange[]
   actions             Action[]
   payment             Payment?
+  collection          Collection?
 
   @@unique([shopId, reference])
   @@unique([shopId, actionId])
   @@unique([providerId, shopId, id])
-  @@index([shopId, readyAt, id])
+  @@index([shopId, collectedAt, readyAt, id])
   @@map("ticket")
 }
 
@@ -324,6 +328,7 @@ model Action {
   createdAt    DateTime    @db.Timestamptz(3)
   lineChange   LineChange?
   payment      Payment?
+  collection   Collection?
 
   @@id([shopId, actionId])
   @@unique([providerId, shopId, ticketId, actionId])
@@ -365,9 +370,29 @@ model Payment {
   action     Action @relation(fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
   /// Always the ticket's total.
   amountIdr  Int
+  collection Collection?
 
   @@id([shopId, actionId])
   @@unique([providerId, shopId, ticketId])
   @@unique([providerId, shopId, ticketId, actionId])
   @@map("payment")
+}
+
+/// The one handover of a whole ticket. Never changed or deleted. Its action
+/// holds who confirmed it and when.
+model Collection {
+  shopId     String  @db.Uuid
+  actionId   String  @db.Uuid
+  providerId String  @db.Uuid
+  shop       Shop    @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId   String  @db.Uuid
+  ticket     Ticket  @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  /// Without a payment there can be no collection.
+  payment    Payment @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, ticketId], onDelete: Restrict, map: "collection_payment_fkey")
+  action     Action  @relation(fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
+
+  @@id([shopId, actionId])
+  @@unique([providerId, shopId, ticketId])
+  @@unique([providerId, shopId, ticketId, actionId])
+  @@map("collection")
 }

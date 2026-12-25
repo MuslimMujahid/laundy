@@ -14,6 +14,7 @@ import type { ShopAccess, StaffRole } from '../../database/entities';
 import { AuthorizeShopService } from '../shop-session/services';
 import {
   ChangeLineProgressDto,
+  ConfirmCollectionDto,
   CreateTicketDto,
   ListTicketsDto,
   RecordPaymentDto,
@@ -21,6 +22,7 @@ import {
 } from './dto';
 import {
   ChangeLineProgressService,
+  ConfirmCollectionService,
   CreateTicketService,
   FindTicketService,
   ListTicketsService,
@@ -38,6 +40,7 @@ export class TicketsController {
     private readonly createTicket: CreateTicketService,
     private readonly changeLineProgress: ChangeLineProgressService,
     private readonly recordPayment: RecordPaymentService,
+    private readonly confirmCollection: ConfirmCollectionService,
     private readonly findTicket: FindTicketService,
     private readonly listTickets: ListTicketsService,
     private readonly searchTickets: SearchTicketsService,
@@ -102,6 +105,22 @@ export class TicketsController {
     return withStatus(
       await this.recordPayment.record(session, { ...body, ticketId }),
     );
+  }
+
+  @Post(':ticketId/collection')
+  @HttpCode(HttpStatus.OK)
+  async collect(
+    @Session() session: UserSession,
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Body() body: ConfirmCollectionDto,
+  ) {
+    const { ticket, isRepeat } = await this.confirmCollection.confirm(session, {
+      ...body,
+      ticketId,
+    });
+
+    // Only the first request may tell staff to hand over the laundry.
+    return { ...withStatus(ticket), isRepeat };
   }
 
   @Get('by-reference/:reference')

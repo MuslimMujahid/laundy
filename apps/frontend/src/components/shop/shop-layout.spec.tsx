@@ -34,7 +34,7 @@ function sessionOf(membershipId: string, shopId = "shop-a"): Reply {
   };
 }
 
-const TICKET: Reply = {
+const TICKET = {
   status: 200,
   data: {
     data: {
@@ -64,6 +64,7 @@ const TICKET: Reply = {
       ],
       changes: [],
       payment: null,
+      collection: null,
     },
   },
 };
@@ -216,6 +217,45 @@ describe("returning to a tab", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Yes, record payment" }),
     );
+
+    await vi.waitFor(() =>
+      expect(document.body.textContent).not.toContain("Ibu Sari"),
+    );
+  });
+
+  it("removes customer details when a collection is refused as someone else's", async () => {
+    const { data: unfinished } = TICKET.data;
+
+    replies["/tickets/by-reference/W-0001"] = {
+      status: 200,
+      data: {
+        data: {
+          ...unfinished,
+          status: "ready",
+          readyAt: "2026-12-25T07:10:00.000Z",
+          lines: unfinished.lines.map((line) => ({
+            ...line,
+            progress: "ready",
+          })),
+          payment: {
+            actionId: "paid",
+            amountIdr: 54_000,
+            staffName: "Ada",
+            recordedAt: "2026-12-25T07:12:00.000Z",
+          },
+        },
+      },
+    };
+
+    replies["/tickets/ticket-1/collection"] = {
+      status: 409,
+      data: { error: { code: "SESSION_CHANGED", message: "", details: {} } },
+    };
+
+    await openTicket();
+    fireEvent.click(screen.getByRole("button", { name: "Start collection" }));
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm collection" }));
 
     await vi.waitFor(() =>
       expect(document.body.textContent).not.toContain("Ibu Sari"),

@@ -1,5 +1,6 @@
 import type {
   Action as PrismaAction,
+  Collection as PrismaCollection,
   LineChange as PrismaLineChange,
   Payment as PrismaPayment,
   Ticket as PrismaTicket,
@@ -35,6 +36,12 @@ export type Payment = Pick<PrismaPayment, 'actionId' | 'amountIdr'> & {
   recordedAt: Date;
 };
 
+/** The handover of a whole ticket to the customer. */
+export type Collection = Pick<PrismaCollection, 'actionId'> & {
+  staffName: string;
+  collectedAt: Date;
+};
+
 export type Ticket = Pick<
   PrismaTicket,
   | 'id'
@@ -52,11 +59,13 @@ export type Ticket = Pick<
   changes: LineChange[];
   /** Null until the customer has paid in full. */
   payment: Payment | null;
+  /** Null until the customer has picked everything up. */
+  collection: Collection | null;
 };
 
 /** A ticket as lists and search results need it. */
 export type TicketSummary = Pick<
-  Ticket,
+  PrismaTicket,
   | 'id'
   | 'reference'
   | 'customerName'
@@ -65,6 +74,7 @@ export type TicketSummary = Pick<
   | 'promisedAt'
   | 'timeZone'
   | 'readyAt'
+  | 'collectedAt'
 > & { lines: Pick<TicketLine, 'label' | 'progress'>[] };
 
 export type TicketAction = Pick<

@@ -1,9 +1,7 @@
 import { jest } from '@jest/globals';
 import {
   accessAs,
-  authorizeShop,
-  fakeTicketRepository,
-  fakeTicketTransaction,
+  changeTicketWith,
   LAST_CHANGE,
   startedTicket,
   userSession,
@@ -18,7 +16,7 @@ async function finishAt(now: Date, ticket: Ticket = startedTicket) {
 
   const saved: SaveLineChangeData[] = [];
 
-  const transaction = fakeTicketTransaction(accessAs('processing'), ticket, {
+  const changeTicket = changeTicketWith(accessAs('processing'), ticket, {
     saveLineChange: (_, data) => {
       saved.push(data);
 
@@ -26,10 +24,7 @@ async function finishAt(now: Date, ticket: Ticket = startedTicket) {
     },
   });
 
-  const service = new ChangeLineProgressService(
-    fakeTicketRepository({ runTicketChange: (work) => work(transaction) }),
-    authorizeShop,
-  );
+  const service = new ChangeLineProgressService(changeTicket);
 
   await service.change(userSession, {
     ticketId: 'ticket',

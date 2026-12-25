@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ShopLayout } from "@/components/shop/shop-layout";
-import { PendingPaymentsNotice } from "@/components/tickets/pending-payments-notice";
+import { PendingActionsNotice } from "@/components/tickets/pending-actions-notice";
 import { TicketBrowser } from "@/components/tickets/ticket-browser";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { TICKET_LISTS } from "@/lib/services/api/tickets/tickets.api";
@@ -27,7 +27,7 @@ function TicketsPage() {
           return (
             <>
               {roles.includes("counter") ? (
-                <PendingPaymentsNotice shopId={shop.id} />
+                <PendingActionsNotice shopId={shop.id} />
               ) : null}
               <TicketBrowser
                 list={list}

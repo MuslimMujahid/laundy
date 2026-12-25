@@ -30,7 +30,7 @@ export type TicketBody = {
   promisedAt: string;
   timeZone: string;
   totalIdr: number;
-  status: LineProgress;
+  status: LineProgress | 'collected';
   readyAt: string | null;
   lines: {
     id: string;
@@ -55,6 +55,11 @@ export type TicketBody = {
     amountIdr: number;
     staffName: string;
     recordedAt: string;
+  } | null;
+  collection: {
+    actionId: string;
+    staffName: string;
+    collectedAt: string;
   } | null;
 };
 

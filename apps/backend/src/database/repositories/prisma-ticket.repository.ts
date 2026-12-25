@@ -8,6 +8,7 @@ import type {
   IIntakeTransaction,
   ITicketRepository,
   ITicketTransaction,
+  SaveCollectionData,
   SaveLineChangeData,
   SavePaymentData,
   TicketListQuery,
@@ -65,6 +66,9 @@ const ticketSelect = {
       action: { select: actionSelect },
     },
   },
+  collection: {
+    select: { actionId: true, action: { select: actionSelect } },
+  },
 } as const satisfies Prisma.TicketSelect;
 
 const summarySelect = {
@@ -76,6 +80,7 @@ const summarySelect = {
   promisedAt: true,
   timeZone: true,
   readyAt: true,
+  collectedAt: true,
   lines: {
     select: { label: true, progress: true },
     orderBy: { position: 'asc' },
@@ -84,7 +89,12 @@ const summarySelect = {
 
 type TicketRow = Prisma.TicketGetPayload<{ select: typeof ticketSelect }>;
 
-function toTicket({ lineChanges, payment, ...ticket }: TicketRow): Ticket {
+function toTicket({
+  lineChanges,
+  payment,
+  collection,
+  ...ticket
+}: TicketRow): Ticket {
   return {
     ...ticket,
     changes: lineChanges.map(({ action, ...change }) => ({
@@ -97,6 +107,11 @@ function toTicket({ lineChanges, payment, ...ticket }: TicketRow): Ticket {
       amountIdr: payment.amountIdr,
       staffName: payment.action.membership.user.name,
       recordedAt: payment.action.createdAt,
+    },
+    collection: collection && {
+      actionId: collection.actionId,
+      staffName: collection.action.membership.user.name,
+      collectedAt: collection.action.createdAt,
     },
   };
 }
@@ -264,6 +279,28 @@ class PrismaTicketTransaction
     return this.loadTicket(ticketId);
   }
 
+  async saveCollection(
+    { providerId, shopId }: ShopScope,
+    { ticketId, collectedAt, action }: SaveCollectionData,
+  ): Promise<Ticket> {
+    const scope = { providerId, shopId, ticketId };
+
+    await this.tx.action.create({
+      data: { ...action, ...scope, createdAt: collectedAt },
+    });
+
+    await this.tx.collection.create({
+      data: { ...scope, actionId: action.actionId },
+    });
+
+    await this.tx.ticket.update({
+      where: { id: ticketId, providerId, shopId },
+      data: { collectedAt },
+    });
+
+    return this.loadTicket(ticketId);
+  }
+
   private async loadTicket(id: string): Promise<Ticket> {
     return toTicket(
       await this.tx.ticket.findUniqueOrThrow({
@@ -311,7 +348,7 @@ export class PrismaTicketRepository implements ITicketRepository {
     { providerId, shopId }: ShopScope,
     { list, now, ...page }: TicketListQuery,
   ): Promise<TicketPage> {
-    const scope = { providerId, shopId };
+    const scope = { providerId, shopId, collectedAt: null };
 
     if (list === 'awaiting-collection') {
       return this.findPage(

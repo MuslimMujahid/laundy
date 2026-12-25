@@ -6,14 +6,20 @@
  *   VITE_API_URL=http://localhost:5001 bun run --cwd apps/frontend dev
  *   curl -X POST http://localhost:5001/__proxy/drop-saves
  *
- * Modes: pass, drop-saves, and drop-saves-and-lookups.
+ * Modes: pass, drop-saves, drop-saves-and-actions (a ticket still opens, but
+ * the lookup of a saved action fails), and drop-saves-and-lookups.
  */
 import { createServer, request } from "node:http";
 
 const listenPort = Number(process.argv[2] ?? 5001);
 const backendPort = Number(process.argv[3] ?? 5000);
 
-const MODES = ["pass", "drop-saves", "drop-saves-and-lookups"];
+const MODES = [
+  "pass",
+  "drop-saves",
+  "drop-saves-and-actions",
+  "drop-saves-and-lookups",
+];
 let mode = "pass";
 
 function mustDrop({ method, url }) {
@@ -23,12 +29,14 @@ function mustDrop({ method, url }) {
       /^\/tickets\/[^/]+\/(lines\/[^/]+\/progress|payment|collection)$/.test(
         url,
       ));
-  const isLookup =
-    method === "GET" && /^\/(actions|tickets\/by-reference)\//.test(url);
+  const isActionLookup = method === "GET" && url.startsWith("/actions/");
+  const isTicketLookup =
+    method === "GET" && url.startsWith("/tickets/by-reference/");
 
   return (
     (isSave && mode !== "pass") ||
-    (isLookup && mode === "drop-saves-and-lookups")
+    (isActionLookup && mode.startsWith("drop-saves-and-")) ||
+    (isTicketLookup && mode === "drop-saves-and-lookups")
   );
 }
 

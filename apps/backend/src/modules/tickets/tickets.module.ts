@@ -5,6 +5,8 @@ import { ShopSessionModule } from '../shop-session/shop-session.module';
 import { ActionsController } from './actions.controller';
 import {
   ChangeLineProgressService,
+  ChangeTicketService,
+  ConfirmCollectionService,
   CreateTicketService,
   FindTicketService,
   ListTicketsService,
@@ -20,6 +22,8 @@ import { TicketsController } from './tickets.controller';
     { provide: TICKET_REPOSITORY, useClass: PrismaTicketRepository },
     CreateTicketService,
     ChangeLineProgressService,
+    ChangeTicketService,
+    ConfirmCollectionService,
     FindTicketService,
     ListTicketsService,
     RecordPaymentService,

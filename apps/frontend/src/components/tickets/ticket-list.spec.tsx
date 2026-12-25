@@ -49,6 +49,7 @@ function ticket(
     timeZone: "Asia/Jakarta",
     status: "received",
     readyAt: null,
+    collectedAt: null,
     isOverdue: false,
     unfinishedServices: ["Bed Cover"],
     ...changes,
@@ -531,6 +532,21 @@ describe("searching", () => {
     expect(texts[1]).toMatch(
       /W-1.*0812-2222.*25 December 2026, 09:00.*28 December 2026, 14:00/,
     );
+  });
+
+  it("says since when a ticket has been collected", async () => {
+    backend.search = () => [
+      ticket("W-1", {
+        status: "collected",
+        readyAt: "2026-12-26T05:00:00.000Z",
+        collectedAt: "2026-12-27T05:00:00.000Z",
+        unfinishedServices: [],
+      }),
+    ];
+
+    await open();
+    await searchFor("Ibu Sari");
+    await screen.findByText("Collected since 27 December 2026, 12:00");
   });
 
   it("keeps the text out of the address and storage", async () => {

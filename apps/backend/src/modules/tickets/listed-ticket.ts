@@ -11,7 +11,8 @@ export function toListedTicket(ticket: TicketSummary, now: Date) {
     promisedAt: ticket.promisedAt,
     timeZone: ticket.timeZone,
     readyAt: ticket.readyAt,
-    status: ticketStatus(ticket.lines),
+    collectedAt: ticket.collectedAt,
+    status: ticketStatus(ticket.lines, ticket.collectedAt !== null),
     /** Late only once the promise has passed, and never when ready. */
     isOverdue: ticket.readyAt === null && ticket.promisedAt < now,
     unfinishedServices: ticket.lines

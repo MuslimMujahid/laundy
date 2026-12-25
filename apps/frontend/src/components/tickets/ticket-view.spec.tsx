@@ -53,6 +53,7 @@ function ticketWith(
     ],
     changes,
     payment: null,
+    collection: null,
   };
 }
 

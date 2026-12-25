@@ -526,7 +526,7 @@ describe('Service progress (e2e)', () => {
       expect(response.body).toEqual({
         error: {
           code: 'NOT_FOUND',
-          message: 'No ticket has this service',
+          message: 'No ticket has this ID',
           details: {},
         },
       });

@@ -12,7 +12,12 @@ type HistoryEntry = {
 };
 
 /** Everything that happened to the ticket, newest first. */
-function toHistory({ lines, changes, payment }: Ticket): HistoryEntry[] {
+function toHistory({
+  lines,
+  changes,
+  payment,
+  collection,
+}: Ticket): HistoryEntry[] {
   const entries = changes.map(
     ({ actionId, lineId, kind, reason, staffName, changedAt }) => ({
       actionId,
@@ -30,6 +35,16 @@ function toHistory({ lines, changes, payment }: Ticket): HistoryEntry[] {
       reason: null,
       staffName: payment.staffName,
       at: payment.recordedAt,
+    });
+  }
+
+  if (collection) {
+    entries.push({
+      actionId: collection.actionId,
+      title: "Collected by the customer",
+      reason: null,
+      staffName: collection.staffName,
+      at: collection.collectedAt,
     });
   }
 
