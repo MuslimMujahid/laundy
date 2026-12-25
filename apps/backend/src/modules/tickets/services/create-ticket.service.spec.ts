@@ -51,7 +51,9 @@ async function saveWithPromise(promisedAt: Date) {
         ...data,
         id: 'ticket',
         reference: 'W-0001',
+        readyAt: null,
         lines: [],
+        changes: [],
       });
     },
   };
@@ -60,6 +62,7 @@ async function saveWithPromise(promisedAt: Date) {
     findByReference: unused,
     findAction: unused,
     runIntake: (work) => work(intake),
+    runProgressChange: unused,
   };
 
   const service = new CreateTicketService(
@@ -74,6 +77,7 @@ async function saveWithPromise(promisedAt: Date) {
 
   await service.create(session, {
     actionId: 'action',
+    membershipId: 'membership',
     rateListVersion: 1,
     customerName: 'Ibu Sari',
     promisedAt,
@@ -106,5 +110,16 @@ describe('CreateTicketService', () => {
     await expect(saveWithPromise(promisedAt)).resolves.toMatchObject([
       { intakeAt: NOW, promisedAt },
     ]);
+  });
+
+  // A save repeated after an upgrade must still match its first attempt.
+  it('keeps the fingerprint of the same content the same', async () => {
+    const [created] = await saveWithPromise(
+      new Date('2026-12-28T07:00:00.000Z'),
+    );
+
+    expect(created?.action.fingerprint).toBe(
+      '21fac6f8956b91e34ee2d93b57af528aa993d4bfc0368494ea283274e7b48d01',
+    );
   });
 });

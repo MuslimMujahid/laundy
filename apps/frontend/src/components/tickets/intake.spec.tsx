@@ -26,7 +26,10 @@ const TICKET = {
   promisedAt: "2099-12-28T07:00:00.000Z",
   timeZone: "Asia/Jakarta",
   totalIdr: 54_000,
+  status: "received",
+  readyAt: null,
   lines: [],
+  changes: [],
 };
 
 type Reply = { status: number; data: unknown } | "no reply";
@@ -151,7 +154,7 @@ function openIntake() {
     return (
       <>
         <button onClick={() => setIsOpen(!isOpen)}>Leave or return</button>
-        {isOpen ? <Intake shop={SHOP} /> : null}
+        {isOpen ? <Intake shop={SHOP} membershipId="ada" /> : null}
       </>
     );
   }
@@ -202,6 +205,7 @@ describe("a save that succeeds", () => {
     expect(backend.sentTickets).toEqual([
       {
         actionId: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
+        membershipId: "ada",
         rateListVersion: 1,
         customerName: "Ibu Sari",
         promisedAt: "2099-12-28T07:00:00.000Z",

@@ -2,7 +2,7 @@ import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getApiError,
-  getErrorStatus,
+  isOutcomeUnknown,
   toApiError,
 } from "@/lib/services/api/api";
 import type {
@@ -31,14 +31,7 @@ export type IntakeState =
   | { step: "unknown"; isChecking: boolean }
   | { step: "saved"; ticket: Ticket; confirmedAt: number };
 
-type SaveVariables = Omit<CreateTicketVariables, "actionId">;
-
-/** True unless the backend clearly refused the save. */
-function isOutcomeUnknown(error: unknown): boolean {
-  const status = getErrorStatus(error);
-
-  return status === null || status === 408 || status >= 500;
-}
+type SaveVariables = Omit<CreateTicketVariables, "actionId" | "membershipId">;
 
 function toNotice(error: unknown): IntakeNotice {
   const apiError = getApiError(error);
@@ -71,7 +64,7 @@ function toNotice(error: unknown): IntakeNotice {
  * have seen the saved ticket, not when the reply arrives: someone who left the
  * page must find the ticket on return, not an empty form.
  */
-export function useIntake(shopId: string) {
+export function useIntake(shopId: string, membershipId: string) {
   const queryClient = useQueryClient();
   const { mutateAsync: createTicket } = useCreateTicket();
   const isOnPage = useRef(true);
@@ -157,7 +150,11 @@ export function useIntake(shopId: string) {
     setState({ step: "saving" });
 
     try {
-      const { data } = await createTicket({ ...variables, actionId: id });
+      const { data } = await createTicket({
+        ...variables,
+        actionId: id,
+        membershipId,
+      });
 
       confirmSaved(data);
     } catch (error) {

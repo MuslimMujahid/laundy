@@ -5,7 +5,9 @@ import { ShopScope, Ticket, TicketAction } from '../entities';
 import type {
   CreateTicketData,
   IIntakeTransaction,
+  IProgressTransaction,
   ITicketRepository,
+  SaveLineChangeData,
 } from '../interfaces';
 import { findCurrentRates } from './prisma-rate.repository';
 import { findShopAccess } from './prisma-shop-access.repository';
@@ -19,6 +21,7 @@ const ticketSelect = {
   promisedAt: true,
   timeZone: true,
   totalIdr: true,
+  readyAt: true,
   lines: {
     select: {
       id: true,
@@ -28,22 +31,53 @@ const ticketSelect = {
       quantity: true,
       unitPriceIdr: true,
       amountIdr: true,
+      progress: true,
+      revision: true,
+      completedAt: true,
     },
     orderBy: { position: 'asc' },
   },
+  lineChanges: {
+    select: {
+      actionId: true,
+      lineId: true,
+      kind: true,
+      reason: true,
+      action: {
+        select: {
+          createdAt: true,
+          membership: { select: { user: { select: { name: true } } } },
+        },
+      },
+    },
+    orderBy: [{ action: { createdAt: 'desc' } }, { revision: 'desc' }],
+  },
 } as const satisfies Prisma.TicketSelect;
+
+type TicketRow = Prisma.TicketGetPayload<{ select: typeof ticketSelect }>;
+
+function toTicket({ lineChanges, ...ticket }: TicketRow): Ticket {
+  return {
+    ...ticket,
+    changes: lineChanges.map(({ action, ...change }) => ({
+      ...change,
+      staffName: action.membership.user.name,
+      changedAt: action.createdAt,
+    })),
+  };
+}
 
 /** W is reserved for the server; enrolled phones will get their own prefixes. */
 function formatReference(ticketNumber: number): string {
   return `W-${String(ticketNumber).padStart(4, '0')}`;
 }
 
-function findAction(
+async function findAction(
   db: Prisma.TransactionClient,
   { providerId, shopId }: ShopScope,
   actionId: string,
 ): Promise<TicketAction | null> {
-  return db.action.findFirst({
+  const action = await db.action.findFirst({
     where: { providerId, shopId, actionId },
     select: {
       actionId: true,
@@ -52,9 +86,13 @@ function findAction(
       ticket: { select: ticketSelect },
     },
   });
+
+  return action && { ...action, ticket: toTicket(action.ticket) };
 }
 
-class PrismaIntakeTransaction implements IIntakeTransaction {
+class PrismaTicketTransaction
+  implements IIntakeTransaction, IProgressTransaction
+{
   constructor(private readonly tx: Prisma.TransactionClient) {}
 
   findAccess(sessionId: string, userId: string) {
@@ -116,34 +154,114 @@ class PrismaIntakeTransaction implements IIntakeTransaction {
       },
     });
 
-    return this.tx.ticket.findUniqueOrThrow({
-      where: { id: ticketId },
+    return this.loadTicket(ticketId);
+  }
+
+  async findTicket(
+    { providerId, shopId }: ShopScope,
+    ticketId: string,
+  ): Promise<Ticket | null> {
+    const ticket = await this.tx.ticket.findFirst({
+      where: { id: ticketId, providerId, shopId },
       select: ticketSelect,
     });
+
+    return ticket && toTicket(ticket);
+  }
+
+  async saveLineChange(
+    { providerId, shopId }: ShopScope,
+    data: SaveLineChangeData,
+  ): Promise<Ticket> {
+    const { ticketId, line, readyAt, changedAt, kind, reason, action } = data;
+    const scope = { providerId, shopId, ticketId };
+
+    await this.tx.ticketLine.update({
+      where: { id: line.id, ...scope },
+      data: {
+        progress: line.progress,
+        revision: line.revision,
+        completedAt: line.completedAt,
+      },
+    });
+
+    await this.tx.ticket.update({
+      where: { id: ticketId, providerId, shopId },
+      data: { readyAt },
+    });
+
+    await this.tx.action.create({
+      data: { ...action, ...scope, createdAt: changedAt },
+    });
+
+    await this.tx.lineChange.create({
+      data: {
+        ...scope,
+        actionId: action.actionId,
+        lineId: line.id,
+        kind,
+        revision: line.revision,
+        reason,
+      },
+    });
+
+    return this.loadTicket(ticketId);
+  }
+
+  private async loadTicket(id: string): Promise<Ticket> {
+    return toTicket(
+      await this.tx.ticket.findUniqueOrThrow({
+        where: { id },
+        select: ticketSelect,
+      }),
+    );
   }
 }
+
+/**
+ * Prisma loads a ticket with several queries. Without one snapshot for all of
+ * them, a change saved in between gives a ticket that contradicts itself.
+ */
+const ONE_SNAPSHOT = { isolationLevel: 'RepeatableRead' } as const;
 
 @Injectable()
 export class PrismaTicketRepository implements ITicketRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findByReference(
+  async findByReference(
     { providerId, shopId }: ShopScope,
     reference: string,
   ): Promise<Ticket | null> {
-    return this.prisma.ticket.findFirst({
-      where: { providerId, shopId, reference },
-      select: ticketSelect,
-    });
+    const ticket = await this.prisma.$transaction(
+      (tx) =>
+        tx.ticket.findFirst({
+          where: { providerId, shopId, reference },
+          select: ticketSelect,
+        }),
+      ONE_SNAPSHOT,
+    );
+
+    return ticket && toTicket(ticket);
   }
 
   findAction(scope: ShopScope, actionId: string): Promise<TicketAction | null> {
-    return findAction(this.prisma, scope, actionId);
+    return this.prisma.$transaction(
+      (tx) => findAction(tx, scope, actionId),
+      ONE_SNAPSHOT,
+    );
   }
 
   runIntake<T>(work: (intake: IIntakeTransaction) => Promise<T>): Promise<T> {
     return this.prisma.$transaction((tx) =>
-      work(new PrismaIntakeTransaction(tx)),
+      work(new PrismaTicketTransaction(tx)),
+    );
+  }
+
+  runProgressChange<T>(
+    work: (change: IProgressTransaction) => Promise<T>,
+  ): Promise<T> {
+    return this.prisma.$transaction((tx) =>
+      work(new PrismaTicketTransaction(tx)),
     );
   }
 }

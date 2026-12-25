@@ -6,8 +6,21 @@ import { getErrorStatus, toApiError } from "@/lib/services/api/api";
 import { ticketQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
 import { StaleTicketNotice } from "./stale-ticket-notice";
 import { TicketDetails } from "./ticket-details";
+import { TicketHistory } from "./ticket-history";
+import { TicketProgress } from "./ticket-progress";
 
-export function TicketView({ reference }: { reference: string }) {
+type TicketViewProps = {
+  reference: string;
+  membershipId: string;
+  /** Whether this person may start, finish and reopen services here. */
+  canChangeProgress: boolean;
+};
+
+export function TicketView({
+  reference,
+  membershipId,
+  canChangeProgress,
+}: TicketViewProps) {
   const ticketQuery = useQuery(ticketQueryOptions(reference));
   const isOnline = useIsOnline();
 
@@ -35,7 +48,13 @@ export function TicketView({ reference }: { reference: string }) {
               timeZone={ticket.timeZone}
             />
           ) : null}
+          <TicketProgress
+            ticket={ticket}
+            membershipId={membershipId}
+            canChange={canChangeProgress}
+          />
           <TicketDetails ticket={ticket} />
+          <TicketHistory ticket={ticket} />
         </CardContent>
       </Card>
     );

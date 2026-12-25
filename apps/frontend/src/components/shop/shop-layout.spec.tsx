@@ -41,7 +41,23 @@ const TICKET: Reply = {
       promisedAt: "2099-12-28T07:00:00.000Z",
       timeZone: "Asia/Jakarta",
       totalIdr: 54_000,
-      lines: [],
+      status: "received",
+      readyAt: null,
+      lines: [
+        {
+          id: "bed",
+          serviceId: "bed",
+          label: "Bed Cover",
+          unit: "piece",
+          quantity: 1,
+          unitPriceIdr: 54_000,
+          amountIdr: 54_000,
+          progress: "received",
+          revision: 1,
+          completedAt: null,
+        },
+      ],
+      changes: [],
     },
   },
 };
@@ -100,7 +116,15 @@ async function openTicket() {
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (
-        <ShopLayout>{() => <TicketView reference="W-0001" />}</ShopLayout>
+        <ShopLayout>
+          {() => (
+            <TicketView
+              reference="W-0001"
+              membershipId="ada"
+              canChangeProgress
+            />
+          )}
+        </ShopLayout>
       ),
     }),
     history: createMemoryHistory(),
@@ -139,6 +163,32 @@ describe("returning to a tab", () => {
     await openTicket();
     replies["/shop-session"] = session;
     returnToTab();
+
+    await vi.waitFor(() =>
+      expect(document.body.textContent).not.toContain("Ibu Sari"),
+    );
+  });
+
+  // Two windows side by side both stay visible, so only the focus changes.
+  it("removes customer details when the window gets the focus back", async () => {
+    await openTicket();
+    replies["/shop-session"] = sessionOf("bob");
+    act(() => void window.dispatchEvent(new Event("focus")));
+
+    await vi.waitFor(() =>
+      expect(document.body.textContent).not.toContain("Ibu Sari"),
+    );
+  });
+
+  it("removes customer details when a change is refused as someone else's", async () => {
+    await openTicket();
+
+    replies["/tickets/ticket-1/lines/bed/progress"] = {
+      status: 409,
+      data: { error: { code: "SESSION_CHANGED", message: "", details: {} } },
+    };
+
+    fireEvent.click(screen.getByRole("button", { name: "Start Bed Cover" }));
 
     await vi.waitFor(() =>
       expect(document.body.textContent).not.toContain("Ibu Sari"),

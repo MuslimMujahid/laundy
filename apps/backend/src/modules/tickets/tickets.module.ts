@@ -3,7 +3,11 @@ import { TICKET_REPOSITORY } from '../../database/interfaces';
 import { PrismaTicketRepository } from '../../database/repositories';
 import { ShopSessionModule } from '../shop-session/shop-session.module';
 import { ActionsController } from './actions.controller';
-import { CreateTicketService, FindTicketService } from './services';
+import {
+  ChangeLineProgressService,
+  CreateTicketService,
+  FindTicketService,
+} from './services';
 import { TicketsController } from './tickets.controller';
 
 @Module({
@@ -12,6 +16,7 @@ import { TicketsController } from './tickets.controller';
   providers: [
     { provide: TICKET_REPOSITORY, useClass: PrismaTicketRepository },
     CreateTicketService,
+    ChangeLineProgressService,
     FindTicketService,
   ],
 })

@@ -49,6 +49,29 @@ export class AuthorizeShopService {
     return member;
   }
 
+  /**
+   * The same check for a change sent from a page. Tabs share one session, so a
+   * page can still be open after a colleague signed in elsewhere in the browser.
+   * Its changes must not be recorded in the colleague's name.
+   */
+  requireAtShopAs(
+    membershipId: string,
+    access: ShopAccess | null,
+    roles: StaffRole[],
+  ): ShopAccess {
+    const member = this.requireMember(access);
+
+    if (member.membershipId !== membershipId.toLowerCase()) {
+      throw new ApiException({
+        code: ErrorCodes.SESSION_CHANGED,
+        message: 'Someone else has signed in since this page was opened',
+        status: HttpStatus.CONFLICT,
+      });
+    }
+
+    return this.requireAtShop(member, roles);
+  }
+
   private requireMember(access: ShopAccess | null): ShopAccess {
     if (!access) {
       throw forbidden('This session has no access to a shop');

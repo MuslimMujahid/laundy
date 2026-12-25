@@ -31,7 +31,7 @@ type IntakeFormProps = {
   /** Staff must agree to a total that changed since they quoted it. */
   mustConfirmTotal: boolean;
   onSubmit: (
-    variables: Omit<CreateTicketVariables, "actionId">,
+    variables: Omit<CreateTicketVariables, "actionId" | "membershipId">,
   ) => Promise<void>;
 };
 

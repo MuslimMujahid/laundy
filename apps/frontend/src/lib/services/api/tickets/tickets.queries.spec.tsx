@@ -32,6 +32,7 @@ it("fails a save made while offline instead of sending it on reconnect", async (
   act(() =>
     result.current.mutate({
       actionId: "action-1",
+      membershipId: "ada",
       rateListVersion: 1,
       customerName: "Ibu Sari",
       promisedAt: "2099-12-28T07:00:00.000Z",

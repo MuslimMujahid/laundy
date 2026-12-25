@@ -1,14 +1,13 @@
 import { HttpStatus } from '@nestjs/common';
-import type { ServiceRate, TicketLine } from '../../../database/entities';
+import type { ServiceRate } from '../../../database/entities';
+import type { NewTicketLine } from '../../../database/interfaces';
 import { ApiException, ErrorCodes } from '../../../shared/errors';
 
 /** The largest value of a PostgreSQL integer column. */
 export const MAX_INTEGER = 2_147_483_647;
 
-export type QuotedLine = Omit<TicketLine, 'id'> & { rateId: string };
-
 export type Quote = {
-  lines: QuotedLine[];
+  lines: NewTicketLine[];
   totalIdr: number;
 };
 

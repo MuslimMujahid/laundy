@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 import type { Ticket } from '../../../database/entities';
@@ -9,8 +8,11 @@ import {
 import { ApiException, ErrorCodes } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
 import { quoteTicket } from './quote-ticket';
+import { fingerprintOf, requireSameContent } from './repeated-action';
 
 export type CreateTicketInput = {
+  /** Who the page was opened by. */
+  membershipId: string;
   actionId: string;
   rateListVersion: number;
   customerName: string;
@@ -21,9 +23,8 @@ export type CreateTicketInput = {
 
 const CREATE_TICKET = 'ticket.create';
 
-/** Tells a repeated request from a changed one without storing its content. */
 function fingerprint(input: CreateTicketInput): string {
-  const content = JSON.stringify([
+  return fingerprintOf([
     CREATE_TICKET,
     input.rateListVersion,
     input.customerName,
@@ -34,8 +35,6 @@ function fingerprint(input: CreateTicketInput): string {
       quantity,
     ]),
   ]);
-
-  return createHash('sha256').update(content).digest('hex');
 }
 
 @Injectable()
@@ -55,7 +54,8 @@ export class CreateTicketService {
     const contentFingerprint = fingerprint(input);
 
     return this.ticketRepository.runIntake(async (intake) => {
-      const access = this.authorizeShop.requireAtShop(
+      const access = this.authorizeShop.requireAtShopAs(
+        input.membershipId,
         await intake.findAccess(session.session.id, session.user.id),
         ['counter'],
       );
@@ -65,16 +65,7 @@ export class CreateTicketService {
       const existing = await intake.findAction(access, input.actionId);
 
       if (existing) {
-        if (existing.fingerprint !== contentFingerprint) {
-          throw new ApiException({
-            code: ErrorCodes.ACTION_CONTENT_MISMATCH,
-            message: 'This save was already used for a different ticket',
-            details: { reference: existing.ticket.reference },
-            status: HttpStatus.CONFLICT,
-          });
-        }
-
-        return existing.ticket;
+        return requireSameContent(existing, contentFingerprint);
       }
 
       const current = await intake.findCurrentRates(access);

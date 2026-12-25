@@ -12,7 +12,14 @@ function TicketPage() {
 
   return (
     <ShopLayout>
-      {() => <TicketView key={reference} reference={reference} />}
+      {({ membershipId, roles, context }) => (
+        <TicketView
+          key={reference}
+          reference={reference}
+          membershipId={membershipId}
+          canChangeProgress={context === "shop" && roles.includes("processing")}
+        />
+      )}
     </ShopLayout>
   );
 }

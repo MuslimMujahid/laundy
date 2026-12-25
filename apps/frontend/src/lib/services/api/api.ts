@@ -41,6 +41,13 @@ export function getErrorStatus(error: unknown): number | null {
   return axios.isAxiosError(error) ? (error.response?.status ?? null) : null;
 }
 
+/** True unless the backend clearly refused the change. */
+export function isOutcomeUnknown(error: unknown): boolean {
+  const status = getErrorStatus(error);
+
+  return status === null || status === 408 || status >= 500;
+}
+
 /** The backend's own error, or null when the reply didn't come from it. */
 export function getApiError(error: unknown): ApiErrorResponse["error"] | null {
   return axios.isAxiosError<Partial<ApiErrorResponse>>(error)

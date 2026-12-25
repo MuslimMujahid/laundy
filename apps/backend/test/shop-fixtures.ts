@@ -1,0 +1,150 @@
+import { randomUUID } from 'node:crypto';
+import { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import request from 'supertest';
+import { App } from 'supertest/types';
+import {
+  addMember,
+  createTrialShop,
+  markSession,
+  type TrialShop,
+} from '../scripts/trial-shop';
+import type {
+  LineChangeKind,
+  LineProgress,
+  Membership,
+  SessionContextKind,
+  StaffRole,
+} from '../src/generated/prisma/client';
+import { PrismaService } from '../src/infra/prisma';
+import { createTestApp } from './create-test-app';
+
+const PASSWORD = 'correct-horse-battery';
+
+export type TicketBody = {
+  id: string;
+  reference: string;
+  customerName: string;
+  customerPhone: string | null;
+  promisedAt: string;
+  timeZone: string;
+  totalIdr: number;
+  status: LineProgress;
+  readyAt: string | null;
+  lines: {
+    id: string;
+    label: string;
+    quantity: number;
+    unitPriceIdr: number;
+    amountIdr: number;
+    progress: LineProgress;
+    revision: number;
+    completedAt: string | null;
+  }[];
+  changes: {
+    actionId: string;
+    lineId: string;
+    kind: LineChangeKind;
+    reason: string | null;
+    staffName: string;
+    changedAt: string;
+  }[];
+};
+
+export type Staff = {
+  browser: ReturnType<typeof request.agent>;
+  sessionId: string;
+  membership: Membership;
+};
+
+/** The Rp54,000 order from PRD section 4. */
+export function exampleOrder({ serviceIds }: TrialShop) {
+  return {
+    actionId: randomUUID(),
+    rateListVersion: 1,
+    customerName: 'Ibu Sari',
+    promisedAt: '2099-12-28T14:00:00+07:00',
+    lines: [
+      { serviceId: serviceIds.cuciSetrika, quantity: 300 },
+      { serviceId: serviceIds.bedCover, quantity: 1 },
+      { serviceId: serviceIds.setrikaSaja, quantity: 200 },
+    ],
+  };
+}
+
+/** Starts the app for one test file, with helpers to set up shops and staff. */
+export function useShopApp() {
+  let app: INestApplication<App>;
+  let prisma: PrismaService;
+  let frontendUrl: string;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    prisma = app.get(PrismaService);
+    frontendUrl = app.get(ConfigService).getOrThrow<string>('FRONTEND_URL');
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  async function signUp() {
+    const browser = request
+      .agent(app.getHttpServer())
+      .set('Origin', frontendUrl);
+
+    const email = `${randomUUID()}@example.com`;
+
+    await browser
+      .post('/api/auth/sign-up/email')
+      .send({ name: 'Staff', email, password: PASSWORD })
+      .expect(200);
+
+    const session = await prisma.session.findFirstOrThrow({
+      where: { user: { email } },
+    });
+
+    return { browser, userId: session.userId, sessionId: session.id };
+  }
+
+  async function signInStaff(
+    trialShop: TrialShop,
+    roles: StaffRole[] = ['counter'],
+    context: SessionContextKind | null = 'shop',
+  ): Promise<Staff> {
+    const { browser, userId, sessionId } = await signUp();
+    const membership = await addMember(prisma, trialShop, userId, roles);
+
+    if (context) {
+      await markSession(prisma, sessionId, membership, context);
+    }
+
+    return { browser, sessionId, membership };
+  }
+
+  function createShop(): Promise<TrialShop> {
+    return createTrialShop(prisma, `Shop ${randomUUID()}`);
+  }
+
+  async function save(staff: Staff, order: object): Promise<TicketBody> {
+    const response = await staff.browser
+      .post('/tickets')
+      .send({ membershipId: staff.membership.id, ...order })
+      .expect(201);
+
+    return (response.body as { data: TicketBody }).data;
+  }
+
+  return {
+    get app() {
+      return app;
+    },
+    get prisma() {
+      return prisma;
+    },
+    signUp,
+    signInStaff,
+    createShop,
+    save,
+  };
+}

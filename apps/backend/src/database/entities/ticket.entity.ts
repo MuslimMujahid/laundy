@@ -1,5 +1,6 @@
 import type {
   Action as PrismaAction,
+  LineChange as PrismaLineChange,
   Ticket as PrismaTicket,
   TicketLine as PrismaTicketLine,
 } from '../../generated/prisma/client';
@@ -13,7 +14,19 @@ export type TicketLine = Pick<
   | 'quantity'
   | 'unitPriceIdr'
   | 'amountIdr'
+  | 'progress'
+  | 'revision'
+  | 'completedAt'
 >;
+
+export type LineProgress = PrismaTicketLine['progress'];
+export type LineChangeKind = PrismaLineChange['kind'];
+
+/** One entry in a ticket's history. */
+export type LineChange = Pick<
+  PrismaLineChange,
+  'actionId' | 'lineId' | 'kind' | 'reason'
+> & { staffName: string; changedAt: Date };
 
 export type Ticket = Pick<
   PrismaTicket,
@@ -25,7 +38,12 @@ export type Ticket = Pick<
   | 'promisedAt'
   | 'timeZone'
   | 'totalIdr'
-> & { lines: TicketLine[] };
+  | 'readyAt'
+> & {
+  lines: TicketLine[];
+  /** Newest first. */
+  changes: LineChange[];
+};
 
 export type TicketAction = Pick<
   PrismaAction,

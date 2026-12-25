@@ -17,8 +17,12 @@ const MODES = ["pass", "drop-saves", "drop-saves-and-lookups"];
 let mode = "pass";
 
 function mustDrop({ method, url }) {
-  const isSave = method === "POST" && url === "/tickets";
-  const isLookup = method === "GET" && url.startsWith("/actions/");
+  const isSave =
+    method === "POST" &&
+    (url === "/tickets" ||
+      /^\/tickets\/[^/]+\/lines\/[^/]+\/progress$/.test(url));
+  const isLookup =
+    method === "GET" && /^\/(actions|tickets\/by-reference)\//.test(url);
 
   return (
     (isSave && mode !== "pass") ||

@@ -43,8 +43,14 @@ function getBlockedReason(
   return isRefreshingRates ? "Loading the new rates…" : null;
 }
 
-export function Intake({ shop }: { shop: ShopSession["shop"] }) {
-  const { state, save, checkAgain, startNewTicket } = useIntake(shop.id);
+type IntakeProps = Pick<ShopSession, "shop" | "membershipId">;
+
+export function Intake({ shop, membershipId }: IntakeProps) {
+  const { state, save, checkAgain, startNewTicket } = useIntake(
+    shop.id,
+    membershipId,
+  );
+
   const ratesQuery = useQuery(currentRatesQueryOptions());
   const isOnline = useIsOnline();
   // After a reload there are no entries to keep, so no form is shown until the
@@ -101,6 +107,8 @@ export function Intake({ shop }: { shop: ShopSession["shop"] }) {
           <Button
             variant="outline"
             size="sm"
+            // Keeps keyboard focus here if the check fails.
+            focusableWhenDisabled
             disabled={state.isChecking}
             onClick={checkAgain}
           >

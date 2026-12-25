@@ -2,6 +2,7 @@ import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import { AuthorizeShopService } from '../shop-session/services';
 import { FindTicketService } from './services';
+import { withStatus } from './ticket-status';
 
 /** Tells a browser that lost a reply whether its save went through. */
 @Controller('actions')
@@ -23,6 +24,6 @@ export class ActionsController {
       id,
     );
 
-    return { actionId, kind, ticket };
+    return { actionId, kind, ticket: withStatus(ticket) };
   }
 }

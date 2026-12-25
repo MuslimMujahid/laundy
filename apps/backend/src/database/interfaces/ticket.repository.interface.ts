@@ -1,11 +1,18 @@
 import {
   CurrentRates,
+  LineChange,
   ShopAccess,
   ShopScope,
   Ticket,
   TicketAction,
   TicketLine,
 } from '../entities';
+
+/** Every line starts as received, so its progress isn't given. */
+export type NewTicketLine = Omit<
+  TicketLine,
+  'id' | 'progress' | 'revision' | 'completedAt'
+> & { rateId: string };
 
 export type CreateTicketData = Pick<
   Ticket,
@@ -16,28 +23,51 @@ export type CreateTicketData = Pick<
   | 'timeZone'
   | 'totalIdr'
 > & {
-  lines: (Omit<TicketLine, 'id'> & { rateId: string })[];
-  action: Pick<TicketAction, 'actionId' | 'kind' | 'fingerprint'> & {
-    membershipId: string;
-    sessionId: string;
-  };
+  lines: NewTicketLine[];
+  action: ActionData;
 };
 
-/** Everything one intake reads and writes, inside a single transaction. */
-export interface IIntakeTransaction {
+type ActionData = Pick<TicketAction, 'actionId' | 'kind' | 'fingerprint'> & {
+  membershipId: string;
+  sessionId: string;
+};
+
+export type SaveLineChangeData = Pick<LineChange, 'kind' | 'reason'> & {
+  ticketId: string;
+  /** The line as it is after the change. */
+  line: Pick<TicketLine, 'id' | 'progress' | 'revision' | 'completedAt'>;
+  /** The ticket's ready time after the change. */
+  readyAt: Date | null;
+  changedAt: Date;
+  action: ActionData;
+};
+
+/** What every change to a ticket needs, inside a single transaction. */
+interface IShopTransaction {
   findAccess(sessionId: string, userId: string): Promise<ShopAccess | null>;
 
   /**
-   * Makes other intakes at this shop wait until this one ends. A repeat sent at
-   * the same time then finds the first one's action instead of racing it.
+   * Makes other changes at this shop wait until this one ends. A repeat sent at
+   * the same time then finds the first one's action instead of racing it, and
+   * two people finishing the last two lines can't both see the other unfinished.
    */
   lockShop(scope: ShopScope): Promise<void>;
 
   findAction(scope: ShopScope, actionId: string): Promise<TicketAction | null>;
+}
+
+export interface IIntakeTransaction extends IShopTransaction {
   findCurrentRates(scope: ShopScope): Promise<CurrentRates | null>;
 
   /** Takes the shop's next reference and saves the ticket, lines and action. */
   createTicket(scope: ShopScope, data: CreateTicketData): Promise<Ticket>;
+}
+
+export interface IProgressTransaction extends IShopTransaction {
+  findTicket(scope: ShopScope, ticketId: string): Promise<Ticket | null>;
+
+  /** Saves the line, the ticket's ready time, the action and the history. */
+  saveLineChange(scope: ShopScope, data: SaveLineChangeData): Promise<Ticket>;
 }
 
 export interface ITicketRepository {
@@ -46,6 +76,11 @@ export interface ITicketRepository {
 
   /** Commits when `work` resolves. Saves nothing when it rejects. */
   runIntake<T>(work: (intake: IIntakeTransaction) => Promise<T>): Promise<T>;
+
+  /** Commits when `work` resolves. Saves nothing when it rejects. */
+  runProgressChange<T>(
+    work: (change: IProgressTransaction) => Promise<T>,
+  ): Promise<T>;
 }
 
 export const TICKET_REPOSITORY = Symbol('ITicketRepository');

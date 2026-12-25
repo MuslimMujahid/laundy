@@ -2,6 +2,9 @@ import { api } from "@/lib/services/api/api";
 import type { ApiResponse } from "@/lib/services/api/api.types";
 import type { ServiceUnit } from "@/lib/services/api/shop/shop.api";
 
+export type LineProgress = "received" | "in_progress" | "ready";
+export type LineChangeKind = "start" | "finish" | "reopen";
+
 export type TicketLine = {
   id: string;
   serviceId: string;
@@ -11,6 +14,18 @@ export type TicketLine = {
   quantity: number;
   unitPriceIdr: number;
   amountIdr: number;
+  progress: LineProgress;
+  revision: number;
+  completedAt: string | null;
+};
+
+export type LineChange = {
+  actionId: string;
+  lineId: string;
+  kind: LineChangeKind;
+  reason: string | null;
+  staffName: string;
+  changedAt: string;
 };
 
 export type Ticket = {
@@ -22,7 +37,11 @@ export type Ticket = {
   promisedAt: string;
   timeZone: string;
   totalIdr: number;
+  status: LineProgress;
+  readyAt: string | null;
   lines: TicketLine[];
+  /** Newest first. */
+  changes: LineChange[];
 };
 
 export type TicketAction = {
@@ -33,6 +52,8 @@ export type TicketAction = {
 
 export type CreateTicketVariables = {
   actionId: string;
+  /** Who the page was opened by. The backend refuses anyone else. */
+  membershipId: string;
   rateListVersion: number;
   customerName: string;
   customerPhone?: string;
@@ -40,10 +61,34 @@ export type CreateTicketVariables = {
   lines: { serviceId: string; quantity: number }[];
 };
 
+export type ChangeLineProgressVariables = {
+  ticketId: string;
+  lineId: string;
+  actionId: string;
+  /** Who the page was opened by. The backend refuses anyone else. */
+  membershipId: string;
+  change: LineChangeKind;
+  expectedRevision: number;
+  reason?: string;
+};
+
 export async function createTicket(
   variables: CreateTicketVariables,
 ): Promise<ApiResponse<Ticket>> {
   const response = await api.post<ApiResponse<Ticket>>("/tickets", variables);
+
+  return response.data;
+}
+
+export async function changeLineProgress({
+  ticketId,
+  lineId,
+  ...body
+}: ChangeLineProgressVariables): Promise<ApiResponse<Ticket>> {
+  const response = await api.post<ApiResponse<Ticket>>(
+    `/tickets/${ticketId}/lines/${lineId}/progress`,
+    body,
+  );
 
   return response.data;
 }

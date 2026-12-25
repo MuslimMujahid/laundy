@@ -151,7 +151,9 @@ Staff track each line independently. The whole order becomes Ready only after ev
 | Collected   | Complete handover recorded                              | View history only                       |
 | Cancelled   | Owner cancels under agreed conditions                   | View history only                       |
 
-Each line progresses from Received to In progress to Ready. Payment is a separate property. A paid ticket may still be in progress. A ready ticket may still be unpaid. Cancellation and reversals require separate rules.
+Each line progresses from Received to In progress to Ready. Payment is a separate property. A paid ticket may still be in progress. A ready ticket may still be unpaid. Cancellation requires separate rules.
+
+**Confirmed on 25 December 2026.** Processing staff may reopen a finished line with a reason until the ticket is collected. The line returns to In progress and the history keeps every finish and reopening. A paid ticket may be reopened but cannot be collected until every line is finished again. The ready time is then the latest finish. A started line cannot be returned to Received.
 
 **Acceptance.** Finish the clothes first and leave the bed cover unfinished. The ticket remains in progress and collection is unavailable. Finish the bed cover and all remaining lines. Ready appears once and the actual ready time is retained.
 

@@ -1,5 +1,10 @@
 import { queryOptions, useMutation } from "@tanstack/react-query";
-import { createTicket, getAction, getTicketByReference } from "./tickets.api";
+import {
+  changeLineProgress,
+  createTicket,
+  getAction,
+  getTicketByReference,
+} from "./tickets.api";
 
 export const ticketQueryKeys = {
   all: ["tickets"] as const,
@@ -9,11 +14,15 @@ export const ticketQueryKeys = {
     [...ticketQueryKeys.all, "action", actionId] as const,
 };
 
-export const ticketQueryOptions = (reference: string) =>
-  queryOptions({
+/** The backend ignores letter case and spaces, so one ticket has one key. */
+export const ticketQueryOptions = (typedReference: string) => {
+  const reference = typedReference.trim().toUpperCase();
+
+  return queryOptions({
     queryKey: ticketQueryKeys.byReference(reference),
     queryFn: () => getTicketByReference(reference),
   });
+};
 
 /** Answers whether an earlier save went through. */
 export const actionQueryOptions = (actionId: string) =>
@@ -25,13 +34,15 @@ export const actionQueryOptions = (actionId: string) =>
   });
 
 /**
- * Sends one save, once. By default TanStack Query holds a mutation made while
- * offline and sends it on reconnect, but staff must never have a queued save.
+ * Sends a change once. By default TanStack Query holds a mutation made while
+ * offline and sends it on reconnect, but staff must never have a queued change.
  */
+const SEND_ONCE = { networkMode: "always", retry: false } as const;
+
 export function useCreateTicket() {
-  return useMutation({
-    mutationFn: createTicket,
-    networkMode: "always",
-    retry: false,
-  });
+  return useMutation({ mutationFn: createTicket, ...SEND_ONCE });
+}
+
+export function useChangeLineProgress() {
+  return useMutation({ mutationFn: changeLineProgress, ...SEND_ONCE });
 }

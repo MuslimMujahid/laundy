@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type {
   ShopScope,
   Ticket,
@@ -8,16 +8,7 @@ import {
   TICKET_REPOSITORY,
   type ITicketRepository,
 } from '../../../database/interfaces';
-import { ApiException, ErrorCodes } from '../../../shared/errors';
-
-/** The same answer for a missing record and another shop's record. */
-function notFound(message: string): ApiException {
-  return new ApiException({
-    code: ErrorCodes.NOT_FOUND,
-    message,
-    status: HttpStatus.NOT_FOUND,
-  });
-}
+import { notFound } from './not-found';
 
 @Injectable()
 export class FindTicketService {

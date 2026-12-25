@@ -11,9 +11,11 @@ export const Route = createFileRoute("/")({
 function IntakePage() {
   return (
     <ShopLayout>
-      {({ shop, roles, context }) => {
+      {({ shop, membershipId, roles, context }) => {
         if (context === "shop" && roles.includes("counter")) {
-          return <Intake key={shop.id} shop={shop} />;
+          return (
+            <Intake key={shop.id} shop={shop} membershipId={membershipId} />
+          );
         }
 
         return (

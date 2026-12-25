@@ -11,6 +11,10 @@ export const ErrorCodes = {
   ACTION_CONTENT_MISMATCH: 'ACTION_CONTENT_MISMATCH',
   /** The quote used a rate list that is no longer current. */
   RATES_CHANGED: 'RATES_CHANGED',
+  /** The line is no longer in the state that the change was based on. */
+  LINE_CHANGED: 'LINE_CHANGED',
+  /** The page belongs to someone who is no longer signed in. */
+  SESSION_CHANGED: 'SESSION_CHANGED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes];

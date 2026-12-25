@@ -1,4 +1,4 @@
-import { Transform, Type, type TransformFnParams } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
@@ -16,20 +16,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { MAX_INTEGER } from '../services/quote-ticket';
-
-/** PostgreSQL can't store this character in text. */
-const NUL = '\0';
-
-function trim({ value }: TransformFnParams): unknown {
-  return typeof value === 'string' ? value.trim() : value;
-}
-
-/** A phone number left blank is the same as no phone number. */
-function trimToOptional(params: TransformFnParams): unknown {
-  const value = trim(params);
-
-  return value === '' ? undefined : value;
-}
+import { NUL, trim, trimToOptional } from './text';
 
 export class CreateTicketLineDto {
   @IsUUID()
@@ -45,6 +32,10 @@ export class CreateTicketLineDto {
 export class CreateTicketDto {
   @IsUUID()
   actionId!: string;
+
+  /** Who the page was opened by, from `GET /shop-session`. */
+  @IsUUID()
+  membershipId!: string;
 
   @IsInt()
   @Min(1)
