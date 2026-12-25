@@ -1,0 +1,28 @@
+# Development-only services. Run from the repository root:
+#   docker compose --env-file .env -f docker/docker-compose.dev.yml up -d
+# The shared root .env supplies the BACKEND_DB_* values below.
+
+name: laundy
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${BACKEND_DB_USER}
+      POSTGRES_PASSWORD: ${BACKEND_DB_PASSWORD}
+      POSTGRES_DB: ${BACKEND_DB_NAME}
+    ports:
+      - "127.0.0.1:${BACKEND_DB_PORT}:5432"
+    volumes:
+      # Since 18 the image keeps data in a versioned subdirectory, so mount
+      # the parent rather than .../data.
+      - postgres18-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres18-data:

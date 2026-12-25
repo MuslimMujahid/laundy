@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # For the backend e2e tests. Matches the values in .env.example.
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the Bun version from package.json
+        id: bun
+        run: echo "version=$(jq -er .devEngines.packageManager.version package.json)" >> "$GITHUB_OUTPUT"
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ steps.bun.outputs.version }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Placeholder values from .env.example.
+      - name: Create .env files
+        run: bun run setup-env
+
+      - name: Generate the Prisma client
+        run: bun run --filter=backend db:generate
+
+      - name: Lint, format, types, unit tests and builds
+        run: bunx turbo run lint format:check check-types test build --continue
+
+      - name: Backend e2e tests
+        run: bun run --filter=backend test:e2e
+
+  frontend-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the production image
+        run: docker build -f apps/frontend/Dockerfile -t frontend .
+
+      - name: Start it and check the page and its assets load
+        run: |
+          docker run -d --name frontend -p 3000:3000 frontend
+          scripts/smoke-frontend.sh http://localhost:3000
+
+      - name: Show the container logs
+        if: failure()
+        run: docker logs frontend
+
+  backend-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Matches the values in .env.example.
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the production image
+        run: docker build -f apps/backend/Dockerfile -t backend .
+
+      - name: Create the tables
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          cat apps/backend/prisma/migrations/*/migration.sql |
+            docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -d app -v ON_ERROR_STOP=1
+
+      - name: Start it and check a user can sign up and be read back
+        run: |
+          docker run -d --name backend --network host --env-file .env.example backend
+          scripts/smoke-backend.sh http://localhost:5000
+
+      - name: Show the container logs
+        if: failure()
+        run: docker logs backend
