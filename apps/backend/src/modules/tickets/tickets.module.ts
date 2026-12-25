@@ -4,9 +4,11 @@ import { PrismaTicketRepository } from '../../database/repositories';
 import { ShopSessionModule } from '../shop-session/shop-session.module';
 import { ActionsController } from './actions.controller';
 import {
+  CancelTicketService,
   ChangeLineProgressService,
   ChangeTicketService,
   ConfirmCollectionService,
+  CorrectTicketService,
   CreateTicketService,
   FindTicketService,
   ListTicketsService,
@@ -22,7 +24,9 @@ import { TicketsController } from './tickets.controller';
   controllers: [TicketsController, ActionsController],
   providers: [
     { provide: TICKET_REPOSITORY, useClass: PrismaTicketRepository },
+    CancelTicketService,
     CreateTicketService,
+    CorrectTicketService,
     ChangeLineProgressService,
     ChangeTicketService,
     ConfirmCollectionService,

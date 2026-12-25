@@ -50,6 +50,14 @@ export function shopTimeToInstant(
     : null;
 }
 
+/** The shop's clock at this instant, for a `datetime-local` input. */
+export function instantToShopTime(instant: string, timeZone: string): string {
+  const instantMs = Date.parse(instant);
+  const clock = new Date(instantMs + getOffsetMs(instantMs, timeZone));
+
+  return clock.toISOString().slice(0, "2026-12-28T14:00".length);
+}
+
 /** For example "28 December 2026, 14:00". */
 export function formatShopTime(
   instant: string | number,

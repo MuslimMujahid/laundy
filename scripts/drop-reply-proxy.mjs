@@ -26,7 +26,7 @@ function mustDrop({ method, url }) {
   const isSave =
     method === "POST" &&
     (url === "/tickets" ||
-      /^\/tickets\/[^/]+\/(lines\/[^/]+\/progress|payment|collection|holds(\/[^/]+\/resolution)?)$/.test(
+      /^\/tickets\/[^/]+\/(lines\/[^/]+\/progress|payment|collection|correction|cancellation|holds(\/[^/]+\/resolution)?)$/.test(
         url,
       ));
   const isActionLookup = method === "GET" && url.startsWith("/actions/");

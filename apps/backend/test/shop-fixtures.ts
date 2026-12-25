@@ -32,7 +32,8 @@ export type TicketBody = {
   promisedAt: string;
   timeZone: string;
   totalIdr: number;
-  status: LineProgress | 'collected';
+  status: LineProgress | 'collected' | 'cancelled';
+  revision: number;
   readyAt: string | null;
   lines: {
     id: string;
@@ -77,6 +78,33 @@ export type TicketBody = {
       resolvedAt: string;
     } | null;
   }[];
+  corrections: {
+    actionId: string;
+    revision: number;
+    reason: string;
+    before: TicketDetailsBody;
+    after: TicketDetailsBody;
+    lines: {
+      lineId: string;
+      before: { quantity: number; amountIdr: number };
+      after: { quantity: number; amountIdr: number };
+    }[];
+    staffName: string;
+    correctedAt: string;
+  }[];
+  cancellation: {
+    actionId: string;
+    reason: string;
+    staffName: string;
+    cancelledAt: string;
+  } | null;
+};
+
+type TicketDetailsBody = {
+  customerName: string;
+  customerPhone: string | null;
+  promisedAt: string;
+  totalIdr: number;
 };
 
 export type Staff = {

@@ -21,6 +21,7 @@ import type {
   HoldResolution,
   Ticket,
 } from "@/lib/services/api/tickets/tickets.api";
+import { settle } from "@/lib/testing/settle";
 import { TicketView } from "./ticket-view";
 
 const ON_HOLD = "Don't hand over the laundry";
@@ -62,6 +63,9 @@ const READY: Ticket = {
   },
   collection: null,
   holds: [],
+  revision: 1,
+  corrections: [],
+  cancellation: null,
 };
 
 const LOST: Hold = {
@@ -243,18 +247,19 @@ async function putOnHold(reason = "Lost on the bus") {
 }
 
 /** Loads the ticket again, as happens when staff return to the window. */
-const refresh = () =>
-  act(async () => {
+async function refresh() {
+  act(() => {
     focusManager.setFocused(false);
     focusManager.setFocused(true);
-    await new Promise((resolve) => setTimeout(resolve, 20));
   });
 
-const submit = (name: string) =>
-  act(async () => {
-    fireEvent.click(button(name));
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  });
+  await settle();
+}
+
+async function submit(name: string) {
+  fireEvent.click(button(name));
+  await settle();
+}
 
 const SETTLE_LOST = "Settle: Lost ticket";
 const ACCEPT = "Accept the proof";

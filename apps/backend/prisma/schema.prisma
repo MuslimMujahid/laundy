@@ -162,6 +162,9 @@ model Shop {
   payments         Payment[]
   collections      Collection[]
   holds            Hold[]
+  corrections      Correction[]
+  lineCorrections  LineCorrection[]
+  cancellations    Cancellation[]
 
   @@unique([providerId, id])
   @@map("shop")
@@ -259,34 +262,40 @@ model Rate {
 }
 
 model Ticket {
-  id                  String       @id @default(uuid()) @db.Uuid
-  providerId          String       @db.Uuid
-  shopId              String       @db.Uuid
-  shop                Shop         @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  id                  String        @id @default(uuid()) @db.Uuid
+  providerId          String        @db.Uuid
+  shopId              String        @db.Uuid
+  shop                Shop          @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
   reference           String
   customerName        String
   /// As staff typed it.
   customerPhone       String?
   /// The digits of `customerPhone` for searching, with a leading 62 as 0.
   customerPhoneDigits String?
-  intakeAt            DateTime     @db.Timestamptz(3)
-  promisedAt          DateTime     @db.Timestamptz(3)
+  intakeAt            DateTime      @db.Timestamptz(3)
+  promisedAt          DateTime      @db.Timestamptz(3)
   /// The shop's time zone at intake.
   timeZone            String
   totalIdr            Int
   /// Set exactly while every line is ready.
-  readyAt             DateTime?    @db.Timestamptz(3)
+  readyAt             DateTime?     @db.Timestamptz(3)
   /// Set exactly when the ticket has a collection.
-  collectedAt         DateTime?    @db.Timestamptz(3)
+  collectedAt         DateTime?     @db.Timestamptz(3)
+  /// Set exactly when the ticket has a cancellation.
+  cancelledAt         DateTime?     @db.Timestamptz(3)
+  /// Goes up with every correction, so one based on an old page is refused.
+  revision            Int           @default(1)
   /// Holds without a resolution. A ticket is only collected while this is 0.
-  openHoldCount       Int          @default(0)
-  actionId            String       @db.Uuid
+  openHoldCount       Int           @default(0)
+  actionId            String        @db.Uuid
   lines               TicketLine[]
   lineChanges         LineChange[]
   actions             Action[]
   payment             Payment?
   collection          Collection?
   holds               Hold[]
+  corrections         Correction[]
+  cancellation        Cancellation?
 
   @@unique([shopId, reference])
   @@unique([shopId, actionId])
@@ -298,15 +307,15 @@ model Ticket {
 /// Label, unit and price are copied at intake, so later rate or service
 /// changes never alter a saved ticket.
 model TicketLine {
-  id           String       @id @default(uuid()) @db.Uuid
-  providerId   String       @db.Uuid
-  shopId       String       @db.Uuid
-  shop         Shop         @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
-  ticketId     String       @db.Uuid
-  ticket       Ticket       @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
-  serviceId    String       @db.Uuid
-  rateId       String       @db.Uuid
-  rate         Rate         @relation(fields: [providerId, shopId, serviceId, rateId], references: [providerId, shopId, serviceId, id], onDelete: Restrict)
+  id           String           @id @default(uuid()) @db.Uuid
+  providerId   String           @db.Uuid
+  shopId       String           @db.Uuid
+  shop         Shop             @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId     String           @db.Uuid
+  ticket       Ticket           @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  serviceId    String           @db.Uuid
+  rateId       String           @db.Uuid
+  rate         Rate             @relation(fields: [providerId, shopId, serviceId, rateId], references: [providerId, shopId, serviceId, id], onDelete: Restrict)
   position     Int
   label        String
   unit         ServiceUnit
@@ -314,12 +323,13 @@ model TicketLine {
   quantity     Int
   unitPriceIdr Int
   amountIdr    Int
-  progress     LineProgress @default(received)
+  progress     LineProgress     @default(received)
   /// Goes up with every change, so a change based on an old view is refused.
-  revision     Int          @default(1)
+  revision     Int              @default(1)
   /// Set exactly while the line is ready.
-  completedAt  DateTime?    @db.Timestamptz(3)
+  completedAt  DateTime?        @db.Timestamptz(3)
   changes      LineChange[]
+  corrections  LineCorrection[]
 
   @@unique([ticketId, position])
   @@unique([providerId, shopId, ticketId, id])
@@ -328,27 +338,29 @@ model TicketLine {
 
 /// One row per accepted change. Never holds customer or line details.
 model Action {
-  shopId       String      @db.Uuid
+  shopId       String        @db.Uuid
   /// Generated by the browser before it submits.
-  actionId     String      @db.Uuid
-  providerId   String      @db.Uuid
-  shop         Shop        @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  actionId     String        @db.Uuid
+  providerId   String        @db.Uuid
+  shop         Shop          @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
   kind         String
   /// SHA-256 of the submitted content, to tell a repeat from a changed request.
   fingerprint  String
-  membershipId String      @db.Uuid
-  membership   Membership  @relation(fields: [providerId, shopId, membershipId], references: [providerId, shopId, id], onDelete: Restrict)
+  membershipId String        @db.Uuid
+  membership   Membership    @relation(fields: [providerId, shopId, membershipId], references: [providerId, shopId, id], onDelete: Restrict)
   /// Kept for audit without a foreign key: Better Auth deletes the session row
   /// at sign-out.
   sessionId    String
-  ticketId     String      @db.Uuid
-  ticket       Ticket      @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
-  createdAt    DateTime    @db.Timestamptz(3)
+  ticketId     String        @db.Uuid
+  ticket       Ticket        @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  createdAt    DateTime      @db.Timestamptz(3)
   lineChange   LineChange?
   payment      Payment?
   collection   Collection?
-  hold         Hold?       @relation("opened")
-  resolvedHold Hold?       @relation("resolved")
+  hold         Hold?         @relation("opened")
+  resolvedHold Hold?         @relation("resolved")
+  correction   Correction?
+  cancellation Cancellation?
 
   @@id([shopId, actionId])
   @@unique([providerId, shopId, ticketId, actionId])
@@ -443,4 +455,73 @@ model Hold {
   @@unique([providerId, shopId, ticketId, actionId])
   @@unique([providerId, shopId, ticketId, resolvedActionId])
   @@map("hold")
+}
+
+/// What the owner put right on a ticket, with the values from before. Written
+/// once and never changed. Its action holds who did it and when.
+model Correction {
+  shopId              String           @db.Uuid
+  actionId            String           @db.Uuid
+  providerId          String           @db.Uuid
+  shop                Shop             @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId            String           @db.Uuid
+  ticket              Ticket           @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  action              Action           @relation(fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
+  /// The ticket's revision after this correction.
+  revision            Int
+  /// Free text, so never log it.
+  reason              String
+  /// Every value is kept, also one that stayed the same.
+  customerNameBefore  String
+  customerNameAfter   String
+  customerPhoneBefore String?
+  customerPhoneAfter  String?
+  promisedAtBefore    DateTime         @db.Timestamptz(3)
+  promisedAtAfter     DateTime         @db.Timestamptz(3)
+  totalIdrBefore      Int
+  totalIdrAfter       Int
+  lines               LineCorrection[]
+
+  @@id([shopId, actionId])
+  @@unique([providerId, shopId, ticketId, actionId])
+  @@unique([ticketId, revision])
+  @@map("correction")
+}
+
+/// A service whose quantity was corrected. Its rate always stays the same.
+model LineCorrection {
+  shopId          String     @db.Uuid
+  actionId        String     @db.Uuid
+  providerId      String     @db.Uuid
+  shop            Shop       @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId        String     @db.Uuid
+  correction      Correction @relation(fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
+  lineId          String     @db.Uuid
+  line            TicketLine @relation(fields: [providerId, shopId, ticketId, lineId], references: [providerId, shopId, ticketId, id], onDelete: Restrict)
+  quantityBefore  Int
+  quantityAfter   Int
+  amountIdrBefore Int
+  amountIdrAfter  Int
+
+  @@id([shopId, actionId, lineId])
+  @@map("line_correction")
+}
+
+/// Ends a ticket that won't be paid or collected. Never changed or deleted. Its
+/// action holds who cancelled it and when.
+model Cancellation {
+  shopId     String @db.Uuid
+  actionId   String @db.Uuid
+  providerId String @db.Uuid
+  shop       Shop   @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId   String @db.Uuid
+  ticket     Ticket @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  action     Action @relation(fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
+  /// Free text, so never log it.
+  reason     String
+
+  @@id([shopId, actionId])
+  @@unique([providerId, shopId, ticketId])
+  @@unique([providerId, shopId, ticketId, actionId])
+  @@map("cancellation")
 }

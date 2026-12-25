@@ -4,7 +4,13 @@ import { AxiosError } from "axios";
 import { afterEach, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/lib/query-client";
 import { api } from "@/lib/services/api/api";
-import { useCreateTicket } from "./tickets.queries";
+import type { Ticket } from "./tickets.api";
+import {
+  hasAction,
+  showChangedTicket,
+  ticketQueryOptions,
+  useCreateTicket,
+} from "./tickets.queries";
 
 const originalAdapter = api.defaults.adapter;
 
@@ -45,4 +51,78 @@ it("fails a save made while offline instead of sending it on reconnect", async (
   onlineManager.setOnline(true);
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
   expect(adapter).not.toHaveBeenCalled();
+});
+
+const TICKET: Ticket = {
+  id: "ticket-1",
+  reference: "W-0001",
+  customerName: "Ibu Sari",
+  customerPhone: null,
+  intakeAt: "2026-12-25T07:00:00.000Z",
+  promisedAt: "2099-12-28T07:00:00.000Z",
+  timeZone: "Asia/Jakarta",
+  totalIdr: 54_000,
+  status: "received",
+  revision: 1,
+  readyAt: null,
+  lines: [],
+  changes: [
+    {
+      actionId: "start",
+      lineId: "bed",
+      kind: "start",
+      reason: null,
+      staffName: "Ada",
+      changedAt: "2026-12-25T07:05:00.000Z",
+    },
+  ],
+  payment: null,
+  collection: null,
+  holds: [],
+  corrections: [],
+  cancellation: null,
+};
+
+const LATER = { staffName: "Ibu Rina", reason: "Changed their mind" };
+
+it.each<[string, Ticket]>([
+  [
+    "correction",
+    {
+      ...TICKET,
+      revision: 2,
+      corrections: [
+        {
+          ...LATER,
+          actionId: "newer",
+          revision: 2,
+          before: TICKET,
+          after: TICKET,
+          lines: [],
+          correctedAt: "2026-12-25T07:06:00.000Z",
+        },
+      ],
+    },
+  ],
+  [
+    "cancellation",
+    {
+      ...TICKET,
+      status: "cancelled",
+      cancellation: {
+        ...LATER,
+        actionId: "newer",
+        cancelledAt: "2026-12-25T07:06:00.000Z",
+      },
+    },
+  ],
+])("keeps a %s when an older reply arrives late", async (_, newer) => {
+  const queryClient = createQueryClient();
+  const { queryKey } = ticketQueryOptions("W-0001");
+
+  await showChangedTicket(queryClient, { data: newer });
+  await showChangedTicket(queryClient, { data: TICKET });
+
+  expect(queryClient.getQueryData(queryKey)?.data).toBe(newer);
+  expect(hasAction(newer, "newer")).toBe(true);
 });

@@ -9,9 +9,14 @@ export function formatRupiah(amountIdr: number): string {
   return `Rp${rupiah.format(amountIdr)}`;
 }
 
+/** A saved quantity as staff would type it. `parseQuantity` reads it back. */
+export function toQuantityText(quantity: number, unit: ServiceUnit): string {
+  return String(unit === "kg" ? quantity / 100 : quantity);
+}
+
 export function formatQuantity(quantity: number, unit: ServiceUnit): string {
   if (unit === "kg") {
-    return `${quantity / 100} kg`;
+    return `${toQuantityText(quantity, unit)} kg`;
   }
 
   return quantity === 1 ? "1 piece" : `${quantity} pieces`;
@@ -38,7 +43,10 @@ export function parseQuantity(text: string, unit: ServiceUnit): number | null {
 }
 
 /** A preview of the line amount. The backend calculates the one it saves. */
-export function previewAmount(quantity: number, rate: ServiceRate): number {
+export function previewAmount(
+  quantity: number,
+  rate: Pick<ServiceRate, "unit" | "amountIdr">,
+): number {
   const product = quantity * rate.amountIdr;
 
   return rate.unit === "kg" ? Math.floor((product + 50) / 100) : product;

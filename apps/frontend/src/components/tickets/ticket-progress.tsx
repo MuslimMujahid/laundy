@@ -22,6 +22,8 @@ type TicketProgressProps = {
   ticket: Ticket;
   membershipId: string;
   canChange: boolean;
+  /** Whether this page may have just cancelled the order. */
+  isCancelUncertain: boolean;
 };
 
 function getBlockedReason(
@@ -46,6 +48,7 @@ export function TicketProgress({
   ticket,
   membershipId,
   canChange,
+  isCancelUncertain,
 }: TicketProgressProps) {
   const { mutateAsync: changeLineProgress } = useChangeLineProgress();
 
@@ -56,9 +59,18 @@ export function TicketProgress({
   });
 
   const isOnline = useIsOnline();
-  const blockedReason = getBlockedReason(state, isOnline);
 
-  const since = ticket.collection?.collectedAt ?? ticket.readyAt;
+  const blockedReason =
+    getBlockedReason(state, isOnline) ??
+    (isCancelUncertain
+      ? "This order may have just been cancelled. Don't work on it until that has been checked."
+      : null);
+
+  const since =
+    ticket.cancellation?.cancelledAt ??
+    ticket.collection?.collectedAt ??
+    ticket.readyAt;
+
   const saved = state.step === "idle" ? state.saved : null;
   const savedLine = ticket.lines.find(({ id }) => id === saved?.lineId);
 

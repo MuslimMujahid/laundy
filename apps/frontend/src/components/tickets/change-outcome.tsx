@@ -8,6 +8,8 @@ type ChangeOutcomeProps = {
   /** What staff must not do until the outcome is known. */
   unknown: { title: string; advice: ReactNode };
   onCheckAgain: () => void;
+  /** Whether the same change can still be made. */
+  canTryAgain?: boolean;
 };
 
 /** What became of the last change, unless it went through. */
@@ -15,6 +17,7 @@ export function ChangeOutcome({
   state,
   unknown,
   onCheckAgain,
+  canTryAgain = true,
 }: ChangeOutcomeProps) {
   if (state.step === "unknown") {
     return (
@@ -32,13 +35,15 @@ export function ChangeOutcome({
     return null;
   }
 
+  const advice = canTryAgain
+    ? "Try again. If the first attempt still arrives, it won't count twice."
+    : null;
+
   return (
     <Alert variant="destructive">
       <AlertTitle>The change was not saved</AlertTitle>
       <AlertDescription>
-        {state.notice.kind === "refused"
-          ? state.notice.message
-          : "Try again. If the first attempt still arrives, it won't count twice."}
+        {state.notice.kind === "refused" ? state.notice.message : advice}
       </AlertDescription>
     </Alert>
   );

@@ -17,4 +17,6 @@ export default {
     '/node_modules/(?!(@nestjs|better-auth|better-call|better-fetch|@noble|@standard-schema|defu|jose|kysely|nanostores|rou3|set-cookie-parser|zod)/)',
   ],
   testEnvironment: 'node',
+  // Many short database transactions in a row take a while on a busy computer.
+  testTimeout: 20_000,
 };

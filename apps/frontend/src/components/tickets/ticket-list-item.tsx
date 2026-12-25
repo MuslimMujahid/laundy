@@ -14,7 +14,10 @@ type TicketListItemProps = {
 };
 
 export function TicketListItem({ ticket, children }: TicketListItemProps) {
-  const since = ticket.collectedAt ?? ticket.readyAt;
+  const since = ticket.cancelledAt ?? ticket.collectedAt ?? ticket.readyAt;
+
+  // Nobody works on a cancelled order any more.
+  const unfinished = ticket.cancelledAt ? [] : ticket.unfinishedServices;
 
   return (
     <li className="flex flex-col gap-2 rounded-lg border bg-background p-4">
@@ -40,10 +43,8 @@ export function TicketListItem({ ticket, children }: TicketListItemProps) {
           {STATUS_LABELS[ticket.status]}
           {since ? ` since ${formatShopTime(since, ticket.timeZone)}` : null}
         </TicketFact>
-        {ticket.unfinishedServices.length > 0 ? (
-          <TicketFact name="Unfinished">
-            {ticket.unfinishedServices.join(", ")}
-          </TicketFact>
+        {unfinished.length > 0 ? (
+          <TicketFact name="Unfinished">{unfinished.join(", ")}</TicketFact>
         ) : null}
       </dl>
     </li>

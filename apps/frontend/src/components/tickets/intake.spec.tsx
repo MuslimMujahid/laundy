@@ -39,6 +39,9 @@ const TICKET = {
   payment: null,
   collection: null,
   holds: [],
+  revision: 1,
+  corrections: [],
+  cancellation: null,
 };
 
 type Reply = { status: number; data: unknown } | "no reply";

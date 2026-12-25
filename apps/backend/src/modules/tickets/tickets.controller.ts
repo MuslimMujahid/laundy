@@ -13,8 +13,10 @@ import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import type { ShopAccess, StaffRole } from '../../database/entities';
 import { AuthorizeShopService } from '../shop-session/services';
 import {
+  CancelTicketDto,
   ChangeLineProgressDto,
   ConfirmCollectionDto,
+  CorrectTicketDto,
   CreateTicketDto,
   ListTicketsDto,
   OpenHoldDto,
@@ -23,8 +25,10 @@ import {
   SearchTicketsDto,
 } from './dto';
 import {
+  CancelTicketService,
   ChangeLineProgressService,
   ConfirmCollectionService,
+  CorrectTicketService,
   CreateTicketService,
   FindTicketService,
   ListTicketsService,
@@ -48,6 +52,8 @@ export class TicketsController {
     private readonly confirmCollection: ConfirmCollectionService,
     private readonly openHold: OpenHoldService,
     private readonly resolveHold: ResolveHoldService,
+    private readonly correctTicket: CorrectTicketService,
+    private readonly cancelTicket: CancelTicketService,
     private readonly findTicket: FindTicketService,
     private readonly listTickets: ListTicketsService,
     private readonly searchTickets: SearchTicketsService,
@@ -150,6 +156,34 @@ export class TicketsController {
   ) {
     return withStatus(
       await this.resolveHold.resolve(session, { ...body, ticketId, holdId }),
+    );
+  }
+
+  @Post(':ticketId/correction')
+  @HttpCode(HttpStatus.OK)
+  async correct(
+    @Session() session: UserSession,
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Body() body: CorrectTicketDto,
+  ) {
+    return withStatus(
+      await this.correctTicket.correct(session, {
+        ...body,
+        ticketId,
+        promisedAt: new Date(body.promisedAt),
+      }),
+    );
+  }
+
+  @Post(':ticketId/cancellation')
+  @HttpCode(HttpStatus.OK)
+  async cancel(
+    @Session() session: UserSession,
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Body() body: CancelTicketDto,
+  ) {
+    return withStatus(
+      await this.cancelTicket.cancel(session, { ...body, ticketId }),
     );
   }
 

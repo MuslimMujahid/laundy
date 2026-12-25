@@ -38,9 +38,18 @@ function shouldRetry(failureCount: number, error: Error): boolean {
   );
 }
 
+/**
+ * Every load asks the server again. The default of 0 only does so while the
+ * computer's clock moves forward: once it is set back, old data counts as new,
+ * and a check whether something was saved would read the copy from before.
+ */
+const ALWAYS_STALE = Number.NEGATIVE_INFINITY;
+
 export function createQueryClient() {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: shouldRetry } },
+    defaultOptions: {
+      queries: { retry: shouldRetry, staleTime: ALWAYS_STALE },
+    },
     mutationCache: new MutationCache({
       onSettled: (_, __, ___, ____, context) => {
         for (const queryKey of context.meta?.invalidateQueries ?? []) {

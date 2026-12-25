@@ -4,6 +4,7 @@ import {
   formatRupiah,
   parseQuantity,
   previewAmount,
+  toQuantityText,
 } from "./pricing";
 
 describe("parseQuantity", () => {
@@ -55,5 +56,20 @@ describe("formatting", () => {
     expect(formatQuantity(1, "kg")).toBe("0.01 kg");
     expect(formatQuantity(1, "piece")).toBe("1 piece");
     expect(formatQuantity(2, "piece")).toBe("2 pieces");
+  });
+});
+
+describe("toQuantityText", () => {
+  it.each([1, 29, 57, 100, 115, 250, 1009, 123_456])(
+    "gives text that reads back as %i hundredths of a kilogram",
+    (quantity) => {
+      expect(parseQuantity(toQuantityText(quantity, "kg"), "kg")).toBe(
+        quantity,
+      );
+    },
+  );
+
+  it("shows pieces as they are", () => {
+    expect(toQuantityText(2, "piece")).toBe("2");
   });
 });

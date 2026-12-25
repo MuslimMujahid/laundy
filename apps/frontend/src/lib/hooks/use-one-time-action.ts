@@ -136,12 +136,15 @@ export function useOneTimeAction({
     };
   }, []);
 
+  // Nothing sent earlier can still be recorded on a cancelled ticket.
+  const isDecided = recordedId !== null || ticket.cancellation !== null;
+
   // In an effect, so the ID is only dropped once staff can see the result.
   useEffect(() => {
-    if (recordedId !== null) {
+    if (isDecided) {
       clearPendingTicketAction(action, ticketId);
     }
-  }, [action, ticketId, recordedId]);
+  }, [action, ticketId, isDecided]);
 
   /** Loads the ticket again. The page itself shows why if that fails. */
   const reloadTicket = useCallback(async (): Promise<void> => {
@@ -264,9 +267,11 @@ export function useOneTimeAction({
       }
 
       const code = getApiError(error)?.code;
+      const status = getErrorStatus(error);
 
-      // The ticket isn't in the state that the page showed.
-      if (getErrorStatus(error) === 409 && code !== "SESSION_CHANGED") {
+      // The ticket isn't in the state that the page showed. A 400 means that
+      // its total was corrected.
+      if ((status === 409 && code !== "SESSION_CHANGED") || status === 400) {
         await reloadTicket();
       }
 

@@ -1,0 +1,822 @@
+import {
+  focusManager,
+  onlineManager,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createQueryClient } from "@/lib/query-client";
+import { api } from "@/lib/services/api/api";
+import type { OperatingMode } from "@/lib/services/api/shop/shop.api";
+import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
+import { settle } from "@/lib/testing/settle";
+import { TicketView } from "./ticket-view";
+
+const UNPAID: Ticket = {
+  id: "ticket-1",
+  reference: "W-0001",
+  customerName: "Ibu Sari",
+  customerPhone: "0812 3456 7890",
+  intakeAt: "2026-12-25T07:00:00.000Z",
+  promisedAt: "2099-12-28T07:00:00.000Z",
+  timeZone: "Asia/Jakarta",
+  totalIdr: 46_000,
+  status: "received",
+  revision: 1,
+  readyAt: null,
+  lines: [
+    {
+      id: "wash",
+      serviceId: "wash",
+      label: "Cuci Setrika",
+      unit: "kg",
+      quantity: 300,
+      unitPriceIdr: 7000,
+      amountIdr: 21_000,
+      progress: "received",
+      revision: 1,
+      completedAt: null,
+    },
+    {
+      id: "bed",
+      serviceId: "bed",
+      label: "Bed Cover",
+      unit: "piece",
+      quantity: 1,
+      unitPriceIdr: 25_000,
+      amountIdr: 25_000,
+      progress: "received",
+      revision: 1,
+      completedAt: null,
+    },
+  ],
+  changes: [],
+  payment: null,
+  collection: null,
+  holds: [],
+  corrections: [],
+  cancellation: null,
+};
+
+const PAID: Ticket = {
+  ...UNPAID,
+  payment: {
+    actionId: "paid",
+    amountIdr: 46_000,
+    staffName: "Budi",
+    recordedAt: "2026-12-25T07:12:00.000Z",
+  },
+};
+
+const LOST: Ticket = {
+  ...UNPAID,
+  holds: [
+    {
+      actionId: "lost",
+      kind: "lost_ticket",
+      reason: "Washed",
+      staffName: "Budi",
+      openedAt: "2026-12-25T07:20:00.000Z",
+      resolution: null,
+    },
+  ],
+};
+
+type Sent = {
+  url: string;
+  actionId: string;
+  expectedRevision: number;
+  reason: string;
+  customerName: string;
+  customerPhone?: string;
+  promisedAt: string;
+  lines: { lineId: string; quantity: number }[];
+};
+
+/** The ticket after a correction, as the real backend would answer. */
+function correct(ticket: Ticket, request: Sent): Ticket {
+  const { actionId, reason, customerName, promisedAt } = request;
+  const customerPhone = request.customerPhone ?? null;
+
+  const lines = ticket.lines.map((line) => {
+    const quantity =
+      request.lines.find(({ lineId }) => lineId === line.id)?.quantity ??
+      line.quantity;
+
+    const product = quantity * line.unitPriceIdr;
+
+    return {
+      ...line,
+      quantity,
+      amountIdr: line.unit === "kg" ? product / 100 : product,
+    };
+  });
+
+  const totalIdr = lines.reduce((sum, { amountIdr }) => sum + amountIdr, 0);
+  const revision = ticket.revision + 1;
+  const after = { customerName, customerPhone, promisedAt, totalIdr };
+
+  return {
+    ...ticket,
+    ...after,
+    lines,
+    revision,
+    corrections: [
+      {
+        actionId,
+        revision,
+        reason,
+        before: {
+          customerName: ticket.customerName,
+          customerPhone: ticket.customerPhone,
+          promisedAt: ticket.promisedAt,
+          totalIdr: ticket.totalIdr,
+        },
+        after,
+        lines: lines.flatMap((line, index) => {
+          const before = ticket.lines[index];
+
+          return !before || before.quantity === line.quantity
+            ? []
+            : { lineId: line.id, before, after: line };
+        }),
+        staffName: "Ibu Rina",
+        correctedAt: `2026-12-25T08:0${revision}:00.000Z`,
+      },
+      ...ticket.corrections,
+    ],
+  };
+}
+
+function cancel(ticket: Ticket, { actionId, reason }: Sent): Ticket {
+  return {
+    ...ticket,
+    status: "cancelled",
+    cancellation: {
+      actionId,
+      reason,
+      staffName: "Ibu Rina",
+      cancelledAt: "2026-12-25T09:00:00.000Z",
+    },
+  };
+}
+
+function whyRefused(ticket: Ticket, request: Sent): string | null {
+  if (ticket.cancellation) {
+    return "CANCELLED";
+  }
+
+  if (ticket.payment) {
+    return "ALREADY_PAID";
+  }
+
+  return request.expectedRevision === ticket.revision ? null : "TICKET_CHANGED";
+}
+
+/** Stands in for the network under the real Axios client. */
+class FakeBackend {
+  ticket = UNPAID;
+  sent: Sent[] = [];
+  /** Whether requests reach the backend, and whether replies come back. */
+  arrives = true;
+  losesReplies = false;
+  canLoad = true;
+  /** Holds the reply to a change back until it resolves. */
+  hold = Promise.resolve();
+
+  handle = async (config: InternalAxiosRequestConfig) => {
+    const { method, url = "", data } = config;
+    const reply = { status: 200, statusText: "", headers: {}, config };
+    const lost = new AxiosError("Lost", AxiosError.ERR_NETWORK, config);
+
+    if (method === "post") {
+      const request = { ...(JSON.parse(data as string) as Sent), url };
+
+      this.sent.push(request);
+      await this.hold;
+
+      const code = whyRefused(this.ticket, request);
+
+      if (code) {
+        throw new AxiosError("Failed", undefined, config, undefined, {
+          ...reply,
+          status: 409,
+          data: { error: { code, message: `Refused: ${code}`, details: {} } },
+        });
+      }
+
+      if (this.arrives) {
+        this.ticket = url.endsWith("/correction")
+          ? correct(this.ticket, request)
+          : cancel(this.ticket, request);
+      }
+
+      if (!this.arrives || this.losesReplies) {
+        throw lost;
+      }
+    } else if (!this.canLoad) {
+      throw lost;
+    }
+
+    return { ...reply, data: { data: this.ticket } };
+  };
+}
+
+const originalAdapter = api.defaults.adapter;
+let backend: FakeBackend;
+
+beforeEach(() => {
+  backend = new FakeBackend();
+  api.defaults.adapter = backend.handle;
+});
+
+afterEach(() => {
+  api.defaults.adapter = originalAdapter;
+  act(() => onlineManager.setOnline(true));
+  focusManager.setFocused(undefined);
+  sessionStorage.clear();
+});
+
+type Person = {
+  isOwnerAtShop?: boolean;
+  isCounterStaff?: boolean;
+  canChangeProgress?: boolean;
+  operatingMode?: OperatingMode;
+};
+
+async function openTicket({
+  isOwnerAtShop = true,
+  isCounterStaff = false,
+  canChangeProgress = !isOwnerAtShop,
+  operatingMode = "web",
+}: Person = {}) {
+  const queryClient = createQueryClient();
+
+  // Retries are tested with the query client. Here they would only add delay.
+  queryClient.setDefaultOptions({ queries: { retry: false } });
+
+  render(
+    <QueryClientProvider client={queryClient}>
+      <TicketView
+        reference="W-0001"
+        membershipId="rina"
+        canChangeProgress={canChangeProgress}
+        isCounterStaff={isCounterStaff}
+        isOwnerAtShop={isOwnerAtShop}
+        shop={{ id: "shop-a", operatingMode }}
+      />
+    </QueryClientProvider>,
+  );
+
+  await screen.findByRole("heading", { name: "Ticket W-0001" });
+}
+
+const CORRECT = "Correct this ticket";
+const CANCEL = "Cancel this order";
+const SAVE = "Save the correction";
+const CONFIRM_CANCEL = "Yes, cancel W-0001";
+const WHY_CORRECT = "Why is this being corrected?";
+const WHY_CANCEL = "Why is the order being cancelled?";
+const WEIGHT = "Cuci Setrika (kg)";
+
+const button = (name: string) =>
+  screen.getByRole<HTMLButtonElement>("button", { name });
+
+const findButton = (name: string) => screen.queryByRole("button", { name });
+const press = (name: string) => fireEvent.click(button(name), { detail: 1 });
+const isBlocked = (name: string) => button(name).ariaDisabled === "true";
+const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
+
+const type = (name: string, value: string) =>
+  fireEvent.change(field(name), { target: { value } });
+
+const region = (name: string) => screen.getByRole("region", { name });
+const section = () => region("Corrections");
+
+async function submit(name: string) {
+  button(name).focus();
+  fireEvent.click(button(name));
+  await settle();
+}
+
+/** Loads the ticket again, as happens when staff return to the window. */
+async function refresh() {
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+
+  await settle();
+}
+
+async function reweigh(weight = "4") {
+  press(CORRECT);
+  type(WHY_CORRECT, "Weighed again");
+  type(WEIGHT, weight);
+  await submit(SAVE);
+}
+
+async function cancelOrder() {
+  press(CANCEL);
+  type(WHY_CANCEL, "Changed their mind");
+  await submit(CONFIRM_CANCEL);
+}
+
+describe("correcting a ticket", () => {
+  it("starts from the current values and saves the new weight", async () => {
+    await openTicket();
+    press(CORRECT);
+
+    expect(document.activeElement).toBe(field(WHY_CORRECT));
+
+    expect(
+      [
+        "Customer name",
+        "Phone number (optional)",
+        "Promised for",
+        WEIGHT,
+        "Bed Cover (pieces)",
+      ].map((name) => field(name).value),
+    ).toEqual(["Ibu Sari", "0812 3456 7890", "2099-12-28T14:00", "3", "1"]);
+
+    type(WHY_CORRECT, " Weighed again ");
+    type(WEIGHT, "4");
+    expect(screen.getByText("Rp53,000", { selector: "output" })).toBeTruthy();
+    await submit(SAVE);
+
+    expect(backend.sent).toEqual([
+      {
+        url: "/tickets/ticket-1/correction",
+        actionId: expect.any(String) as string,
+        membershipId: "rina",
+        expectedRevision: 1,
+        reason: "Weighed again",
+        customerName: "Ibu Sari",
+        customerPhone: "0812 3456 7890",
+        promisedAt: "2099-12-28T07:00:00.000Z",
+        lines: [
+          { lineId: "wash", quantity: 400 },
+          { lineId: "bed", quantity: 1 },
+        ],
+      },
+    ]);
+
+    expect(section().textContent).toContain(
+      "The correction was saved. The total is Rp53,000.",
+    );
+
+    expect(document.activeElement).toBe(section());
+    expect(region("Payment").textContent).toContain("Rp53,000");
+
+    expect(within(region("History")).getByRole("listitem").textContent).toBe(
+      "CorrectedReason: Weighed againCuci Setrika: from 3 kg to 4 kgTotal: from Rp46,000 to Rp53,000Ibu Rina, 25 December 2026, 15:02",
+    );
+  });
+
+  it("shows the customer and promise from before in the history", async () => {
+    await openTicket();
+    press(CORRECT);
+    type(WHY_CORRECT, "Misheard");
+    type("Customer name", "Ibu Santi");
+    type("Phone number (optional)", " ");
+    type("Promised for", "2099-12-30T09:30");
+    await submit(SAVE);
+
+    expect(backend.sent).toMatchObject([
+      { customerName: "Ibu Santi", promisedAt: "2099-12-30T02:30:00.000Z" },
+    ]);
+
+    expect(backend.sent[0]).not.toHaveProperty("customerPhone");
+
+    const text = region("History").textContent;
+
+    for (const change of [
+      "Customer name: from Ibu Sari to Ibu Santi",
+      "Phone: from 0812 3456 7890 to none",
+      "Promised for: from 28 December 2099, 14:00 to 30 December 2099, 09:30",
+    ]) {
+      expect(text).toContain(change);
+    }
+
+    expect(text).not.toContain("Total:");
+  });
+
+  it("says what is wrong and sends nothing", async () => {
+    await openTicket();
+    press(CORRECT);
+    type("Customer name", " ");
+    type("Promised for", "2020-01-01T09:00");
+    type(WEIGHT, "0");
+    type("Bed Cover (pieces)", "1.5");
+    await submit(SAVE);
+
+    for (const message of [
+      "Enter why this is being corrected",
+      "Enter the customer's name",
+      "Choose a time later than now",
+      "Enter a weight above 0 with at most 2 decimals, such as 2.5",
+      "Enter a whole number of pieces above 0",
+    ]) {
+      expect(screen.getByText(message)).toBeTruthy();
+    }
+
+    expect(backend.sent).toEqual([]);
+  });
+
+  it("asks for a change when there is none", async () => {
+    await openTicket();
+    await reweigh("3.00");
+    expect(screen.getByText(/Nothing is different yet/)).toBeTruthy();
+    expect(backend.sent).toEqual([]);
+
+    type(WEIGHT, "4");
+    expect(screen.queryByText(/Nothing is different yet/)).toBeNull();
+    await submit(SAVE);
+    expect(backend.sent).toHaveLength(1);
+  });
+
+  it("keeps the exact promise of a late ticket", async () => {
+    const promisedAt = "2026-12-25T07:30:12.345Z";
+
+    backend.ticket = { ...UNPAID, promisedAt };
+    await openTicket();
+    await reweigh();
+    expect(backend.sent).toMatchObject([{ promisedAt }]);
+  });
+
+  it("keeps the customer of a lost ticket", async () => {
+    backend.ticket = LOST;
+    await openTicket();
+    press(CORRECT);
+
+    expect(field("Customer name").readOnly).toBe(true);
+    expect(field("Phone number (optional)").readOnly).toBe(true);
+
+    expect(
+      screen.getAllByText(/until the hold for the lost ticket/),
+    ).toHaveLength(2);
+
+    press("Go back");
+    await reweigh();
+    expect(backend.ticket.totalIdr).toBe(53_000);
+  });
+
+  it("keeps the rest of a correction when the ticket gets lost", async () => {
+    await openTicket();
+    press(CORRECT);
+    type(WHY_CORRECT, "Weighed again");
+    type("Customer name", "");
+    type("Phone number (optional)", "0899 9999 9999");
+    type(WEIGHT, "4");
+    backend.ticket = LOST;
+    await refresh();
+    await submit(SAVE);
+
+    expect(backend.sent).toMatchObject([
+      {
+        reason: "Weighed again",
+        customerName: "Ibu Sari",
+        customerPhone: "0812 3456 7890",
+        lines: [{ quantity: 400 }, { quantity: 1 }],
+      },
+    ]);
+  });
+
+  it("forgets what was typed after going back", async () => {
+    await openTicket();
+    press(CORRECT);
+    type(WEIGHT, "9");
+    button("Go back").focus();
+    press("Go back");
+    expect(document.activeElement).toBe(section());
+    press(CORRECT);
+    expect(field(WEIGHT).value).toBe("3");
+  });
+});
+
+describe("a ticket that someone else corrects first", () => {
+  const byColleague = () =>
+    correct(UNPAID, {
+      url: "",
+      actionId: "colleague",
+      expectedRevision: 1,
+      reason: "Misheard",
+      customerName: "Ibu Santi",
+      promisedAt: UNPAID.promisedAt,
+      lines: [],
+    });
+
+  it("says that nothing was saved and shows the ticket as it is", async () => {
+    await openTicket();
+    press(CORRECT);
+    type(WHY_CORRECT, "Weighed again");
+    type(WEIGHT, "4");
+    backend.ticket = byColleague();
+    await submit(SAVE);
+
+    expect(section().textContent).toContain("The change was not saved");
+    expect(section().textContent).toContain("Refused: TICKET_CHANGED");
+    expect(region("History").textContent).toContain("Ibu Santi");
+
+    // Sending the old values again would undo the colleague's correction.
+    expect(field(WHY_CORRECT).value).toBe("Weighed again");
+    expect(isBlocked(SAVE)).toBe(true);
+    await submit(SAVE);
+    expect(backend.sent).toHaveLength(1);
+
+    press("Go back");
+    press(CORRECT);
+    expect(field("Customer name").value).toBe("Ibu Santi");
+    expect(isBlocked(SAVE)).toBe(false);
+  });
+
+  it("notices it before anything is sent, also after an own change", async () => {
+    await openTicket();
+    await reweigh();
+    press(CORRECT);
+    backend.ticket = { ...byColleague(), revision: 3 };
+    await refresh();
+
+    expect(isBlocked(SAVE)).toBe(true);
+    expect(section().textContent).toContain("corrected after you opened this");
+  });
+});
+
+describe("a ticket that ends before the correction arrives", () => {
+  const CANCELLED = cancel(UNPAID, {
+    actionId: "cancelled",
+    reason: "Changed their mind",
+  } as Sent);
+
+  it.each([
+    ["paid", PAID, "Refused: ALREADY_PAID", "This ticket has been paid"],
+    ["cancelled", CANCELLED, "Refused: CANCELLED", "This order is cancelled"],
+  ])(
+    "says that nothing was saved once it is %s",
+    async (_, ticket, ...text) => {
+      await openTicket();
+      press(CORRECT);
+      type(WHY_CORRECT, "Weighed again");
+      type(WEIGHT, "4");
+      backend.ticket = ticket;
+      await submit(SAVE);
+
+      for (const expected of ["The change was not saved", ...text]) {
+        expect(section().textContent).toContain(expected);
+      }
+
+      expect(document.activeElement).toBe(section());
+    },
+  );
+
+  it("doesn't suggest another attempt after a lost request", async () => {
+    await openTicket();
+    backend.arrives = false;
+    backend.canLoad = false;
+    await reweigh();
+    backend.ticket = PAID;
+    backend.canLoad = true;
+    press("Check again");
+    await settle();
+
+    expect(section().textContent).toContain("The change was not saved");
+    expect(section().textContent).not.toContain("Try again");
+  });
+
+  it.each([
+    ["starting a service", "Start Bed Cover"],
+    ["putting it on hold", "Put on hold"],
+  ])("moves the focus to the reason while %s", async (_, name) => {
+    await openTicket({ isOwnerAtShop: false, isCounterStaff: true });
+    button(name).focus();
+    backend.ticket = CANCELLED;
+    await refresh();
+
+    expect(document.activeElement).toBe(
+      screen.getByText("This order was cancelled").closest("[role=alert]"),
+    );
+  });
+
+  it("leaves the focus alone when it was nowhere", async () => {
+    await openTicket({ isOwnerAtShop: false, isCounterStaff: true });
+    backend.ticket = CANCELLED;
+    await refresh();
+    expect(screen.getByText("This order was cancelled")).toBeTruthy();
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("cancelling an order", () => {
+  it("asks first, then shows who cancelled it, when and why", async () => {
+    await openTicket();
+    press(CANCEL);
+    expect(document.activeElement).toBe(field(WHY_CANCEL));
+    await submit(CONFIRM_CANCEL);
+
+    expect(
+      screen.getByText("Enter why the order is being cancelled"),
+    ).toBeTruthy();
+
+    expect(backend.sent).toEqual([]);
+
+    type(WHY_CANCEL, "Changed their mind");
+    await submit(CONFIRM_CANCEL);
+
+    expect(backend.sent).toEqual([
+      {
+        url: "/tickets/ticket-1/cancellation",
+        actionId: expect.any(String) as string,
+        membershipId: "rina",
+        expectedRevision: 1,
+        reason: "Changed their mind",
+      },
+    ]);
+
+    expect(screen.getByText("This order was cancelled")).toBeTruthy();
+    expect(document.activeElement).toBe(section());
+    expect(section().textContent).toContain("This order is cancelled");
+    expect(screen.queryAllByRole("button")).toEqual([]);
+
+    expect(
+      screen.getByText("Cancelled", { selector: "span" }).parentElement
+        ?.textContent,
+    ).toBe("Status: Cancelled since 25 December 2026, 16:00");
+
+    expect(region("History").textContent).toContain(
+      "CancelledReason: Changed their mindIbu Rina, 25 December 2026, 16:00",
+    );
+  });
+
+  it("leaves staff nothing to do", async () => {
+    backend.ticket = cancel(LOST, {
+      actionId: "cancelled",
+      reason: "Changed their mind",
+    } as Sent);
+
+    await openTicket({ isOwnerAtShop: false, isCounterStaff: true });
+
+    expect(screen.getByText(/Don't work on it or take a payment/)).toBeTruthy();
+    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(screen.queryByRole("region", { name: "Hold" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Collection" })).toBeNull();
+  });
+});
+
+describe("a lost reply", () => {
+  it("finds out that the order was cancelled", async () => {
+    await openTicket({ isCounterStaff: true });
+    backend.losesReplies = true;
+    backend.canLoad = false;
+    await cancelOrder();
+
+    expect(section().textContent).toContain("Outcome unknown");
+    expect(section().textContent).toContain("Don't work on the laundry");
+    expect(isBlocked(CONFIRM_CANCEL)).toBe(true);
+    expect(isBlocked("Record payment")).toBe(true);
+
+    backend.canLoad = true;
+    act(() => onlineManager.setOnline(false));
+    act(() => onlineManager.setOnline(true));
+    await screen.findByText("This order was cancelled");
+
+    expect(screen.queryByText("Outcome unknown")).toBeNull();
+    expect(backend.sent).toHaveLength(1);
+  });
+
+  it("stops the work only while the order may be cancelled", async () => {
+    const start = "Start Bed Cover";
+
+    await openTicket({ canChangeProgress: true });
+    backend.losesReplies = true;
+    backend.canLoad = false;
+    await cancelOrder();
+    expect(isBlocked(start)).toBe(true);
+    expect(screen.getByText(/may have just been cancelled/)).toBeTruthy();
+  });
+
+  it("warns that the total may have changed", async () => {
+    await openTicket({ isCounterStaff: true, canChangeProgress: true });
+    backend.losesReplies = true;
+    backend.canLoad = false;
+    await reweigh();
+
+    expect(section().textContent).toContain("the total may have changed");
+    expect(region("Payment").textContent).toContain("corrected or cancelled");
+    expect(isBlocked("Start Bed Cover")).toBe(false);
+    expect(isBlocked("Record payment")).toBe(true);
+
+    backend.canLoad = true;
+    press("Check again");
+    await settle();
+
+    expect(section().textContent).toContain("The total is Rp53,000.");
+    expect(isBlocked("Record payment")).toBe(false);
+  });
+
+  it("sends the same correction again with the same ID", async () => {
+    await openTicket();
+    backend.arrives = false;
+    await reweigh();
+    expect(section().textContent).toContain("The change was not saved");
+    expect(field(WEIGHT).value).toBe("4");
+
+    backend.arrives = true;
+    await submit(SAVE);
+
+    const [first, second] = backend.sent;
+
+    expect(second).toEqual(first);
+    expect(backend.ticket.corrections).toHaveLength(1);
+  });
+});
+
+describe("a request that arrives after all", () => {
+  it("keeps what was typed since, and says to start again", async () => {
+    await openTicket();
+    backend.arrives = false;
+    await reweigh();
+    expect(section().textContent).toContain("The change was not saved");
+    type("Customer name", "Ibu Santi");
+
+    const [late] = backend.sent;
+
+    backend.ticket = correct(UNPAID, late as Sent);
+    await refresh();
+
+    expect(field("Customer name").value).toBe("Ibu Santi");
+    expect(section().textContent).not.toContain("The correction was saved");
+    expect(section().textContent).toContain("corrected after you opened this");
+    expect(isBlocked(SAVE)).toBe(true);
+
+    press("Go back");
+    expect(section().textContent).toContain("The correction was saved");
+    press(CORRECT);
+    expect(field(WEIGHT).value).toBe("4");
+
+    backend.arrives = true;
+    type(WHY_CORRECT, "Misheard");
+    type("Customer name", "Ibu Santi");
+    await submit(SAVE);
+    expect(screen.queryByLabelText(WEIGHT)).toBeNull();
+    expect(backend.ticket.customerName).toBe("Ibu Santi");
+  });
+});
+
+describe("what the owner can still change", () => {
+  it.each([
+    ["paid", PAID, "This ticket has been paid"],
+    [
+      "collected",
+      {
+        ...PAID,
+        status: "collected",
+        collection: {
+          actionId: "collected",
+          staffName: "Budi",
+          collectedAt: "2026-12-25T07:30:00.000Z",
+        },
+      } satisfies Ticket,
+      "This ticket has been collected",
+    ],
+  ])("says why a %s ticket stays as it is", async (_, ticket, reason) => {
+    backend.ticket = ticket;
+    await openTicket();
+    expect(section().textContent).toContain(reason);
+    expect(within(section()).queryAllByRole("button")).toEqual([]);
+  });
+
+  it("is on the designated phone in a shop with one", async () => {
+    await openTicket({ operatingMode: "hybrid" });
+    expect(section().textContent).toContain("designated phone");
+    expect(within(section()).queryAllByRole("button")).toEqual([]);
+  });
+
+  it("is hidden from other staff", async () => {
+    await openTicket({ isOwnerAtShop: false, isCounterStaff: true });
+    expect(screen.queryByRole("region", { name: "Corrections" })).toBeNull();
+    expect(findButton(CORRECT)).toBeNull();
+  });
+
+  it("waits while disconnected and while saving", async () => {
+    await openTicket({ isCounterStaff: true });
+    act(() => onlineManager.setOnline(false));
+    expect([isBlocked(CORRECT), isBlocked(CANCEL)]).toEqual([true, true]);
+    act(() => onlineManager.setOnline(true));
+
+    let release = () => {};
+
+    backend.hold = new Promise((resolve) => {
+      release = resolve;
+    });
+
+    await reweigh();
+    expect(isBlocked(SAVE)).toBe(true);
+    expect(isBlocked("Record payment")).toBe(true);
+    await submit(SAVE);
+    expect(backend.sent).toHaveLength(1);
+    release();
+    await settle();
+    expect(isBlocked("Record payment")).toBe(false);
+  });
+});

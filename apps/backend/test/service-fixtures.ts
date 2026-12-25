@@ -44,6 +44,7 @@ export const startedTicket: Ticket = {
   timeZone: 'Asia/Jakarta',
   totalIdr: 25_000,
   readyAt: null,
+  revision: 1,
   lines: [
     {
       id: 'line',
@@ -71,6 +72,8 @@ export const startedTicket: Ticket = {
   payment: null,
   collection: null,
   holds: [],
+  corrections: [],
+  cancellation: null,
 };
 
 export function fakeTicketRepository(
@@ -103,6 +106,8 @@ export function changeTicketWith(
     saveCollection: unused,
     saveHold: unused,
     saveHoldResolution: unused,
+    saveCorrection: unused,
+    saveCancellation: unused,
     ...parts,
   };
 

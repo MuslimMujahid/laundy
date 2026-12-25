@@ -7,6 +7,7 @@ import {
 } from '../../../database/interfaces';
 import { ApiException, ErrorCodes } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
+import { badRequest } from './bad-request';
 import { toPhoneDigits } from './phone-digits';
 import { quoteTicket } from './quote-ticket';
 import { fingerprintOf, requireSameContent } from './repeated-action';
@@ -82,11 +83,7 @@ export class CreateTicketService {
       const intakeAt = new Date();
 
       if (input.promisedAt <= intakeAt) {
-        throw new ApiException({
-          code: ErrorCodes.BAD_REQUEST,
-          message: 'The promised time must be later than now',
-          status: HttpStatus.BAD_REQUEST,
-        });
+        throw badRequest('The promised time must be later than now');
       }
 
       return intake.createTicket(access, {

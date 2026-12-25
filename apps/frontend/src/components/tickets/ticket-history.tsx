@@ -1,5 +1,8 @@
-import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
-import { formatRupiah } from "@/lib/utils/pricing";
+import type {
+  Correction,
+  Ticket,
+} from "@/lib/services/api/tickets/tickets.api";
+import { formatQuantity, formatRupiah } from "@/lib/utils/pricing";
 import { formatShopTime } from "@/lib/utils/shop-time";
 import { HOLD_LABELS, PROOF_LABELS } from "./hold-labels";
 import { CHANGE_LABELS } from "./progress-labels";
@@ -13,14 +16,44 @@ type HistoryEntry = {
   at: string;
 };
 
+/** What a correction changed, value by value. */
+function toCorrectionDetails(
+  { reason, before, after, lines: corrected }: Correction,
+  { lines, timeZone }: Ticket,
+): string[] {
+  const values = [
+    ["Customer name", before.customerName, after.customerName],
+    ["Phone", before.customerPhone ?? "none", after.customerPhone ?? "none"],
+    [
+      "Promised for",
+      formatShopTime(before.promisedAt, timeZone),
+      formatShopTime(after.promisedAt, timeZone),
+    ],
+    ...corrected.map((correction) => {
+      const line = lines.find(({ id }) => id === correction.lineId);
+      const unit = line?.unit ?? "piece";
+
+      return [
+        line?.label,
+        formatQuantity(correction.before.quantity, unit),
+        formatQuantity(correction.after.quantity, unit),
+      ];
+    }),
+    ["Total", formatRupiah(before.totalIdr), formatRupiah(after.totalIdr)],
+  ];
+
+  return [
+    `Reason: ${reason}`,
+    ...values
+      .filter(([, from, to]) => from !== to)
+      .map(([name, from, to]) => `${name}: from ${from} to ${to}`),
+  ];
+}
+
 /** Everything that happened to the ticket, newest first. */
-function toHistory({
-  lines,
-  changes,
-  payment,
-  collection,
-  holds,
-}: Ticket): HistoryEntry[] {
+function toHistory(ticket: Ticket): HistoryEntry[] {
+  const { lines, changes, payment, collection, holds, cancellation } = ticket;
+
   const entries = changes.map(
     ({ actionId, lineId, kind, reason, staffName, changedAt }) => ({
       actionId,
@@ -48,6 +81,26 @@ function toHistory({
       details: [],
       staffName: collection.staffName,
       at: collection.collectedAt,
+    });
+  }
+
+  for (const correction of ticket.corrections) {
+    entries.push({
+      actionId: correction.actionId,
+      title: "Corrected",
+      details: toCorrectionDetails(correction, ticket),
+      staffName: correction.staffName,
+      at: correction.correctedAt,
+    });
+  }
+
+  if (cancellation) {
+    entries.push({
+      actionId: cancellation.actionId,
+      title: "Cancelled",
+      details: [`Reason: ${cancellation.reason}`],
+      staffName: cancellation.staffName,
+      at: cancellation.cancelledAt,
     });
   }
 

@@ -59,6 +59,9 @@ const UNPAID: Ticket = {
   payment: null,
   collection: null,
   holds: [],
+  revision: 1,
+  corrections: [],
+  cancellation: null,
 };
 
 const paidBy = (staffName: string, actionId: string): Ticket => ({
@@ -84,6 +87,36 @@ const STARTED: Ticket = {
       changedAt: "2026-12-25T07:05:00.000Z",
     },
   ],
+};
+
+/** After the owner corrected the weight. */
+const CORRECTED: Ticket = {
+  ...UNPAID,
+  totalIdr: 61_000,
+  revision: 2,
+  corrections: [
+    {
+      actionId: "correction",
+      revision: 2,
+      reason: "Weighed again",
+      before: { ...UNPAID, totalIdr: 54_000 },
+      after: { ...UNPAID, totalIdr: 61_000 },
+      lines: [],
+      staffName: "Ibu Rina",
+      correctedAt: "2026-12-25T07:20:00.000Z",
+    },
+  ],
+};
+
+const CANCELLED: Ticket = {
+  ...UNPAID,
+  status: "cancelled",
+  cancellation: {
+    actionId: "cancellation",
+    reason: "Changed their mind",
+    staffName: "Ibu Rina",
+    cancelledAt: "2026-12-25T07:20:00.000Z",
+  },
 };
 
 type SentPayment = {
@@ -131,6 +164,14 @@ class FakeBackend {
 
       if (this.refusal) {
         throw refuse(409, this.refusal);
+      }
+
+      if (this.ticket.cancellation) {
+        throw refuse(409, "CANCELLED");
+      }
+
+      if (body.amountIdr !== this.ticket.totalIdr) {
+        throw refuse(400, "BAD_REQUEST");
       }
 
       if (this.arrives) {
@@ -743,4 +784,94 @@ it("keeps the keyboard focus inside the payment section", async () => {
   press("Yes, record payment");
   await screen.findByText("Paid Rp54,000");
   expect(document.activeElement).toBe(paymentText());
+});
+
+describe("a ticket that the owner changes meanwhile", () => {
+  const QUESTION = /Have you received/;
+
+  it("asks again when the total was corrected before staff confirm", async () => {
+    await openTicket();
+    press("Record payment");
+    button("Cancel").focus();
+    backend.ticket = CORRECTED;
+    returnToTab();
+
+    await within(payment()).findByText(/Rp61,000/);
+
+    // Nobody may agree to an amount that changed under their finger.
+    expect(screen.queryByRole("group", { name: QUESTION })).toBeNull();
+    expect(document.activeElement).toBe(payment());
+
+    askAndConfirm();
+    await settle();
+    expect(backend.sent).toMatchObject([{ amountIdr: 61_000 }]);
+  });
+
+  it("shows the new total after the old amount was refused", async () => {
+    await openTicket();
+    press("Record payment");
+    backend.ticket = CORRECTED;
+    press("Yes, record payment");
+
+    await screen.findByText("Refused: BAD_REQUEST");
+
+    expect(payment().textContent).toContain("Status: Unpaid, Rp61,000");
+    expect(backend.sent).toMatchObject([{ amountIdr: 54_000 }]);
+    expect(backend.ticket.payment).toBeNull();
+  });
+
+  it("doesn't ask by itself when the total changes back", async () => {
+    await openTicket();
+    press("Record payment");
+    backend.ticket = CORRECTED;
+    returnToTab();
+    await within(payment()).findByText(/Rp61,000/);
+
+    backend.ticket = {
+      ...CORRECTED,
+      totalIdr: 54_000,
+      revision: 3,
+      corrections: CORRECTED.corrections.map((correction) => ({
+        ...correction,
+        correctedAt: "2026-12-25T07:25:00.000Z",
+      })),
+    };
+
+    returnToTab();
+    await within(payment()).findByText(/Rp54,000/);
+    expect(screen.queryByRole("group", { name: QUESTION })).toBeNull();
+  });
+
+  it("tells staff to give the money back after a cancellation", async () => {
+    await openTicket();
+    press("Record payment");
+    backend.ticket = CANCELLED;
+    press("Yes, record payment");
+    await screen.findByText("Your payment was not recorded");
+    expect(payment().textContent).toContain("give it back");
+  });
+
+  it("offers no payment once the order is cancelled", async () => {
+    backend.ticket = CANCELLED;
+    await openTicket();
+
+    expect(payment().textContent).toBe(
+      "PaymentNothing to pay, because the order was cancelled.",
+    );
+  });
+
+  it("stops asking to check a payment that can no longer count", async () => {
+    backend.arrives = false;
+    await openTicket();
+    askAndConfirm();
+    await screen.findByText(/Record it again/);
+    expect(pendingPayments()).toHaveLength(1);
+
+    backend.ticket = CANCELLED;
+    returnToTab();
+    await screen.findByText(/Nothing to pay/);
+
+    expect(payment().textContent).toContain("give it back");
+    expect(pendingPayments()).toEqual([]);
+  });
 });

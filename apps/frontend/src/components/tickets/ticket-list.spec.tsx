@@ -50,6 +50,7 @@ function ticket(
     status: "received",
     readyAt: null,
     collectedAt: null,
+    cancelledAt: null,
     isOnHold: false,
     isOverdue: false,
     unfinishedServices: ["Bed Cover"],
@@ -548,6 +549,22 @@ describe("searching", () => {
     await open();
     await searchFor("Ibu Sari");
     await screen.findByText("Collected since 27 December 2026, 12:00");
+  });
+
+  it("shows a cancelled order without anything left to do", async () => {
+    backend.search = () => [
+      ticket("W-1", {
+        status: "cancelled",
+        readyAt: "2026-12-26T05:00:00.000Z",
+        cancelledAt: "2026-12-27T05:00:00.000Z",
+        unfinishedServices: ["Bed Cover"],
+      }),
+    ];
+
+    await open();
+    await searchFor("Ibu Sari");
+    await screen.findByText("Cancelled since 27 December 2026, 12:00");
+    expect(screen.queryByText("Unfinished")).toBeNull();
   });
 
   it("keeps the text out of the address and storage", async () => {

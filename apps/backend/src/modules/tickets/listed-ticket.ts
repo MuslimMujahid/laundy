@@ -3,6 +3,8 @@ import { ticketStatus } from './ticket-status';
 
 /** A ticket in a list. The phone number isn't needed there, so it's left out. */
 export function toListedTicket(ticket: TicketSummary, now: Date) {
+  const isCancelled = ticket.cancelledAt !== null;
+
   return {
     id: ticket.id,
     reference: ticket.reference,
@@ -12,11 +14,16 @@ export function toListedTicket(ticket: TicketSummary, now: Date) {
     timeZone: ticket.timeZone,
     readyAt: ticket.readyAt,
     collectedAt: ticket.collectedAt,
-    status: ticketStatus(ticket.lines, ticket.collectedAt !== null),
+    cancelledAt: ticket.cancelledAt,
+    status: ticketStatus(ticket.lines, {
+      isCollected: ticket.collectedAt !== null,
+      isCancelled,
+    }),
     /** The laundry must not be handed over until the owner has settled it. */
-    isOnHold: ticket.openHoldCount > 0,
+    isOnHold: !isCancelled && ticket.openHoldCount > 0,
     /** Late only once the promise has passed, and never when ready. */
-    isOverdue: ticket.readyAt === null && ticket.promisedAt < now,
+    isOverdue:
+      !isCancelled && ticket.readyAt === null && ticket.promisedAt < now,
     unfinishedServices: ticket.lines
       .filter(({ progress }) => progress !== 'ready')
       .map(({ label }) => label),

@@ -2,13 +2,15 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infra/prisma';
 import type { PaginationInput } from '../../shared/pagination';
-import { Hold, ShopScope, Ticket, TicketAction } from '../entities';
+import { Correction, Hold, ShopScope, Ticket, TicketAction } from '../entities';
 import type {
   CreateTicketData,
   IIntakeTransaction,
   ITicketRepository,
   ITicketTransaction,
+  SaveCancellationData,
   SaveCollectionData,
+  SaveCorrectionData,
   SaveHoldData,
   SaveHoldResolutionData,
   SaveLineChangeData,
@@ -36,6 +38,7 @@ const ticketSelect = {
   timeZone: true,
   totalIdr: true,
   readyAt: true,
+  revision: true,
   lines: {
     select: {
       id: true,
@@ -83,6 +86,36 @@ const ticketSelect = {
     },
     orderBy: { action: { createdAt: 'desc' } },
   },
+  corrections: {
+    select: {
+      actionId: true,
+      revision: true,
+      reason: true,
+      customerNameBefore: true,
+      customerNameAfter: true,
+      customerPhoneBefore: true,
+      customerPhoneAfter: true,
+      promisedAtBefore: true,
+      promisedAtAfter: true,
+      totalIdrBefore: true,
+      totalIdrAfter: true,
+      lines: {
+        select: {
+          lineId: true,
+          quantityBefore: true,
+          quantityAfter: true,
+          amountIdrBefore: true,
+          amountIdrAfter: true,
+        },
+        orderBy: { line: { position: 'asc' } },
+      },
+      action: { select: actionSelect },
+    },
+    orderBy: { revision: 'desc' },
+  },
+  cancellation: {
+    select: { actionId: true, reason: true, action: { select: actionSelect } },
+  },
 } as const satisfies Prisma.TicketSelect;
 
 const summarySelect = {
@@ -95,6 +128,7 @@ const summarySelect = {
   timeZone: true,
   readyAt: true,
   collectedAt: true,
+  cancelledAt: true,
   openHoldCount: true,
   lines: {
     select: { label: true, progress: true },
@@ -130,11 +164,50 @@ function toHold({
   };
 }
 
+function toCorrection({
+  actionId,
+  revision,
+  reason,
+  lines,
+  action,
+  ...values
+}: TicketRow['corrections'][number]): Correction {
+  return {
+    actionId,
+    revision,
+    reason,
+    before: {
+      customerName: values.customerNameBefore,
+      customerPhone: values.customerPhoneBefore,
+      promisedAt: values.promisedAtBefore,
+      totalIdr: values.totalIdrBefore,
+    },
+    after: {
+      customerName: values.customerNameAfter,
+      customerPhone: values.customerPhoneAfter,
+      promisedAt: values.promisedAtAfter,
+      totalIdr: values.totalIdrAfter,
+    },
+    lines: lines.map((line) => ({
+      lineId: line.lineId,
+      before: {
+        quantity: line.quantityBefore,
+        amountIdr: line.amountIdrBefore,
+      },
+      after: { quantity: line.quantityAfter, amountIdr: line.amountIdrAfter },
+    })),
+    staffName: action.membership.user.name,
+    correctedAt: action.createdAt,
+  };
+}
+
 function toTicket({
   lineChanges,
   payment,
   collection,
   holds,
+  corrections,
+  cancellation,
   ...ticket
 }: TicketRow): Ticket {
   return {
@@ -156,6 +229,13 @@ function toTicket({
       collectedAt: collection.action.createdAt,
     },
     holds: holds.map(toHold),
+    corrections: corrections.map(toCorrection),
+    cancellation: cancellation && {
+      actionId: cancellation.actionId,
+      reason: cancellation.reason,
+      staffName: cancellation.action.membership.user.name,
+      cancelledAt: cancellation.action.createdAt,
+    },
   };
 }
 
@@ -395,6 +475,92 @@ class PrismaTicketTransaction
     return this.loadTicket(ticketId);
   }
 
+  async saveCorrection(
+    { providerId, shopId }: ShopScope,
+    { ticketId, before, after, lines, action, ...data }: SaveCorrectionData,
+  ): Promise<Ticket> {
+    const scope = { providerId, shopId, ticketId };
+    const { actionId } = action;
+
+    await this.tx.action.create({
+      data: { ...action, ...scope, createdAt: data.correctedAt },
+    });
+
+    await this.tx.correction.create({
+      data: {
+        ...scope,
+        actionId,
+        revision: data.revision,
+        reason: data.reason,
+        customerNameBefore: before.customerName,
+        customerNameAfter: after.customerName,
+        customerPhoneBefore: before.customerPhone,
+        customerPhoneAfter: after.customerPhone,
+        promisedAtBefore: before.promisedAt,
+        promisedAtAfter: after.promisedAt,
+        totalIdrBefore: before.totalIdr,
+        totalIdrAfter: after.totalIdr,
+      },
+    });
+
+    await this.tx.lineCorrection.createMany({
+      data: lines.map((line) => ({
+        ...scope,
+        actionId,
+        lineId: line.lineId,
+        quantityBefore: line.before.quantity,
+        quantityAfter: line.after.quantity,
+        amountIdrBefore: line.before.amountIdr,
+        amountIdrAfter: line.after.amountIdr,
+      })),
+    });
+
+    for (const line of lines) {
+      await this.tx.ticketLine.update({
+        where: { id: line.lineId, ...scope },
+        data: line.after,
+      });
+    }
+
+    await this.tx.ticket.update({
+      where: {
+        id: ticketId,
+        providerId,
+        shopId,
+        revision: data.revision - 1,
+      },
+      data: {
+        ...after,
+        customerPhoneDigits: data.customerPhoneDigits,
+        revision: data.revision,
+      },
+    });
+
+    return this.loadTicket(ticketId);
+  }
+
+  async saveCancellation(
+    { providerId, shopId }: ShopScope,
+    { ticketId, reason, cancelledAt, action }: SaveCancellationData,
+  ): Promise<Ticket> {
+    const scope = { providerId, shopId, ticketId };
+
+    await this.tx.action.create({
+      data: { ...action, ...scope, createdAt: cancelledAt },
+    });
+
+    await this.tx.cancellation.create({
+      data: { ...scope, actionId: action.actionId, reason },
+    });
+
+    await this.tx.ticket.update({
+      where: { id: ticketId, providerId, shopId },
+      data: { cancelledAt },
+    });
+
+    return this.loadTicket(ticketId);
+  }
+
   private async loadTicket(id: string): Promise<Ticket> {
     return toTicket(
       await this.tx.ticket.findUniqueOrThrow({
@@ -442,7 +608,12 @@ export class PrismaTicketRepository implements ITicketRepository {
     { providerId, shopId }: ShopScope,
     { list, now, ...page }: TicketListQuery,
   ): Promise<TicketPage> {
-    const scope = { providerId, shopId, collectedAt: null };
+    const scope = {
+      providerId,
+      shopId,
+      collectedAt: null,
+      cancelledAt: null,
+    };
 
     if (list === 'awaiting-collection') {
       return this.findPage(

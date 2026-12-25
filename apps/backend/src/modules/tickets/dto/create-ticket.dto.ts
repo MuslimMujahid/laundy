@@ -3,19 +3,18 @@ import {
   ArrayMinSize,
   IsArray,
   IsInt,
-  IsISO8601,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   Max,
   Min,
   NotContains,
   ValidateNested,
 } from 'class-validator';
 import { MAX_INTEGER } from '../services/quote-ticket';
+import { IsInstant } from './iso-time';
 import { NUL, trim, trimToOptional } from './text';
 
 export class CreateTicketLineDto {
@@ -54,13 +53,7 @@ export class CreateTicketDto {
   @NotContains(NUL)
   customerPhone?: string;
 
-  // ISO 8601 also allows forms that Date can't read, such as week dates. And
-  // without an offset, the time would depend on the server's own time zone.
-  @IsISO8601({ strict: true })
-  @Matches(
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/,
-    { message: 'promisedAt must be a date and time with its UTC offset' },
-  )
+  @IsInstant()
   promisedAt!: string;
 
   @IsArray()

@@ -1,7 +1,6 @@
-import { HttpStatus } from '@nestjs/common';
-import type { ServiceRate } from '../../../database/entities';
+import type { ServiceRate, TicketLine } from '../../../database/entities';
 import type { NewTicketLine } from '../../../database/interfaces';
-import { ApiException, ErrorCodes } from '../../../shared/errors';
+import { badRequest } from './bad-request';
 
 /** The largest value of a PostgreSQL integer column. */
 export const MAX_INTEGER = 2_147_483_647;
@@ -11,20 +10,14 @@ export type Quote = {
   totalIdr: number;
 };
 
-function badRequest(message: string): ApiException {
-  return new ApiException({
-    code: ErrorCodes.BAD_REQUEST,
-    message,
-    status: HttpStatus.BAD_REQUEST,
-  });
-}
+type PricedLine = Pick<TicketLine, 'unit' | 'quantity' | 'unitPriceIdr'>;
 
 /** BigInt, because a quantity times a rate can exceed what a number holds exactly. */
-function lineAmount(quantity: number, rate: ServiceRate): bigint {
-  const product = BigInt(quantity) * BigInt(rate.amountIdr);
+function lineAmount({ unit, quantity, unitPriceIdr }: PricedLine): bigint {
+  const product = BigInt(quantity) * BigInt(unitPriceIdr);
 
   // Weight is in hundredths of a kilogram; adding 50 rounds halves up.
-  return rate.unit === 'kg' ? (product + 50n) / 100n : product;
+  return unit === 'kg' ? (product + 50n) / 100n : product;
 }
 
 function toInteger(amount: bigint): number {
@@ -35,35 +28,45 @@ function toInteger(amount: bigint): number {
   return Number(amount);
 }
 
-/** Prices each line with the shop's own rates, then adds the rounded amounts. */
+/** Works out each amount, then adds the rounded amounts. */
+export function priceLines<TLine extends PricedLine>(
+  lines: TLine[],
+): { lines: (TLine & { amountIdr: number })[]; totalIdr: number } {
+  const amounts = lines.map(lineAmount);
+  const total = amounts.reduce((sum, amount) => sum + amount, 0n);
+
+  return {
+    totalIdr: toInteger(total),
+    lines: lines.map((line, index) => ({
+      ...line,
+      amountIdr: toInteger(amounts[index] ?? 0n),
+    })),
+  };
+}
+
+/** Prices each line with the shop's own rates. */
 export function quoteTicket(
   lines: { serviceId: string; quantity: number }[],
   rates: ServiceRate[],
 ): Quote {
   const ratesByService = new Map(rates.map((rate) => [rate.serviceId, rate]));
-  let total = 0n;
 
-  const quotedLines = lines.map(({ serviceId, quantity }) => {
-    const rate = ratesByService.get(serviceId.toLowerCase());
+  return priceLines(
+    lines.map(({ serviceId, quantity }) => {
+      const rate = ratesByService.get(serviceId.toLowerCase());
 
-    if (!rate) {
-      throw badRequest('A line uses a service without a current rate');
-    }
+      if (!rate) {
+        throw badRequest('A line uses a service without a current rate');
+      }
 
-    const amount = lineAmount(quantity, rate);
-
-    total += amount;
-
-    return {
-      serviceId: rate.serviceId,
-      rateId: rate.rateId,
-      label: rate.label,
-      unit: rate.unit,
-      quantity,
-      unitPriceIdr: rate.amountIdr,
-      amountIdr: toInteger(amount),
-    };
-  });
-
-  return { lines: quotedLines, totalIdr: toInteger(total) };
+      return {
+        serviceId: rate.serviceId,
+        rateId: rate.rateId,
+        label: rate.label,
+        unit: rate.unit,
+        quantity,
+        unitPriceIdr: rate.amountIdr,
+      };
+    }),
+  );
 }

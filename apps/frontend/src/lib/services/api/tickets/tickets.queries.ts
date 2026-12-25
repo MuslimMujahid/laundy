@@ -6,8 +6,10 @@ import {
 } from "@tanstack/react-query";
 import type { ApiResponse } from "@/lib/services/api/api.types";
 import {
+  cancelTicket,
   changeLineProgress,
   confirmCollection,
+  correctTicket,
   createTicket,
   getAction,
   getTicketByReference,
@@ -49,6 +51,8 @@ function toActions({
   payment,
   collection,
   holds,
+  corrections,
+  cancellation,
 }: Ticket): { actionId: string; at: string }[] {
   const resolutions = holds
     .map(({ resolution }) => resolution)
@@ -61,11 +65,18 @@ function toActions({
       actionId,
       at: resolvedAt,
     })),
+    ...corrections.map(({ actionId, correctedAt }) => ({
+      actionId,
+      at: correctedAt,
+    })),
     ...(payment
       ? [{ actionId: payment.actionId, at: payment.recordedAt }]
       : []),
     ...(collection
       ? [{ actionId: collection.actionId, at: collection.collectedAt }]
+      : []),
+    ...(cancellation
+      ? [{ actionId: cancellation.actionId, at: cancellation.cancelledAt }]
       : []),
   ];
 }
@@ -166,4 +177,12 @@ export function useOpenHold() {
 
 export function useResolveHold() {
   return useMutation({ mutationFn: resolveHold, ...SEND_ONCE });
+}
+
+export function useCorrectTicket() {
+  return useMutation({ mutationFn: correctTicket, ...SEND_ONCE });
+}
+
+export function useCancelTicket() {
+  return useMutation({ mutationFn: cancelTicket, ...SEND_ONCE });
 }

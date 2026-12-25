@@ -314,6 +314,7 @@ describe('Ticket lists and search (e2e)', () => {
         .data;
 
       expect(Object.keys(ticket ?? {}).sort()).toEqual([
+        'cancelledAt',
         'collectedAt',
         'customerName',
         'id',

@@ -1,12 +1,14 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 import type { Hold, HoldProof, Ticket } from '../../../database/entities';
-import { ApiException, ErrorCodes } from '../../../shared/errors';
+import { ErrorCodes } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
+import { badRequest } from './bad-request';
 import { ChangeTicketService } from './change-ticket.service';
 import { conflict } from './conflict';
 import { nextChangeTime } from './next-change-time';
 import { notFound } from './not-found';
+import { requireNotCancelled } from './require-active';
 
 export type ResolveHoldInput = {
   /** Who the page was opened by. */
@@ -47,6 +49,7 @@ export class ResolveHoldService {
       },
       (ticket, { transaction, access, action }) => {
         this.authorizeShop.requireServerApproval(access);
+        requireNotCancelled(ticket);
 
         const hold = ticket.holds.find(({ actionId }) => actionId === holdId);
 
@@ -89,11 +92,7 @@ function requireFittingProof(
       : proof && 'A dispute is settled without a proof';
 
   if (refusal) {
-    throw new ApiException({
-      code: ErrorCodes.BAD_REQUEST,
-      message: refusal,
-      status: HttpStatus.BAD_REQUEST,
-    });
+    throw badRequest(refusal);
   }
 }
 

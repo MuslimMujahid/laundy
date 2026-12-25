@@ -1,15 +1,11 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
-  FieldLabel,
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { useAppForm } from "@/lib/hooks/forms";
 import type { CurrentRates } from "@/lib/services/api/shop/shop.api";
 import type { CreateTicketVariables } from "@/lib/services/api/tickets/tickets.api";
@@ -20,6 +16,7 @@ import {
 } from "@/lib/utils/pricing";
 import { shopTimeToInstant } from "@/lib/utils/shop-time";
 import { createIntakeSchema, type IntakeInput } from "./intake-schema";
+import { OrderTextField, QuantityField } from "./order-fields";
 
 type IntakeFormProps = {
   rates: CurrentRates;
@@ -115,74 +112,45 @@ export function IntakeForm({
     >
       <FieldGroup>
         <form.Field name="customerName">
-          {(field) => {
-            const { errors } = field.state.meta;
-            const hasError = errors.length > 0;
-
-            return (
-              <Field data-invalid={hasError}>
-                <FieldLabel htmlFor="customerName">Customer name</FieldLabel>
-                <Input
-                  id="customerName"
-                  autoComplete="off"
-                  value={field.state.value}
-                  aria-invalid={hasError}
-                  aria-describedby={hasError ? "customerName-error" : undefined}
-                  onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                />
-                <FieldError id="customerName-error" errors={errors} />
-              </Field>
-            );
-          }}
+          {(field) => (
+            <OrderTextField
+              id="customerName"
+              label="Customer name"
+              value={field.state.value}
+              errors={field.state.meta.errors}
+              onBlur={field.handleBlur}
+              onChange={field.handleChange}
+            />
+          )}
         </form.Field>
 
         <form.Field name="customerPhone">
           {(field) => (
-            <Field>
-              <FieldLabel htmlFor="customerPhone">
-                Phone number (optional)
-              </FieldLabel>
-              <Input
-                id="customerPhone"
-                type="tel"
-                autoComplete="off"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-            </Field>
+            <OrderTextField
+              id="customerPhone"
+              label="Phone number (optional)"
+              type="tel"
+              value={field.state.value}
+              errors={field.state.meta.errors}
+              onBlur={field.handleBlur}
+              onChange={field.handleChange}
+            />
           )}
         </form.Field>
 
         <form.Field name="promisedAt">
-          {(field) => {
-            const { errors } = field.state.meta;
-            const hasError = errors.length > 0;
-
-            return (
-              <Field data-invalid={hasError}>
-                <FieldLabel htmlFor="promisedAt">Promised for</FieldLabel>
-                <Input
-                  id="promisedAt"
-                  type="datetime-local"
-                  value={field.state.value}
-                  aria-invalid={hasError}
-                  aria-describedby={
-                    hasError
-                      ? "promisedAt-hint promisedAt-error"
-                      : "promisedAt-hint"
-                  }
-                  onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                />
-                <FieldDescription id="promisedAt-hint">
-                  Shop time ({timeZone})
-                </FieldDescription>
-                <FieldError id="promisedAt-error" errors={errors} />
-              </Field>
-            );
-          }}
+          {(field) => (
+            <OrderTextField
+              id="promisedAt"
+              label="Promised for"
+              type="datetime-local"
+              hint={`Shop time (${timeZone})`}
+              value={field.state.value}
+              errors={field.state.meta.errors}
+              onBlur={field.handleBlur}
+              onChange={field.handleChange}
+            />
+          )}
         </form.Field>
 
         <FieldSet>
@@ -194,44 +162,18 @@ export function IntakeForm({
                 name={`quantities.${serviceId}`}
                 listeners={{ onChange: clearMissingQuantityError }}
               >
-                {(field) => {
-                  const inputId = `quantity-${serviceId}`;
-                  const rateId = `${inputId}-rate`;
-                  const errorId = `${inputId}-error`;
-                  const { errors } = field.state.meta;
-                  const hasError = errors.length > 0;
-
-                  return (
-                    <Field data-invalid={hasError}>
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="flex flex-col gap-1">
-                          <FieldLabel htmlFor={inputId}>
-                            {label} ({unit === "kg" ? "kg" : "pieces"})
-                          </FieldLabel>
-                          <FieldDescription id={rateId}>
-                            {formatRupiah(amountIdr)}/{unit}
-                          </FieldDescription>
-                        </div>
-                        <Input
-                          id={inputId}
-                          className="w-28 text-right"
-                          inputMode={unit === "kg" ? "decimal" : "numeric"}
-                          autoComplete="off"
-                          value={field.state.value ?? ""}
-                          aria-invalid={hasError}
-                          aria-describedby={
-                            hasError ? `${rateId} ${errorId}` : rateId
-                          }
-                          onBlur={field.handleBlur}
-                          onChange={(event) =>
-                            field.handleChange(event.target.value)
-                          }
-                        />
-                      </div>
-                      <FieldError id={errorId} errors={errors} />
-                    </Field>
-                  );
-                }}
+                {(field) => (
+                  <QuantityField
+                    id={`quantity-${serviceId}`}
+                    label={label}
+                    unit={unit}
+                    rateIdr={amountIdr}
+                    value={field.state.value ?? ""}
+                    errors={field.state.meta.errors}
+                    onBlur={field.handleBlur}
+                    onChange={field.handleChange}
+                  />
+                )}
               </form.Field>
             ))}
           </FieldGroup>

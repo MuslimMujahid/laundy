@@ -1,6 +1,5 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldDescription,
@@ -17,13 +16,8 @@ import type {
   HoldProof,
   Ticket,
 } from "@/lib/services/api/tickets/tickets.api";
+import { FormFrame, type FormFrameProps } from "./form-frame";
 import { ReasonField, reasonSchema } from "./reason-field";
-
-type FormProps = {
-  /** Why nothing can be sent right now, or null. */
-  blockedReason: string | null;
-  onCancel: () => void;
-};
 
 type ChoiceProps<Value extends string> = {
   name: string;
@@ -94,53 +88,6 @@ function Choice<Value extends string>({
   );
 }
 
-type FormFrameProps = FormProps & {
-  label: string;
-  submitLabel: string;
-  onSubmit: () => void;
-  children: ReactNode;
-};
-
-function FormFrame({
-  label,
-  submitLabel,
-  blockedReason,
-  onSubmit,
-  onCancel,
-  children,
-}: FormFrameProps) {
-  return (
-    <form
-      noValidate
-      aria-label={label}
-      className="flex flex-col gap-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-
-        // A disabled button doesn't stop every way of submitting a form.
-        if (blockedReason === null) {
-          onSubmit();
-        }
-      }}
-    >
-      {children}
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          focusableWhenDisabled
-          disabled={blockedReason !== null}
-          aria-describedby="hold-blocked-reason"
-        >
-          {submitLabel}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
 const HOLD_QUESTIONS: Record<HoldKind, string> = {
   lost_ticket: "The customer has lost their ticket",
   dispute: "The customer disputes the order",
@@ -177,7 +124,7 @@ type PutOnHoldInput = z.infer<HoldSchema>;
 
 const emptyHold: z.input<HoldSchema> = { kind: null, reason: "" };
 
-type PutOnHoldFormProps = FormProps & {
+type PutOnHoldFormProps = FormFrameProps & {
   /** The kinds of hold that aren't open yet. */
   kinds: HoldKind[];
   onSubmit: (values: PutOnHoldInput) => Promise<void>;
@@ -251,7 +198,7 @@ const emptyProof: z.input<typeof lostTicketSchema> = { proof: null, note: "" };
 
 export type SettleHoldInput = { note: string; proof?: HoldProof };
 
-type SettleHoldFormProps = FormProps & {
+type SettleHoldFormProps = FormFrameProps & {
   onSubmit: (values: SettleHoldInput) => Promise<void>;
 };
 

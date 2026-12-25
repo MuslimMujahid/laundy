@@ -1,5 +1,6 @@
 import {
   environmentManager,
+  focusManager,
   QueryClientProvider,
   useMutation,
   useQuery,
@@ -58,6 +59,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   environmentManager.setIsServer(() => false);
+  focusManager.setFocused(undefined);
 });
 
 describe("failed queries", () => {
@@ -120,5 +122,41 @@ describe("a mutation", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
 
     expect(screen.getByRole("button").textContent).toBe("First, Second");
+  });
+});
+
+describe("a clock that was set back", () => {
+  it("still loads again when staff return to the window", async () => {
+    const request = vi.fn(() => Promise.resolve("ticket"));
+
+    renderHook(() => useQuery({ queryKey: ["ticket"], queryFn: request }), {
+      wrapper: createWrapper(),
+    });
+
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    vi.setSystemTime(Date.now() - 3_600_000);
+
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+      await vi.advanceTimersByTimeAsync(100);
+    });
+
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("still asks the server whether something was saved", async () => {
+    const queryClient = createQueryClient();
+    const queryKey = ["ticket"];
+
+    queryClient.setQueryData(queryKey, "before");
+    vi.setSystemTime(Date.now() - 3_600_000);
+
+    await expect(
+      queryClient.fetchQuery({
+        queryKey,
+        queryFn: () => Promise.resolve("after"),
+      }),
+    ).resolves.toBe("after");
   });
 });

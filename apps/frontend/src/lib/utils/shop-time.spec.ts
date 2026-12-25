@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formatShopTime, shopTimeToInstant } from "./shop-time";
+import {
+  formatShopTime,
+  shopTimeToInstant,
+  instantToShopTime,
+} from "./shop-time";
 
 describe("shopTimeToInstant", () => {
   it("reads the time on the shop's clock", () => {
@@ -36,5 +40,15 @@ describe("formatShopTime", () => {
     expect(formatShopTime("2026-12-28T07:00:00.000Z", "Asia/Jakarta")).toBe(
       "28 December 2026, 14:00",
     );
+  });
+});
+
+describe("instantToShopTime", () => {
+  it.each([
+    ["2026-12-28T07:00:00.000Z", "Asia/Jakarta", "2026-12-28T14:00"],
+    ["2026-12-31T17:30:00.000Z", "Asia/Jayapura", "2027-01-01T02:30"],
+    ["2026-07-01T12:00:59.999Z", "Europe/Amsterdam", "2026-07-01T14:00"],
+  ])("shows %s on the clock in %s as %s", (instant, timeZone, expected) => {
+    expect(instantToShopTime(instant, timeZone)).toBe(expected);
   });
 });

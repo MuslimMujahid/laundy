@@ -27,7 +27,8 @@ export type ChangeNotice =
   | { kind: "refused"; code: string | null; message: string };
 
 export type TicketChangeState<Change> =
-  | { step: "idle"; saved: Change | null }
+  /** `isLate` when an attempt went through after the page said it had not. */
+  | { step: "idle"; saved: Change | null; isLate?: boolean }
   | { step: "saving"; change: Change }
   | { step: "unknown"; change: Change; actionId: string; isChecking: boolean }
   | {
@@ -51,7 +52,11 @@ function toState<Change>(
   isOutdated: boolean,
 ): TicketChangeState<Change> {
   if (isInTicket && "change" in own) {
-    return { step: "idle", saved: own.change };
+    return {
+      step: "idle",
+      saved: own.change,
+      isLate: own.step === "stopped",
+    };
   }
 
   return isOutdated ? { step: "idle", saved: null } : own;

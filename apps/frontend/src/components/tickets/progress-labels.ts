@@ -14,6 +14,7 @@ export const PROGRESS_LABELS: Record<LineProgress, string> = {
 export const STATUS_LABELS: Record<TicketStatus, string> = {
   ...PROGRESS_LABELS,
   collected: "Collected",
+  cancelled: "Cancelled",
 };
 
 export const CHANGE_LABELS: Record<LineChangeKind, string> = {

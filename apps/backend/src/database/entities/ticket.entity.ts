@@ -1,6 +1,8 @@
 import type {
   Action as PrismaAction,
+  Cancellation as PrismaCancellation,
   Collection as PrismaCollection,
+  Correction as PrismaCorrection,
   Hold as PrismaHold,
   LineChange as PrismaLineChange,
   Payment as PrismaPayment,
@@ -64,6 +66,38 @@ export type Hold = Pick<PrismaHold, 'actionId' | 'kind' | 'reason'> & {
   resolution: HoldResolution | null;
 };
 
+/** What a correction can change, apart from the quantities. */
+export type TicketDetails = Pick<
+  PrismaTicket,
+  'customerName' | 'customerPhone' | 'promisedAt' | 'totalIdr'
+>;
+
+/** A service whose quantity was corrected. */
+export type LineCorrection = {
+  lineId: string;
+  before: Pick<TicketLine, 'quantity' | 'amountIdr'>;
+  after: Pick<TicketLine, 'quantity' | 'amountIdr'>;
+};
+
+/** What the owner put right, with the values from before. */
+export type Correction = Pick<
+  PrismaCorrection,
+  'actionId' | 'revision' | 'reason'
+> & {
+  before: TicketDetails;
+  after: TicketDetails;
+  /** Only the services whose quantity changed. */
+  lines: LineCorrection[];
+  staffName: string;
+  correctedAt: Date;
+};
+
+/** Ends a ticket that won't be paid or collected. */
+export type Cancellation = Pick<PrismaCancellation, 'actionId' | 'reason'> & {
+  staffName: string;
+  cancelledAt: Date;
+};
+
 export type Ticket = Pick<
   PrismaTicket,
   | 'id'
@@ -75,6 +109,7 @@ export type Ticket = Pick<
   | 'timeZone'
   | 'totalIdr'
   | 'readyAt'
+  | 'revision'
 > & {
   lines: TicketLine[];
   /** Newest first. */
@@ -85,6 +120,10 @@ export type Ticket = Pick<
   collection: Collection | null;
   /** Newest first. */
   holds: Hold[];
+  /** Newest first. */
+  corrections: Correction[];
+  /** Null unless the owner has called the order off. */
+  cancellation: Cancellation | null;
 };
 
 /** A ticket as lists and search results need it. */
@@ -99,6 +138,7 @@ export type TicketSummary = Pick<
   | 'timeZone'
   | 'readyAt'
   | 'collectedAt'
+  | 'cancelledAt'
   | 'openHoldCount'
 > & { lines: Pick<TicketLine, 'label' | 'progress'>[] };
 

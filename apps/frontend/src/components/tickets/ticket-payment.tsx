@@ -23,19 +23,26 @@ export type CounterWorkProps = {
   membershipId: string;
 };
 
+type TicketPaymentProps = CounterWorkProps & {
+  /** Whether this page may have just corrected or cancelled the ticket. */
+  isTotalUncertain?: boolean;
+};
+
 /** Whether the customer has paid in full, and how staff record it. */
 export function TicketPayment({
   ticket,
   isCounterStaff,
   shop,
   membershipId,
-}: CounterWorkProps) {
+  isTotalUncertain = false,
+}: TicketPaymentProps) {
   if (isCounterStaff && shop.operatingMode === "web") {
     return (
       <PaymentRecorder
         ticket={ticket}
         shopId={shop.id}
         membershipId={membershipId}
+        isTotalUncertain={isTotalUncertain}
       />
     );
   }
@@ -43,7 +50,7 @@ export function TicketPayment({
   return (
     <TicketSection title="Payment">
       <PaymentStatus ticket={ticket} />
-      {isCounterStaff && !ticket.payment ? (
+      {isCounterStaff && !ticket.payment && !ticket.cancellation ? (
         <p>Payments are recorded on this shop&apos;s designated phone.</p>
       ) : null}
     </TicketSection>
@@ -57,7 +64,12 @@ type PaymentStatusProps = {
 };
 
 function PaymentStatus({ ticket, isUncertain = false }: PaymentStatusProps) {
-  const { payment, totalIdr, timeZone } = ticket;
+  const { payment, totalIdr, timeZone, cancellation } = ticket;
+
+  if (cancellation) {
+    return <p>Nothing to pay, because the order was cancelled.</p>;
+  }
+
   const unpaidLabel = isUncertain ? "Not known yet" : "Unpaid";
 
   return (
@@ -78,8 +90,8 @@ function PaymentStatus({ ticket, isUncertain = false }: PaymentStatusProps) {
 }
 
 type PaymentRecorderProps = Pick<
-  CounterWorkProps,
-  "ticket" | "membershipId"
+  TicketPaymentProps,
+  "ticket" | "membershipId" | "isTotalUncertain"
 > & {
   shopId: string;
 };
@@ -88,11 +100,20 @@ function PaymentRecorder({
   ticket,
   shopId,
   membershipId,
+  isTotalUncertain,
 }: PaymentRecorderProps) {
   const { id: ticketId, totalIdr: amountIdr, payment } = ticket;
   const { mutateAsync: recordPayment } = useRecordPayment();
   const isOnline = useIsOnline();
-  const [isAsking, setIsAsking] = useState(false);
+
+  // Staff confirm one amount. If the total is corrected meanwhile, they have to
+  // look at the new one before they are asked again.
+  const [askingFor, setAskingFor] = useState<number | null>(null);
+  const isAsking = askingFor !== null;
+
+  if (isAsking && askingFor !== amountIdr) {
+    setAskingFor(null);
+  }
 
   const { state, run, checkAgain } = useOneTimeAction({
     action: "payment",
@@ -107,6 +128,23 @@ function PaymentRecorder({
 
   // Also true if the ticket couldn't be loaded again to show the payment.
   const wasAlreadyPaid = outcome?.kind === "someone-else";
+
+  if (ticket.cancellation) {
+    return (
+      <TicketSection title="Payment">
+        <PaymentStatus ticket={ticket} />
+        {outcome || state.step === "unknown" ? (
+          <Alert variant="destructive">
+            <AlertTitle>Your payment was not recorded</AlertTitle>
+            <AlertDescription>
+              The order was cancelled first. If you took the customer&apos;s
+              money, give it back.
+            </AlertDescription>
+          </Alert>
+        ) : null}
+      </TicketSection>
+    );
+  }
 
   if (payment || wasAlreadyPaid) {
     return (
@@ -143,8 +181,12 @@ function PaymentRecorder({
 
   const isSending = state.step === "sending";
 
+  const uncertainReason = isTotalUncertain
+    ? "This ticket may have just been corrected or cancelled. No payment can be recorded until that has been checked."
+    : null;
+
   const blockedReason = isOnline
-    ? null
+    ? uncertainReason
     : "Disconnected. No payment can be recorded until the connection is back.";
 
   return (
@@ -170,7 +212,7 @@ function PaymentRecorder({
               autoFocus
               focusableWhenDisabled
               disabled={isSending}
-              {...singlePress(() => setIsAsking(false))}
+              {...singlePress(() => setAskingFor(null))}
             >
               Cancel
             </Button>
@@ -178,7 +220,7 @@ function PaymentRecorder({
               focusableWhenDisabled
               disabled={isSending || blockedReason !== null}
               aria-describedby="payment-blocked-reason"
-              {...singlePress(() => void run().then(() => setIsAsking(false)))}
+              {...singlePress(() => void run().then(() => setAskingFor(null)))}
             >
               Yes, record payment
             </Button>
@@ -190,7 +232,7 @@ function PaymentRecorder({
           focusableWhenDisabled
           disabled={blockedReason !== null}
           aria-describedby="payment-blocked-reason"
-          {...singlePress(() => setIsAsking(true))}
+          {...singlePress(() => setAskingFor(amountIdr))}
         >
           Record payment
         </Button>

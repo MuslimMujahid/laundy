@@ -1,6 +1,8 @@
 import type { PaginationInput } from '../../shared/pagination';
 import {
+  Cancellation,
   Collection,
+  Correction,
   CurrentRates,
   Hold,
   HoldResolution,
@@ -79,6 +81,24 @@ export type SaveHoldResolutionData = Pick<
   action: ActionData;
 };
 
+export type SaveCorrectionData = Pick<
+  Correction,
+  'revision' | 'reason' | 'before' | 'after' | 'lines' | 'correctedAt'
+> & {
+  ticketId: string;
+  /** The corrected phone number as search needs it. */
+  customerPhoneDigits: string | null;
+  action: ActionData;
+};
+
+export type SaveCancellationData = Pick<
+  Cancellation,
+  'reason' | 'cancelledAt'
+> & {
+  ticketId: string;
+  action: ActionData;
+};
+
 /** What every change to a ticket needs, inside a single transaction. */
 interface IShopTransaction {
   findAccess(sessionId: string, userId: string): Promise<ShopAccess | null>;
@@ -121,6 +141,15 @@ export interface ITicketTransaction extends IShopTransaction {
     scope: ShopScope,
     data: SaveHoldResolutionData,
   ): Promise<Ticket>;
+
+  /** Saves the new values, the ones from before and the action. */
+  saveCorrection(scope: ShopScope, data: SaveCorrectionData): Promise<Ticket>;
+
+  /** Saves the cancellation and its action. */
+  saveCancellation(
+    scope: ShopScope,
+    data: SaveCancellationData,
+  ): Promise<Ticket>;
 }
 
 /**
@@ -128,7 +157,7 @@ export interface ITicketTransaction extends IShopTransaction {
  * - `overdue`: the unfinished ones promised before `now`, in the same order.
  * - `awaiting-collection`: ready, by earliest ready time.
  *
- * Collected tickets are in none of them.
+ * Collected and cancelled tickets are in none of them.
  */
 export type TicketList = 'unfinished' | 'overdue' | 'awaiting-collection';
 

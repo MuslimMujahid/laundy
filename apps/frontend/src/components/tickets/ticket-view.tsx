@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { useRef } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { getErrorStatus, isRefused, toApiError } from "@/lib/services/api/api";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
@@ -8,6 +10,11 @@ import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { ticketQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
 import { StaleTicketNotice } from "./stale-ticket-notice";
 import { TicketCollection } from "./ticket-collection";
+import {
+  CancelledNotice,
+  TicketCorrections,
+  useOrderChange,
+} from "./ticket-corrections";
 import { TicketDetails } from "./ticket-details";
 import { TicketHistory } from "./ticket-history";
 import { TicketHolds, useHoldChange } from "./ticket-holds";
@@ -83,6 +90,11 @@ export function TicketView({ reference, ...person }: TicketViewProps) {
   );
 }
 
+/** Whether a change was sent, but not yet known to be saved or refused. */
+function isUncertain({ step }: { step: string }): boolean {
+  return step === "saving" || step === "unknown";
+}
+
 type TicketWorkProps = Omit<TicketViewProps, "reference"> & { ticket: Ticket };
 
 /** What people do with the ticket. */
@@ -95,32 +107,54 @@ function TicketWork({
   shop,
 }: TicketWorkProps) {
   const holdChange = useHoldChange(ticket, membershipId);
+  const orderChange = useOrderChange(ticket, membershipId);
 
-  // In any other shop, holds go through the designated phone.
+  const orderState = orderChange.state;
+  const isOrderUncertain = isUncertain(orderState);
+
+  const isCancelUncertain =
+    isOrderUncertain &&
+    "change" in orderState &&
+    orderState.change.lines === undefined;
+
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const focusHandlers = useFocusRecovery(noticeRef);
+
+  // In any other shop, these changes go through the designated phone.
   const isWebOnly = shop.operatingMode === "web";
   const counterWork = { ticket, isCounterStaff, shop, membershipId };
 
   return (
-    <>
+    <div className="flex flex-col gap-6" {...focusHandlers}>
+      <CancelledNotice ref={noticeRef} ticket={ticket} />
       <TicketProgress
         ticket={ticket}
         membershipId={membershipId}
-        canChange={canChangeProgress && !ticket.collection}
+        canChange={
+          canChangeProgress && !ticket.collection && !ticket.cancellation
+        }
+        isCancelUncertain={isCancelUncertain}
       />
-      <TicketPayment {...counterWork} />
+      <TicketPayment {...counterWork} isTotalUncertain={isOrderUncertain} />
       <TicketHolds
         ticket={ticket}
         change={holdChange}
         canHold={isWebOnly && (isCounterStaff || isOwnerAtShop)}
         canSettle={isWebOnly && isOwnerAtShop}
       />
-      <TicketCollection
-        {...counterWork}
-        isHoldUncertain={
-          holdChange.state.step === "saving" ||
-          holdChange.state.step === "unknown"
-        }
-      />
-    </>
+      {ticket.cancellation ? null : (
+        <TicketCollection
+          {...counterWork}
+          isHoldUncertain={isUncertain(holdChange.state)}
+        />
+      )}
+      {isOwnerAtShop ? (
+        <TicketCorrections
+          ticket={ticket}
+          change={orderChange}
+          isWebOnly={isWebOnly}
+        />
+      ) : null}
+    </div>
   );
 }

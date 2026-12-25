@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
+import { useOpenForm } from "@/lib/hooks/use-open-form";
 import { useTicketChange } from "@/lib/hooks/use-ticket-change";
 import type {
   Hold,
@@ -21,16 +21,12 @@ import { HOLD_LABELS } from "./hold-labels";
 import { singlePress } from "./single-press";
 import { TicketSection } from "./ticket-section";
 
+const BLOCKED_REASON_ID = "hold-blocked-reason";
+
 const HOLD_KINDS: HoldKind[] = ["lost_ticket", "dispute"];
 
 /** The form for a new hold. Every other form is known by its hold. */
 const NEW_HOLD = "new";
-
-type OpenForm = {
-  id: string;
-  /** What had been saved when it was opened. */
-  after: HoldChange | null;
-};
 
 type TicketHoldsProps = {
   ticket: Ticket;
@@ -69,16 +65,9 @@ export function TicketHolds({
   canSettle,
 }: TicketHoldsProps) {
   const isOnline = useIsOnline();
-  const [form, setForm] = useState<OpenForm | null>(null);
   const saved = state.step === "idle" ? state.saved : null;
 
-  // Closes only once this page's own change went through. A colleague's change
-  // must not throw away what is being typed.
-  const openForm = saved !== null && saved !== form?.after ? null : form?.id;
-
-  const setOpenForm = (id: string | null) =>
-    setForm(id === null ? null : { id, after: saved });
-
+  const { openForm, setOpenForm } = useOpenForm(saved);
   const openHolds = ticket.holds.filter(({ resolution }) => !resolution);
 
   const freeKinds = HOLD_KINDS.filter(
@@ -87,7 +76,11 @@ export function TicketHolds({
 
   const canAdd = canHold && !ticket.collection && freeKinds.length > 0;
 
-  if (openHolds.length === 0 && !canAdd && state.step === "idle") {
+  // A cancelled order is never handed over, so its holds no longer matter.
+  if (
+    ticket.cancellation ||
+    (openHolds.length === 0 && !canAdd && state.step === "idle")
+  ) {
     return null;
   }
 
@@ -145,6 +138,7 @@ export function TicketHolds({
         <PutOnHoldForm
           kinds={freeKinds}
           blockedReason={blockedReason}
+          blockedReasonId={BLOCKED_REASON_ID}
           onCancel={() => setOpenForm(null)}
           onSubmit={save}
         />
@@ -155,7 +149,7 @@ export function TicketHolds({
           className="self-start"
           focusableWhenDisabled
           disabled={blockedReason !== null}
-          aria-describedby="hold-blocked-reason"
+          aria-describedby={BLOCKED_REASON_ID}
           {...singlePress(() => setOpenForm(NEW_HOLD))}
         >
           {openHolds.length > 0 ? "Add another hold" : "Put on hold"}
@@ -163,7 +157,7 @@ export function TicketHolds({
       ) : null}
       {isChanging ? (
         <p
-          id="hold-blocked-reason"
+          id={BLOCKED_REASON_ID}
           role="status"
           className="text-sm text-muted-foreground"
         >
@@ -223,6 +217,7 @@ function OpenHold({
           hold={hold}
           ticket={ticket}
           blockedReason={blockedReason}
+          blockedReasonId={BLOCKED_REASON_ID}
           onCancel={() => onSettlingChange(false)}
           onSubmit={onSettle}
         />
@@ -233,7 +228,7 @@ function OpenHold({
           focusableWhenDisabled
           disabled={blockedReason !== null}
           aria-label={`Settle: ${label}`}
-          aria-describedby="hold-blocked-reason"
+          aria-describedby={BLOCKED_REASON_ID}
           {...singlePress(() => onSettlingChange(true))}
         >
           Settle

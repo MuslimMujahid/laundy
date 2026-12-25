@@ -1,11 +1,13 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 import type { Ticket } from '../../../database/entities';
-import { ApiException, ErrorCodes } from '../../../shared/errors';
+import { ErrorCodes } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
+import { badRequest } from './bad-request';
 import { ChangeTicketService } from './change-ticket.service';
 import { conflict } from './conflict';
 import { nextChangeTime } from './next-change-time';
+import { requireNotCancelled } from './require-active';
 
 export type RecordPaymentInput = {
   /** Who the page was opened by. */
@@ -39,6 +41,8 @@ export class RecordPaymentService {
       (ticket, { transaction, access, action }) => {
         this.authorizeShop.requireServerApproval(access);
 
+        requireNotCancelled(ticket);
+
         if (ticket.payment) {
           throw conflict(
             ErrorCodes.ALREADY_PAID,
@@ -47,11 +51,9 @@ export class RecordPaymentService {
         }
 
         if (amountIdr !== ticket.totalIdr) {
-          throw new ApiException({
-            code: ErrorCodes.BAD_REQUEST,
-            message: "The amount must be the ticket's total",
-            status: HttpStatus.BAD_REQUEST,
-          });
+          throw badRequest(
+            "This isn't the ticket's total. It may have been corrected",
+          );
         }
 
         return transaction.savePayment(access, {

@@ -6,8 +6,8 @@ import type {
 import type { ServiceUnit } from "@/lib/services/api/shop/shop.api";
 
 export type LineProgress = "received" | "in_progress" | "ready";
-/** Collected once the customer has picked everything up. */
-export type TicketStatus = LineProgress | "collected";
+/** Collected or cancelled for good, or else how far the services are. */
+export type TicketStatus = LineProgress | "collected" | "cancelled";
 
 export type LineChangeKind = "start" | "finish" | "reopen";
 
@@ -70,6 +70,37 @@ export type Hold = {
   resolution: HoldResolution | null;
 };
 
+/** What a correction can change, apart from the quantities. */
+export type TicketValues = {
+  customerName: string;
+  customerPhone: string | null;
+  promisedAt: string;
+  totalIdr: number;
+};
+
+type LineValues = Pick<TicketLine, "quantity" | "amountIdr">;
+
+/** What the owner put right, with the values from before. */
+export type Correction = {
+  actionId: string;
+  /** The ticket's revision after this correction. */
+  revision: number;
+  reason: string;
+  before: TicketValues;
+  after: TicketValues;
+  /** Only the services whose quantity changed. */
+  lines: { lineId: string; before: LineValues; after: LineValues }[];
+  staffName: string;
+  correctedAt: string;
+};
+
+export type Cancellation = {
+  actionId: string;
+  reason: string;
+  staffName: string;
+  cancelledAt: string;
+};
+
 export type Ticket = {
   id: string;
   reference: string;
@@ -80,6 +111,8 @@ export type Ticket = {
   timeZone: string;
   totalIdr: number;
   status: TicketStatus;
+  /** Goes up with every correction. */
+  revision: number;
   readyAt: string | null;
   lines: TicketLine[];
   /** Newest first. */
@@ -90,6 +123,10 @@ export type Ticket = {
   collection: Collection | null;
   /** Newest first. */
   holds: Hold[];
+  /** Newest first. */
+  corrections: Correction[];
+  /** Null unless the owner has called the order off. */
+  cancellation: Cancellation | null;
 };
 
 export const TICKET_LISTS = [
@@ -112,6 +149,7 @@ export type ListedTicket = Pick<
   | "readyAt"
 > & {
   collectedAt: string | null;
+  cancelledAt: string | null;
   /** The laundry must not be handed over until the owner has settled it. */
   isOnHold: boolean;
   /** Judged by the server's clock when it answered. */
@@ -182,6 +220,20 @@ export type ResolveHoldVariables = ConfirmCollectionVariables & {
   proof?: HoldProof;
 };
 
+export type CancelTicketVariables = ConfirmCollectionVariables & {
+  /** The revision that the owner saw. The backend refuses an older one. */
+  expectedRevision: number;
+  reason: string;
+};
+
+/** Every value as it should be, whether it changes or not. */
+export type CorrectTicketVariables = CancelTicketVariables &
+  Pick<CreateTicketVariables, "customerName" | "customerPhone"> & {
+    promisedAt: string;
+    /** Every service of the ticket, once. */
+    lines: { lineId: string; quantity: number }[];
+  };
+
 /** `isRepeat` is true if an earlier request with this action ID counted. */
 export type ConfirmedCollection = Ticket & { isRepeat: boolean };
 
@@ -249,6 +301,30 @@ export async function resolveHold({
 }: ResolveHoldVariables): Promise<ApiResponse<Ticket>> {
   const response = await api.post<ApiResponse<Ticket>>(
     `/tickets/${ticketId}/holds/${holdId}/resolution`,
+    body,
+  );
+
+  return response.data;
+}
+
+export async function correctTicket({
+  ticketId,
+  ...body
+}: CorrectTicketVariables): Promise<ApiResponse<Ticket>> {
+  const response = await api.post<ApiResponse<Ticket>>(
+    `/tickets/${ticketId}/correction`,
+    body,
+  );
+
+  return response.data;
+}
+
+export async function cancelTicket({
+  ticketId,
+  ...body
+}: CancelTicketVariables): Promise<ApiResponse<Ticket>> {
+  const response = await api.post<ApiResponse<Ticket>>(
+    `/tickets/${ticketId}/cancellation`,
     body,
   );
 

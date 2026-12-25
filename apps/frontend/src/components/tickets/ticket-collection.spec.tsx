@@ -70,6 +70,9 @@ const READY: Ticket = {
   payment: PAYMENT,
   collection: null,
   holds: [],
+  revision: 1,
+  corrections: [],
+  cancellation: null,
 };
 
 const UNFINISHED: Ticket = {
