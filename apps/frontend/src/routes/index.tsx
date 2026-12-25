@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShopLayout } from "@/components/shop/shop-layout";
 import { Intake } from "@/components/tickets/intake";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -22,9 +22,14 @@ function IntakePage() {
           <Alert>
             <AlertTitle>Tickets can&apos;t be taken in here</AlertTitle>
             <AlertDescription>
-              {context === "shop"
-                ? "Only counter staff can take in orders. You can find a ticket by its reference."
-                : "Orders can only be taken in at the shop."}
+              {context === "shop" ? (
+                <p>
+                  Only counter staff can take in orders. You can still{" "}
+                  <Link to="/tickets">see the tickets</Link>.
+                </p>
+              ) : (
+                "Orders can only be taken in at the shop."
+              )}
             </AlertDescription>
           </Alert>
         );

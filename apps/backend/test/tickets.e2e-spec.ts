@@ -495,6 +495,7 @@ describe('Ticket intake (e2e)', () => {
       intake.createTicket(scope, {
         customerName: 'Ibu Sari',
         customerPhone: null,
+        customerPhoneDigits: null,
         intakeAt: new Date(),
         promisedAt: new Date('2099-12-28T07:00:00Z'),
         timeZone: 'Asia/Jakarta',

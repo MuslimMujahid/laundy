@@ -122,8 +122,9 @@ export function useShopApp() {
     return { browser, sessionId, membership };
   }
 
-  function createShop(): Promise<TrialShop> {
-    return createTrialShop(prisma, `Shop ${randomUUID()}`);
+  /** Creates a shop, by default with its own provider. */
+  function createShop(providerId?: string): Promise<TrialShop> {
+    return createTrialShop(prisma, `Shop ${randomUUID()}`, providerId);
   }
 
   async function save(staff: Staff, order: object): Promise<TicketBody> {

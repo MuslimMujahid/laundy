@@ -110,7 +110,7 @@ Sign in at [http://localhost:3000](http://localhost:3000) as `counter-a@trial.ex
 bun run --cwd apps/backend trial:mark-session counter-a@trial.example shop
 ```
 
-Both scripts refuse to run when `NODE_ENV` is `production`. To check that a save survives a lost reply, use `scripts/drop-reply-proxy.mjs`; its header explains how. The [ticket intake spec](specs/001_ticket_intake.md) lists what is covered.
+Both scripts refuse to run when `NODE_ENV` is `production`. To check that a save survives a lost reply, use `scripts/drop-reply-proxy.mjs`; its header explains how. The specs for [intake](specs/001_ticket_intake.md), [service progress](specs/002_service_progress.md) and [lists and search](specs/003_ticket_lists_and_search.md) list what is covered.
 
 ## Production images
 

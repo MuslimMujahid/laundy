@@ -61,6 +61,8 @@ async function saveWithPromise(promisedAt: Date) {
   const repository: ITicketRepository = {
     findByReference: unused,
     findAction: unused,
+    findList: unused,
+    search: unused,
     runIntake: (work) => work(intake),
     runProgressChange: unused,
   };

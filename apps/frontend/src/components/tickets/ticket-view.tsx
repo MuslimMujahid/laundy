@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
-import { getErrorStatus, toApiError } from "@/lib/services/api/api";
+import { getErrorStatus, isRefused, toApiError } from "@/lib/services/api/api";
 import { ticketQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
 import { StaleTicketNotice } from "./stale-ticket-notice";
 import { TicketDetails } from "./ticket-details";
@@ -24,14 +24,9 @@ export function TicketView({
   const ticketQuery = useQuery(ticketQueryOptions(reference));
   const isOnline = useIsOnline();
 
-  const errorStatus = getErrorStatus(ticketQuery.error);
-
   // An answer such as 404 or 403 replaces the ticket shown before. Without an
   // answer, the last confirmed ticket is still the best information.
-  const isRefused =
-    errorStatus !== null && errorStatus >= 400 && errorStatus < 500;
-
-  if (ticketQuery.data && !isRefused) {
+  if (ticketQuery.data && !isRefused(ticketQuery.error)) {
     const ticket = ticketQuery.data.data;
 
     return (
@@ -61,7 +56,7 @@ export function TicketView({
   }
 
   if (ticketQuery.isError) {
-    const isMissing = errorStatus === 404;
+    const isMissing = getErrorStatus(ticketQuery.error) === 404;
 
     return (
       <Alert variant={isMissing ? "default" : "destructive"}>

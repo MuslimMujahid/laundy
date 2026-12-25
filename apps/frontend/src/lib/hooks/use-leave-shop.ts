@@ -30,27 +30,23 @@ export function useLeaveShop(membershipId: string | undefined) {
 
   // Any 401 means the session is over, whichever request noticed it.
   useEffect(() => {
+    function handleError(error: unknown) {
+      if (getErrorStatus(error) === 401) {
+        leave();
+      } else if (getApiError(error)?.code === "SESSION_CHANGED") {
+        setIsRefusedAsSomeoneElse(true);
+      }
+    }
+
     const unsubscribers = [
       queryClient.getQueryCache().subscribe((event) => {
-        if (
-          event.type === "updated" &&
-          event.action.type === "error" &&
-          getErrorStatus(event.action.error) === 401
-        ) {
-          leave();
+        if (event.type === "updated" && event.action.type === "error") {
+          handleError(event.action.error);
         }
       }),
       queryClient.getMutationCache().subscribe((event) => {
-        if (event.type !== "updated" || event.action.type !== "error") {
-          return;
-        }
-
-        const { error } = event.action;
-
-        if (getErrorStatus(error) === 401) {
-          leave();
-        } else if (getApiError(error)?.code === "SESSION_CHANGED") {
-          setIsRefusedAsSomeoneElse(true);
+        if (event.type === "updated" && event.action.type === "error") {
+          handleError(event.action.error);
         }
       }),
     ];

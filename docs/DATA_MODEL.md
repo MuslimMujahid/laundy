@@ -107,7 +107,7 @@ Mobile-only designation is confirmed. Server authority for web-only shops and ph
 
 **OWNER-01 · USE-01 · REC-01**
 
-- Index scoped ticket reference, customer name and optional phone for lookup. Index active tickets by promise, ready tickets by completion time, lines by ticket, unresolved holds by ticket and pending deliveries by destination. Validate query costs against actual shop volumes.
+- Index scoped ticket reference, customer name and optional phone for lookup. Index active tickets by promise, ready tickets by completion time, lines by ticket, unresolved holds by ticket and pending deliveries by destination. Search phone numbers by their digits, with a leading 62 stored as 0, and keep the number as typed for display. Validate query costs against actual shop volumes.
 - Keep server-observed last contact, last confirmed sync and outstanding gaps per expected shift device. Check every minute. At 119 seconds without contact no timeout warning is due. At 120 seconds warn even if another phone reports. Known gaps warn immediately. A web-only shop expects zero phones. Keep dashboard refresh time separate and label stale information in text.
 - Restrict phone data to authorised work. Clear browser views on logout. Exclude personal data from discovery and diagnostics. Protect local records, transport and backups. Preserve audit references under an agreed retention policy. Avoid copying customer details into retry logs.
 - Restore into isolation. Compare ticket and line totals, payments, collections, action positions and assignments with surviving devices. Preserve unsent changes during rebuild. Freeze sensitive actions until gaps and authority are verified. Identify unrecoverable phone-only data explicitly.

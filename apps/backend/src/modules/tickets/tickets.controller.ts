@@ -7,16 +7,27 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
+import type { ShopAccess, StaffRole } from '../../database/entities';
 import { AuthorizeShopService } from '../shop-session/services';
-import { ChangeLineProgressDto, CreateTicketDto } from './dto';
+import {
+  ChangeLineProgressDto,
+  CreateTicketDto,
+  ListTicketsDto,
+  SearchTicketsDto,
+} from './dto';
 import {
   ChangeLineProgressService,
   CreateTicketService,
   FindTicketService,
+  ListTicketsService,
+  SearchTicketsService,
 } from './services';
 import { withStatus } from './ticket-status';
+
+const TICKET_STAFF: StaffRole[] = ['counter', 'processing'];
 
 @Controller('tickets')
 export class TicketsController {
@@ -25,6 +36,8 @@ export class TicketsController {
     private readonly createTicket: CreateTicketService,
     private readonly changeLineProgress: ChangeLineProgressService,
     private readonly findTicket: FindTicketService,
+    private readonly listTickets: ListTicketsService,
+    private readonly searchTickets: SearchTicketsService,
   ) {}
 
   @Post()
@@ -35,6 +48,28 @@ export class TicketsController {
         promisedAt: new Date(body.promisedAt),
       }),
     );
+  }
+
+  @Get()
+  async list(
+    @Session() session: UserSession,
+    @Query() { membershipId, ...query }: ListTicketsDto,
+  ) {
+    const access = await this.sameStaffAtShop(session, membershipId);
+
+    return this.listTickets.list(access, query);
+  }
+
+  /** A POST, because customer details in an address would end up in logs. */
+  @Post('search')
+  @HttpCode(HttpStatus.OK)
+  async search(
+    @Session() session: UserSession,
+    @Body() { membershipId, query }: SearchTicketsDto,
+  ) {
+    const access = await this.sameStaffAtShop(session, membershipId);
+
+    return this.searchTickets.search(access, query);
   }
 
   @Post(':ticketId/lines/:lineId/progress')
@@ -59,11 +94,23 @@ export class TicketsController {
     @Session() session: UserSession,
     @Param('reference') reference: string,
   ) {
-    const access = await this.authorizeShop.atShop(session, [
-      'counter',
-      'processing',
-    ]);
+    const access = await this.authorizeShop.atShop(session, TICKET_STAFF);
 
     return withStatus(await this.findTicket.byReference(access, reference));
+  }
+
+  /**
+   * An open list refreshes by itself. After someone else signs in, it must not
+   * start showing that person's shop.
+   */
+  private async sameStaffAtShop(
+    session: UserSession,
+    membershipId: string,
+  ): Promise<ShopAccess> {
+    return this.authorizeShop.requireAtShopAs(
+      membershipId,
+      await this.authorizeShop.member(session),
+      TICKET_STAFF,
+    );
   }
 }

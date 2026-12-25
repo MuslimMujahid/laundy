@@ -45,6 +45,19 @@ export type Ticket = Pick<
   changes: LineChange[];
 };
 
+/** A ticket as lists and search results need it. */
+export type TicketSummary = Pick<
+  Ticket,
+  | 'id'
+  | 'reference'
+  | 'customerName'
+  | 'customerPhone'
+  | 'intakeAt'
+  | 'promisedAt'
+  | 'timeZone'
+  | 'readyAt'
+> & { lines: Pick<TicketLine, 'label' | 'progress'>[] };
+
 export type TicketAction = Pick<
   PrismaAction,
   'actionId' | 'kind' | 'fingerprint'

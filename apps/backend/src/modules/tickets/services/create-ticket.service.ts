@@ -7,6 +7,7 @@ import {
 } from '../../../database/interfaces';
 import { ApiException, ErrorCodes } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
+import { toPhoneDigits } from './phone-digits';
 import { quoteTicket } from './quote-ticket';
 import { fingerprintOf, requireSameContent } from './repeated-action';
 
@@ -91,6 +92,7 @@ export class CreateTicketService {
       return intake.createTicket(access, {
         customerName: input.customerName,
         customerPhone: input.customerPhone ?? null,
+        customerPhoneDigits: toPhoneDigits(input.customerPhone ?? ''),
         intakeAt,
         promisedAt: input.promisedAt,
         timeZone: access.timeZone,

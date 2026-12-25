@@ -1,3 +1,4 @@
+import type { PaginationInput } from '../../shared/pagination';
 import {
   CurrentRates,
   LineChange,
@@ -6,6 +7,7 @@ import {
   Ticket,
   TicketAction,
   TicketLine,
+  TicketSummary,
 } from '../entities';
 
 /** Every line starts as received, so its progress isn't given. */
@@ -23,6 +25,8 @@ export type CreateTicketData = Pick<
   | 'timeZone'
   | 'totalIdr'
 > & {
+  /** The phone number as search needs it. */
+  customerPhoneDigits: string | null;
   lines: NewTicketLine[];
   action: ActionData;
 };
@@ -70,9 +74,39 @@ export interface IProgressTransaction extends IShopTransaction {
   saveLineChange(scope: ShopScope, data: SaveLineChangeData): Promise<Ticket>;
 }
 
+/**
+ * - `unfinished`: not ready yet, by earliest promise.
+ * - `overdue`: the unfinished ones promised before `now`, in the same order.
+ * - `awaiting-collection`: ready, by earliest ready time.
+ */
+export type TicketList = 'unfinished' | 'overdue' | 'awaiting-collection';
+
+export type TicketListQuery = PaginationInput & {
+  list: TicketList;
+  now: Date;
+};
+
+/** Finds tickets that match any of these. */
+export type TicketSearchQuery = PaginationInput & {
+  /** The whole reference. */
+  reference: string;
+  /** Any part of the name, ignoring letter case. */
+  name: string;
+  /** Any part of the phone number's digits, or how they start. */
+  phone: { part: string; start: string | null } | null;
+};
+
+/** One page of tickets, with how many there are on all pages. */
+export type TicketPage = { tickets: TicketSummary[]; total: number };
+
 export interface ITicketRepository {
   findByReference(scope: ShopScope, reference: string): Promise<Ticket | null>;
   findAction(scope: ShopScope, actionId: string): Promise<TicketAction | null>;
+
+  findList(scope: ShopScope, query: TicketListQuery): Promise<TicketPage>;
+
+  /** Newest intake first. */
+  search(scope: ShopScope, query: TicketSearchQuery): Promise<TicketPage>;
 
   /** Commits when `work` resolves. Saves nothing when it rejects. */
   runIntake<T>(work: (intake: IIntakeTransaction) => Promise<T>): Promise<T>;

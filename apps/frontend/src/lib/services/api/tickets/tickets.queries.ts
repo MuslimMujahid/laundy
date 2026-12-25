@@ -1,15 +1,27 @@
-import { queryOptions, useMutation } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useMutation,
+} from "@tanstack/react-query";
 import {
   changeLineProgress,
   createTicket,
   getAction,
   getTicketByReference,
+  getTicketList,
+  searchTickets,
+  type TicketListVariables,
+  type TicketSearchVariables,
 } from "./tickets.api";
 
 export const ticketQueryKeys = {
   all: ["tickets"] as const,
   byReference: (reference: string) =>
     [...ticketQueryKeys.all, "by-reference", reference] as const,
+  list: (variables: TicketListVariables) =>
+    [...ticketQueryKeys.all, "list", variables] as const,
+  search: (variables: TicketSearchVariables) =>
+    [...ticketQueryKeys.all, "search", variables] as const,
   action: (actionId: string) =>
     [...ticketQueryKeys.all, "action", actionId] as const,
 };
@@ -23,6 +35,32 @@ export const ticketQueryOptions = (typedReference: string) => {
     queryFn: () => getTicketByReference(reference),
   });
 };
+
+/** A promise can pass while a list stays open, and only the server decides that. */
+const REFRESH_EVERY_MINUTE = { refetchInterval: 60_000 } as const;
+
+export const ticketListQueryOptions = (variables: TicketListVariables) =>
+  infiniteQueryOptions({
+    queryKey: ticketQueryKeys.list(variables),
+    // Pages can load at different times, so each keeps its own.
+    queryFn: async ({ pageParam }) => ({
+      ...(await getTicketList(variables, pageParam)),
+      confirmedAt: Date.now(),
+    }),
+    initialPageParam: 0,
+    getNextPageParam: ({ pagination: { offset, limit, total } }) =>
+      offset + limit < total ? offset + limit : undefined,
+    ...REFRESH_EVERY_MINUTE,
+  });
+
+/** Dropped as soon as it isn't shown, so no search text stays in memory. */
+export const ticketSearchQueryOptions = (variables: TicketSearchVariables) =>
+  queryOptions({
+    queryKey: ticketQueryKeys.search(variables),
+    queryFn: () => searchTickets(variables),
+    gcTime: 0,
+    ...REFRESH_EVERY_MINUTE,
+  });
 
 /** Answers whether an earlier save went through. */
 export const actionQueryOptions = (actionId: string) =>

@@ -7,6 +7,8 @@ import {
   ChangeLineProgressService,
   CreateTicketService,
   FindTicketService,
+  ListTicketsService,
+  SearchTicketsService,
 } from './services';
 import { TicketsController } from './tickets.controller';
 
@@ -18,6 +20,8 @@ import { TicketsController } from './tickets.controller';
     CreateTicketService,
     ChangeLineProgressService,
     FindTicketService,
+    ListTicketsService,
+    SearchTicketsService,
   ],
 })
 export class TicketsModule {}

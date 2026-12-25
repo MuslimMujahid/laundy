@@ -21,15 +21,20 @@ export type TrialShop = {
   serviceIds: Record<ServiceName, string>;
 };
 
-/** Creates a separate provider with one shop, its services and rate list 1. */
+/**
+ * Creates a shop with its services and rate list 1. It gets its own provider
+ * unless one is given.
+ */
 export async function createTrialShop(
   prisma: PrismaClient,
   name: string,
+  existingProviderId?: string,
 ): Promise<TrialShop> {
-  const provider = await prisma.provider.create({ data: { name } });
+  const providerId =
+    existingProviderId ?? (await prisma.provider.create({ data: { name } })).id;
 
   const shop = await prisma.shop.create({
-    data: { providerId: provider.id, name, timeZone: 'Asia/Jakarta' },
+    data: { providerId, name, timeZone: 'Asia/Jakarta' },
   });
 
   const serviceIds: TrialShop['serviceIds'] = {
@@ -41,7 +46,7 @@ export async function createTrialShop(
   await prisma.service.createMany({
     data: Object.entries(SERVICES).map(([key, { label, unit }]) => ({
       id: serviceIds[key as ServiceName],
-      providerId: provider.id,
+      providerId,
       shopId: shop.id,
       label,
       unit,

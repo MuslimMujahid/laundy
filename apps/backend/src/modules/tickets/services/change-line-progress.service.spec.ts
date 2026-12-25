@@ -80,6 +80,8 @@ async function finishAt(now: Date) {
   const repository: ITicketRepository = {
     findByReference: unused,
     findAction: unused,
+    findList: unused,
+    search: unused,
     runIntake: unused,
     runProgressChange: (work) => work(transaction),
   };

@@ -39,7 +39,17 @@ export function ShopLayout({ children }: ShopLayoutProps) {
           {session?.shop.name ?? "Laundy"}
         </Link>
         <div className="flex flex-wrap items-center gap-4">
-          {session?.context === "shop" ? <TicketLookup /> : null}
+          {session?.context === "shop" ? (
+            <>
+              <Link
+                to="/tickets"
+                className="text-sm font-medium underline-offset-4 hover:underline"
+              >
+                Tickets
+              </Link>
+              <TicketLookup />
+            </>
+          ) : null}
           <Button
             variant="ghost"
             disabled={signOut.isPending}

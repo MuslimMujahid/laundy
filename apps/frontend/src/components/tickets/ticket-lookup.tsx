@@ -35,6 +35,9 @@ export function TicketLookup() {
         id="ticket-reference"
         className="w-36"
         placeholder="W-0001"
+        // A name or phone number must not end up in the page address.
+        pattern="\s*[A-Za-z][A-Za-z0-9]*-[0-9]+\s*"
+        title="A whole reference, such as W-0001"
         autoComplete="off"
         value={reference}
         onChange={(event) => setReference(event.target.value)}

@@ -1,0 +1,647 @@
+import {
+  focusManager,
+  onlineManager,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createQueryClient } from "@/lib/query-client";
+import { api } from "@/lib/services/api/api";
+import type { ShopSession } from "@/lib/services/api/shop/shop.api";
+import type {
+  FoundTicket,
+  TicketList,
+} from "@/lib/services/api/tickets/tickets.api";
+import { routeTree } from "@/routeTree.gen";
+
+// The real root renders <html>, which would replace the test's own document.
+vi.mock("@/routes/__root", async () => {
+  const { createRootRoute } = await import("@tanstack/react-router");
+
+  return { Route: createRootRoute({ component: Outlet }) };
+});
+
+function ticket(
+  reference: string,
+  changes: Partial<FoundTicket> = {},
+): FoundTicket {
+  return {
+    id: reference,
+    reference,
+    customerName: "Ibu Sari",
+    customerPhone: null,
+    intakeAt: "2026-12-25T02:00:00.000Z",
+    promisedAt: "2026-12-28T07:00:00.000Z",
+    timeZone: "Asia/Jakarta",
+    status: "received",
+    readyAt: null,
+    isOverdue: false,
+    unfinishedServices: ["Bed Cover"],
+    ...changes,
+  };
+}
+
+/** Tickets W-1 to W-`count`. */
+const tickets = (count: number) =>
+  Array.from({ length: count }, (_, index) => ticket(`W-${index + 1}`));
+
+/** Stands in for the network under the real Axios client. */
+class FakeBackend {
+  session: ShopSession = {
+    shop: { id: "shop", name: "Laundry A", timeZone: "Asia/Jakarta" },
+    membershipId: "ada",
+    roles: ["counter"],
+    context: "shop",
+  };
+
+  lists: Record<TicketList, FoundTicket[]> = {
+    unfinished: [],
+    overdue: [],
+    "awaiting-collection": [],
+  };
+
+  search: (query: string) => FoundTicket[] | Promise<FoundTicket[]> = () => [];
+  /** What happens to requests for tickets, unless they succeed. */
+  failure: "no reply" | number | null = null;
+  requests: string[] = [];
+  /** Who the browser's session belongs to by now. */
+  signedIn = this.session.membershipId;
+
+  handle = async (config: InternalAxiosRequestConfig) => {
+    const { url, data } = config;
+    const reply = { status: 200, statusText: "", headers: {}, config };
+
+    if (url === "/shop-session") {
+      return { ...reply, data: { data: this.session } };
+    }
+
+    const { list, offset, ...params } = (config.params ?? {}) as {
+      list: TicketList;
+      offset: number;
+      membershipId: string;
+    };
+
+    const isSearch = url === "/tickets/search";
+
+    const refuse = (status: number, code: string) =>
+      new AxiosError("Failed", undefined, config, undefined, {
+        ...reply,
+        status,
+        data: { error: { code, message: "Refused", details: {} } },
+      });
+
+    if (url?.startsWith("/tickets/by-reference/")) {
+      throw refuse(404, "NOT_FOUND");
+    }
+
+    if (!isSearch && url !== "/tickets") {
+      throw new Error(`Unexpected request: ${url}`);
+    }
+
+    const { query, ...body } = JSON.parse((data as string) ?? "{}") as {
+      query: string;
+      membershipId: string;
+    };
+
+    if ((isSearch ? body : params).membershipId !== this.signedIn) {
+      throw refuse(409, "SESSION_CHANGED");
+    }
+
+    this.requests.push(isSearch ? `search ${query}` : `${list} ${offset}`);
+
+    if (this.failure === "no reply") {
+      throw new AxiosError("Network Error", AxiosError.ERR_NETWORK, config);
+    }
+
+    if (this.failure !== null) {
+      throw refuse(this.failure, "REFUSED");
+    }
+
+    const all = isSearch ? await this.search(query) : this.lists[list];
+    const start = isSearch ? 0 : offset;
+
+    return {
+      ...reply,
+      data: {
+        data: all.slice(start, start + 50),
+        pagination: { offset: start, limit: 50, total: all.length },
+      },
+    };
+  };
+}
+
+const originalAdapter = api.defaults.adapter;
+let backend: FakeBackend;
+
+beforeEach(() => {
+  backend = new FakeBackend();
+  api.defaults.adapter = backend.handle;
+});
+
+afterEach(() => {
+  api.defaults.adapter = originalAdapter;
+  act(() => onlineManager.setOnline(true));
+  focusManager.setFocused(undefined);
+  vi.useRealTimers();
+});
+
+async function open(path = "/tickets") {
+  const queryClient = createQueryClient();
+
+  queryClient.setDefaultOptions({ queries: { retry: false } });
+
+  const router = createRouter({
+    routeTree,
+    context: { queryClient },
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router as never} />
+    </QueryClientProvider>,
+  );
+
+  await screen.findByText("Laundry A");
+
+  return router;
+}
+
+const heading = (name: string) => screen.findByRole("heading", { name });
+const button = (name: string) => screen.getByRole("button", { name });
+
+/** The references shown, in order. */
+const shown = () =>
+  screen
+    .queryAllByRole("link", { name: /^W-/ })
+    .map(({ textContent }) => textContent?.split(" ")[0]);
+
+async function searchFor(query: string) {
+  fireEvent.change(await screen.findByLabelText("Find a ticket"), {
+    target: { value: query },
+  });
+
+  fireEvent.click(button("Search"));
+}
+
+describe("a ticket list", () => {
+  it("shows what is unfinished and what is overdue", async () => {
+    backend.lists.unfinished = [
+      ticket("W-1", { isOverdue: true, unfinishedServices: ["Bed Cover"] }),
+      ticket("W-2", { unfinishedServices: ["Cuci Setrika", "Setrika Saja"] }),
+    ];
+
+    await open();
+    await screen.findByText("Showing 2 of 2");
+
+    const [late, onTime] = screen
+      .getAllByRole("listitem")
+      .map((item) => within(item));
+
+    expect(late?.getByText("Overdue")).toBeTruthy();
+    expect(late?.getByText("Bed Cover")).toBeTruthy();
+    expect(onTime?.queryByText("Overdue")).toBeNull();
+    expect(onTime?.getByText("Cuci Setrika, Setrika Saja")).toBeTruthy();
+    expect(onTime?.getByText("28 December 2026, 14:00")).toBeTruthy();
+  });
+
+  it("is chosen with the links above it", async () => {
+    backend.lists["awaiting-collection"] = [
+      ticket("W-3", {
+        status: "ready",
+        readyAt: "2026-12-26T05:00:00.000Z",
+        unfinishedServices: [],
+      }),
+    ];
+
+    const router = await open();
+
+    fireEvent.click(
+      await screen.findByRole("link", { name: "Awaiting collection" }),
+    );
+
+    await heading("Awaiting collection");
+    await screen.findByText("Ready since 26 December 2026, 12:00");
+
+    expect(router.state.location.href).toBe(
+      "/tickets?list=awaiting-collection",
+    );
+
+    expect(
+      screen
+        .getAllByRole("link", { current: "page" })
+        .map(({ textContent }) => textContent),
+    ).toContain("Awaiting collection");
+  });
+
+  it("says when it was checked if nothing is overdue", async () => {
+    await open("/tickets?list=overdue");
+    await screen.findByText("No overdue tickets");
+    expect(screen.getByText(/^Checked \d+ \w+ \d{4}, \d\d:\d\d$/)).toBeTruthy();
+  });
+
+  it("never looks empty when it couldn't be loaded", async () => {
+    backend.failure = "no reply";
+    await open("/tickets?list=overdue");
+    await screen.findByText("Couldn't load the list");
+    expect(screen.queryByText("No overdue tickets")).toBeNull();
+
+    backend.failure = null;
+    button("Try again").focus();
+    fireEvent.click(button("Try again"));
+    await screen.findByText("No overdue tickets");
+    expect(screen.queryByText("Couldn't load the list")).toBeNull();
+
+    // Keyboard users go on from the list instead of the top of the page.
+    expect(document.activeElement).toBe(
+      screen.getByRole("region", { name: "Overdue" }),
+    );
+  });
+
+  it("says so when there was no connection to load it", async () => {
+    await open("/tickets?list=overdue");
+    await screen.findByText("No overdue tickets");
+    act(() => onlineManager.setOnline(false));
+    fireEvent.click(screen.getByRole("link", { name: "Unfinished" }));
+    await screen.findByText("Couldn't load the list");
+    expect(screen.queryByText("No unfinished tickets")).toBeNull();
+    act(() => onlineManager.setOnline(true));
+    await screen.findByText("No unfinished tickets");
+  });
+
+  it("stays while disconnected, marked as possibly out of date", async () => {
+    backend.lists.unfinished = tickets(1);
+    await open();
+    await screen.findByText("Showing 1 of 1");
+    expect(screen.queryByText("This may be out of date")).toBeNull();
+    act(() => onlineManager.setOnline(false));
+    expect(screen.getByText("This may be out of date")).toBeTruthy();
+    expect(screen.getByText(/Last confirmed \d+/)).toBeTruthy();
+    expect(shown()).toEqual(["W-1"]);
+  });
+
+  it("is refreshed every minute", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    backend.lists.unfinished = tickets(1);
+    await open();
+    await screen.findByText("Showing 1 of 1");
+    expect(within(screen.getByRole("list")).queryByText("Overdue")).toBeNull();
+
+    backend.lists.unfinished = [ticket("W-1", { isOverdue: true })];
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+
+    expect(
+      await within(screen.getByRole("list")).findByText("Overdue"),
+    ).toBeTruthy();
+
+    backend.failure = "no reply";
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    await screen.findByText("This may be out of date");
+    expect(shown()).toEqual(["W-1"]);
+
+    // An answer that refuses access must not leave customers on screen.
+    backend.failure = 403;
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    await screen.findByText("Couldn't load the list");
+    expect(shown()).toEqual([]);
+  });
+
+  it("shows 50 tickets, then the rest", async () => {
+    backend.lists.unfinished = tickets(51);
+    await open();
+    await screen.findByText("Showing 50 of 51");
+    expect(shown()).toHaveLength(50);
+    button("Show more").focus();
+    fireEvent.click(button("Show more"));
+    await screen.findByText("Showing 51 of 51");
+    expect(new Set(shown()).size).toBe(51);
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+
+    expect(document.activeElement).toBe(
+      screen.getByRole("link", { name: /^W-51 / }),
+    );
+  });
+
+  it.each([
+    ["left the first page", (all: FoundTicket[]) => all.slice(1)],
+    ["joined the first page", (all: FoundTicket[]) => [ticket("W-0"), ...all]],
+    // The total stays the same, so only the tickets themselves tell.
+    [
+      "left while another joined",
+      (all: FoundTicket[]) => [...all.slice(1), ticket("W-53")],
+    ],
+  ])("misses and repeats nothing when a ticket %s", async (_, change) => {
+    backend.lists.unfinished = tickets(52);
+    await open();
+    await screen.findByText("Showing 50 of 52");
+
+    const changed = change(tickets(52));
+
+    backend.lists.unfinished = changed;
+    fireEvent.click(button("Show more"));
+
+    await waitFor(() =>
+      expect(shown()).toEqual(changed.map(({ reference }) => reference)),
+    );
+  });
+
+  it("is only as fresh as its oldest page", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime("2026-12-25T07:00:00.000Z");
+    backend.lists.unfinished = tickets(51);
+    await open();
+    await screen.findByText("Checked 25 December 2026, 14:00");
+
+    // The next page still loads, but nothing after it.
+    vi.setSystemTime("2026-12-25T07:10:00.000Z");
+
+    api.defaults.adapter = async (config) => {
+      const reply = await backend.handle(config);
+
+      backend.failure = "no reply";
+
+      return reply;
+    };
+
+    fireEvent.click(button("Show more"));
+    await screen.findByText(/Last confirmed 25 December 2026, 14:00/);
+    expect(shown()).toHaveLength(51);
+  });
+
+  it.each([
+    ["the ticket", 1, () => screen.getByRole("link", { name: /^W-1 / })],
+    ["Show more", 51, () => button("Show more")],
+  ])(
+    "keeps the keyboard focus nearby when a refresh removes %s",
+    async (_, count, getFocused) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      backend.lists.unfinished = tickets(count);
+      await open();
+      await screen.findByText(/^Showing/);
+      act(() => getFocused().focus());
+      backend.lists.unfinished = tickets(count).slice(1);
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("region", { name: "Unfinished" }),
+      );
+    },
+  );
+
+  it("keeps Try again in place while it retries by itself", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    backend.failure = "no reply";
+    await open();
+    await screen.findByText("Couldn't load the list");
+
+    const tryAgain = button("Try again");
+
+    let answer = () => {};
+
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+
+    api.defaults.adapter = async (config) => {
+      await answered;
+
+      return backend.handle(config);
+    };
+
+    act(() => tryAgain.focus());
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    await screen.findByText("Trying…");
+    answer();
+    await screen.findByText("Try again");
+    expect(document.activeElement).toBe(tryAgain);
+  });
+
+  it.each([
+    [
+      "staff return to the tab",
+      () => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      },
+    ],
+    [
+      "the connection is back",
+      () => {
+        onlineManager.setOnline(false);
+        onlineManager.setOnline(true);
+      },
+    ],
+  ])("is refreshed when %s", async (_, happen) => {
+    await open();
+    await screen.findByText("No unfinished tickets");
+    backend.lists.unfinished = tickets(1);
+    act(happen);
+    await screen.findByText("Showing 1 of 1");
+  });
+
+  it("opens a ticket", async () => {
+    backend.lists.unfinished = tickets(1);
+
+    const router = await open();
+
+    fireEvent.click(await screen.findByRole("link", { name: /^W-1 / }));
+    await screen.findByText("No ticket has the reference W-1");
+    expect(router.state.location.href).toBe("/tickets/W-1");
+  });
+
+  it("disappears when it is refused as someone else's", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // jsdom can't load another page, and reports that on the console.
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    backend.lists.unfinished = tickets(1);
+    await open();
+    await screen.findByText("Showing 1 of 1");
+    backend.signedIn = "bob";
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    await waitFor(() => expect(shown()).toEqual([]));
+    expect(document.body.textContent).toBe("Signed out.");
+    vi.restoreAllMocks();
+  });
+
+  it("shows a ticket once even if that refresh fails", async () => {
+    backend.lists.unfinished = tickets(52);
+    await open();
+    await screen.findByText("Showing 50 of 52");
+    backend.lists.unfinished = [ticket("W-0"), ...tickets(52)];
+
+    api.defaults.adapter = async (config) => {
+      const reply = await backend.handle(config);
+
+      backend.failure = "no reply";
+
+      return reply;
+    };
+
+    fireEvent.click(button("Show more"));
+    await screen.findByText("This may be out of date");
+    // W-50 came with both pages. W-0 shows up with the next refresh.
+    expect(shown()).toEqual(tickets(52).map(({ reference }) => reference));
+  });
+});
+
+describe("searching", () => {
+  it("tells namesakes apart", async () => {
+    backend.search = () => [
+      ticket("W-2", {
+        customerPhone: "+62 812 1111",
+        intakeAt: "2026-12-26T02:00:00.000Z",
+        promisedAt: "2026-12-29T07:00:00.000Z",
+      }),
+      ticket("W-1", { customerPhone: "0812-2222" }),
+    ];
+
+    await open();
+    await searchFor(" Ibu Sari ");
+    await heading("Results for “Ibu Sari”");
+    await screen.findByText("2 matches, newest first");
+    expect(backend.requests).toContain("search Ibu Sari");
+
+    const texts = screen
+      .getAllByRole("listitem")
+      .map(({ textContent }) => textContent);
+
+    expect(texts[0]).toMatch(
+      /W-2.*\+62 812 1111.*26 December 2026, 09:00.*29 December 2026, 14:00/,
+    );
+
+    expect(texts[1]).toMatch(
+      /W-1.*0812-2222.*25 December 2026, 09:00.*28 December 2026, 14:00/,
+    );
+  });
+
+  it("keeps the text out of the address and storage", async () => {
+    backend.search = () => tickets(1);
+
+    const router = await open();
+
+    await searchFor("Ibu Sari");
+    await screen.findByText("1 match, newest first");
+    expect(router.state.location.href).toBe("/tickets");
+
+    expect(
+      JSON.stringify([{ ...sessionStorage }, { ...localStorage }]),
+    ).not.toContain("Sari");
+  });
+
+  it("asks for at least 2 characters without sending anything", async () => {
+    await open();
+    await searchFor(" s ");
+    await screen.findByText("Type at least 2 characters");
+    expect(backend.requests.join()).not.toContain("search");
+  });
+
+  it("asks for more when it can't show every match", async () => {
+    backend.search = () => tickets(51);
+    await open();
+    await searchFor("sari");
+
+    await screen.findByText(
+      "Showing the newest 50 of 51 matches. Type more to find the right one.",
+    );
+
+    expect(shown()).toHaveLength(50);
+  });
+
+  it("ignores an earlier search that answers last", async () => {
+    let answerFirst: (found: FoundTicket[]) => void = () => {};
+
+    backend.search = (query) =>
+      query === "sa"
+        ? new Promise((resolve) => (answerFirst = resolve))
+        : [ticket("W-2", { customerName: "Budi" })];
+
+    await open();
+    await searchFor("sa");
+    await screen.findByText("Searching…");
+    await searchFor("budi");
+    await screen.findByText("1 match, newest first");
+    await act(async () => answerFirst(tickets(3)));
+    expect(shown()).toEqual(["W-2"]);
+  });
+
+  it("goes back to the list when cleared", async () => {
+    backend.lists.unfinished = tickets(1);
+    await open();
+    await searchFor("wati");
+
+    await screen.findByText(
+      "No ticket matches. Check the spelling, or the label on the bag.",
+    );
+
+    expect(shown()).toEqual([]);
+    fireEvent.click(button("Clear search"));
+    await screen.findByText("Showing 1 of 1");
+
+    const input = screen.getByLabelText<HTMLInputElement>("Find a ticket");
+
+    expect(input.value).toBe("");
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("never looks like no match when it failed", async () => {
+    await open();
+    await screen.findByText("No unfinished tickets");
+    backend.failure = "no reply";
+    await searchFor("sari");
+    await screen.findByText("Couldn't search");
+    expect(screen.queryByText(/No ticket matches/)).toBeNull();
+
+    // Pressing Search again is as good as "Try again".
+    backend.failure = null;
+    backend.search = () => tickets(1);
+    fireEvent.click(button("Search"));
+    await screen.findByText("1 match, newest first");
+  });
+});
+
+describe("who can see tickets", () => {
+  it("includes processing staff, who get a link from the start page", async () => {
+    backend.session.roles = ["processing"];
+    backend.lists.unfinished = tickets(1);
+    await open("/");
+
+    fireEvent.click(
+      await screen.findByRole("link", { name: "see the tickets" }),
+    );
+
+    await heading("Unfinished");
+    await screen.findByText("Showing 1 of 1");
+  });
+
+  it.each([
+    [
+      "an owner elsewhere",
+      { context: "remote", roles: ["owner", "counter"] },
+      "Tickets can only be viewed at the shop.",
+    ],
+    [
+      "an owner without another role",
+      { context: "shop", roles: ["owner"] },
+      "Only counter and processing staff can view tickets.",
+    ],
+  ] as const)("excludes %s", async (_, { context, roles }, message) => {
+    backend.session = { ...backend.session, context, roles: [...roles] };
+    await open();
+    await screen.findByText(message);
+    expect(backend.requests).toEqual([]);
+  });
+});

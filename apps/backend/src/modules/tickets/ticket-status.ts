@@ -1,7 +1,9 @@
-import type { LineProgress, Ticket } from '../../database/entities';
+import type { LineProgress, Ticket, TicketLine } from '../../database/entities';
 
 /** Received until work starts, and ready only once every line is. */
-export function ticketStatus(lines: Ticket['lines']): LineProgress {
+export function ticketStatus(
+  lines: Pick<TicketLine, 'progress'>[],
+): LineProgress {
   if (lines.every(({ progress }) => progress === 'ready')) {
     return 'ready';
   }

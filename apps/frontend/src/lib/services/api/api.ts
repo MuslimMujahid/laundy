@@ -41,6 +41,13 @@ export function getErrorStatus(error: unknown): number | null {
   return axios.isAxiosError(error) ? (error.response?.status ?? null) : null;
 }
 
+/** True for an answer such as 403 or 404, which replaces what was shown. */
+export function isRefused(error: unknown): boolean {
+  const status = getErrorStatus(error);
+
+  return status !== null && status >= 400 && status < 500;
+}
+
 /** True unless the backend clearly refused the change. */
 export function isOutcomeUnknown(error: unknown): boolean {
   const status = getErrorStatus(error);

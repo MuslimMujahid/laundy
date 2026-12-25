@@ -114,6 +114,8 @@ A counter employee records a customer name, a unique ticket number, optional pho
 
 **Proposed details.** Generate a unique, readable reference even offline. Never reuse a reference after cancellation. Retrying the same save must return the same ticket. Let staff search the shop's available tickets by reference, name or supplied phone number. Keep a physical label on each bag with the shared ticket reference. Confirm whether individual bag numbers are needed.
 
+**Confirmed on 25 December 2026.** Search covers every ticket in the shop, including collected and cancelled ones, and shows each ticket's status. `0812…`, `+62 812…` and `62-812…` count as the same phone number.
+
 ### RATE-01 · Preserve the price at intake · P0 · Confirmed
 
 The owner sets rates. Staff enter quantities. Calculate each line from its quantity and unit rate, then add the amounts. An existing ticket keeps the original rates after the owner changes the price list.

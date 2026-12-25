@@ -233,28 +233,32 @@ model Rate {
 }
 
 model Ticket {
-  id            String       @id @default(uuid()) @db.Uuid
-  providerId    String       @db.Uuid
-  shopId        String       @db.Uuid
-  shop          Shop         @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
-  reference     String
-  customerName  String
-  customerPhone String?
-  intakeAt      DateTime     @db.Timestamptz(3)
-  promisedAt    DateTime     @db.Timestamptz(3)
+  id                  String       @id @default(uuid()) @db.Uuid
+  providerId          String       @db.Uuid
+  shopId              String       @db.Uuid
+  shop                Shop         @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  reference           String
+  customerName        String
+  /// As staff typed it.
+  customerPhone       String?
+  /// The digits of `customerPhone` for searching, with a leading 62 as 0.
+  customerPhoneDigits String?
+  intakeAt            DateTime     @db.Timestamptz(3)
+  promisedAt          DateTime     @db.Timestamptz(3)
   /// The shop's time zone at intake.
-  timeZone      String
-  totalIdr      Int
+  timeZone            String
+  totalIdr            Int
   /// Set exactly while every line is ready.
-  readyAt       DateTime?    @db.Timestamptz(3)
-  actionId      String       @db.Uuid
-  lines         TicketLine[]
-  lineChanges   LineChange[]
-  actions       Action[]
+  readyAt             DateTime?    @db.Timestamptz(3)
+  actionId            String       @db.Uuid
+  lines               TicketLine[]
+  lineChanges         LineChange[]
+  actions             Action[]
 
   @@unique([shopId, reference])
   @@unique([shopId, actionId])
   @@unique([providerId, shopId, id])
+  @@index([shopId, readyAt, id])
   @@map("ticket")
 }
 

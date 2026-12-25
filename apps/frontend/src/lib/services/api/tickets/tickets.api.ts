@@ -1,5 +1,8 @@
 import { api } from "@/lib/services/api/api";
-import type { ApiResponse } from "@/lib/services/api/api.types";
+import type {
+  ApiListResponse,
+  ApiResponse,
+} from "@/lib/services/api/api.types";
 import type { ServiceUnit } from "@/lib/services/api/shop/shop.api";
 
 export type LineProgress = "received" | "in_progress" | "ready";
@@ -43,6 +46,32 @@ export type Ticket = {
   /** Newest first. */
   changes: LineChange[];
 };
+
+export const TICKET_LISTS = [
+  "unfinished",
+  "overdue",
+  "awaiting-collection",
+] as const;
+
+export type TicketList = (typeof TICKET_LISTS)[number];
+
+export type ListedTicket = Pick<
+  Ticket,
+  | "id"
+  | "reference"
+  | "customerName"
+  | "intakeAt"
+  | "promisedAt"
+  | "timeZone"
+  | "status"
+  | "readyAt"
+> & {
+  /** Judged by the server's clock when it answered. */
+  isOverdue: boolean;
+  unfinishedServices: string[];
+};
+
+export type FoundTicket = ListedTicket & Pick<Ticket, "customerPhone">;
 
 export type TicketAction = {
   actionId: string;
@@ -98,6 +127,35 @@ export async function getTicketByReference(
 ): Promise<ApiResponse<Ticket>> {
   const response = await api.get<ApiResponse<Ticket>>(
     `/tickets/by-reference/${encodeURIComponent(reference)}`,
+  );
+
+  return response.data;
+}
+
+/** The backend refuses these for anyone but the person who opened the page. */
+type OpenedBy = { membershipId: string };
+
+export type TicketListVariables = OpenedBy & { list: TicketList };
+export type TicketSearchVariables = OpenedBy & { query: string };
+
+export async function getTicketList(
+  variables: TicketListVariables,
+  offset: number,
+): Promise<ApiListResponse<ListedTicket>> {
+  const response = await api.get<ApiListResponse<ListedTicket>>("/tickets", {
+    params: { ...variables, offset },
+  });
+
+  return response.data;
+}
+
+/** Sent in the body, so that names and numbers never appear in an address. */
+export async function searchTickets(
+  variables: TicketSearchVariables,
+): Promise<ApiListResponse<FoundTicket>> {
+  const response = await api.post<ApiListResponse<FoundTicket>>(
+    "/tickets/search",
+    variables,
   );
 
   return response.data;
