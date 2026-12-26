@@ -42,21 +42,24 @@ bun run setup-env --force
 
 Shared variables are prefixed with the app that owns the value (`FRONTEND_*` or `BACKEND_*`). Vite public variables use the `VITE_*` prefix:
 
-| Variable                | Default                           | Consumed by                                       |
-| ----------------------- | --------------------------------- | ------------------------------------------------- |
-| `FRONTEND_PORT`         | `3000`                            | Frontend dev server; default for `FRONTEND_URL`   |
-| `FRONTEND_URL`          | `http://localhost:$FRONTEND_PORT` | Origin the backend accepts browser requests from  |
-| `BACKEND_PORT`          | `5000`                            | Backend listen port                               |
-| `VITE_API_URL`          | `http://localhost:5000`           | Frontend API client                               |
-| `BACKEND_DB_HOST`       | `localhost`                       | Backend database connection                       |
-| `BACKEND_DB_PORT`       | `5432`                            | Backend database connection; compose port mapping |
-| `BACKEND_DB_USER`       | `postgres`                        | Backend database connection; compose              |
-| `BACKEND_DB_PASSWORD`   | `postgres`                        | Backend database connection; compose              |
-| `BACKEND_DB_NAME`       | `app`                             | Backend database connection; compose              |
-| `BACKEND_S3_ENDPOINT`   | `http://localhost:7072`           | Object storage for photos of payments             |
-| `BACKEND_S3_ACCESS_KEY` | `laundy`                          | Object storage; compose                           |
-| `BACKEND_S3_SECRET_KEY` | none                              | Object storage; compose                           |
-| `BACKEND_S3_BUCKET`     | `laundy`                          | Object storage. Created with the first photo      |
+| Variable                    | Default                           | Consumed by                                       |
+| --------------------------- | --------------------------------- | ------------------------------------------------- |
+| `FRONTEND_PORT`             | `3000`                            | Frontend dev server; default for `FRONTEND_URL`   |
+| `FRONTEND_URL`              | `http://localhost:$FRONTEND_PORT` | Origin the backend accepts browser requests from  |
+| `BACKEND_PORT`              | `5000`                            | Backend listen port                               |
+| `VITE_API_URL`              | `http://localhost:5000`           | Frontend API client                               |
+| `BACKEND_DB_HOST`           | `localhost`                       | Backend database connection                       |
+| `BACKEND_DB_PORT`           | `5432`                            | Backend database connection; compose port mapping |
+| `BACKEND_DB_USER`           | `postgres`                        | Backend database connection; compose              |
+| `BACKEND_DB_PASSWORD`       | `postgres`                        | Backend database connection; compose              |
+| `BACKEND_DB_NAME`           | `app`                             | Backend database connection; compose              |
+| `BACKEND_S3_ENDPOINT`       | `http://localhost:7072`           | Object storage for photos of payments             |
+| `BACKEND_S3_ACCESS_KEY`     | `laundy`                          | Object storage; compose                           |
+| `BACKEND_S3_SECRET_KEY`     | none                              | Object storage; compose                           |
+| `BACKEND_S3_BUCKET`         | `laundy`                          | Object storage. Created with the first photo      |
+| `BACKEND_WHATSAPP_URL`      | none                              | Optional: where GOWA is, for WhatsApp messages    |
+| `BACKEND_WHATSAPP_USER`     | none                              | GOWA, needed with the URL; compose                |
+| `BACKEND_WHATSAPP_PASSWORD` | none                              | GOWA, needed with the URL; compose                |
 
 If `FRONTEND_PORT` changes, update the `--port` flag in `apps/frontend/package.json`'s `dev` script to match.
 
@@ -143,6 +146,27 @@ bun run --cwd apps/backend shop:owner-link rina@example.com
 If they also lost their phone and their recovery codes, add `--reset-second-factor`.
 
 In the production image, run `node dist/src/commands/create-shop.js` or `node dist/src/commands/create-owner-link.js` with `docker exec`.
+
+## WhatsApp messages
+
+Laundy can tell customers on WhatsApp that their order was taken in, and that it is ready. It is optional, and sends nothing until an owner connects a number and turns messages on.
+
+It uses [GOWA](https://github.com/aldinokemal/go-whatsapp-web-multidevice), which connects like WhatsApp Web does. **WhatsApp hasn't approved GOWA, and may ban a number that uses it.** Use a separate number, not the one that customers know.
+
+1. Uncomment the three `BACKEND_WHATSAPP_*` lines in `.env`, and set the password to a random value, such as from `openssl rand -hex 32`.
+2. Start GOWA together with the other services, and then start the backend again. In production, use the other compose file, as under "Production images":
+
+   ```sh
+   docker compose --env-file .env -f docker/docker-compose.dev.yml --profile whatsapp up -d
+   ```
+
+3. The owner signs in, opens the menu under their name, and chooses **WhatsApp messages**. There they scan a code with the phone that has the shop's number, check the number, and start the messages.
+
+From then on, the form for a new ticket has a box for customers who agree. The ticket shows what was sent, and says when staff have to call instead. Replies from customers arrive on the shop's phone. That phone has to go online at least every 14 days, or WhatsApp disconnects it.
+
+If port 7073 is taken, set `BACKEND_WHATSAPP_PORT` and change `BACKEND_WHATSAPP_URL` with it. Never make GOWA reachable from outside the server: whoever has its password can read and write messages as the shop. The same goes for its volume, `whatsapp-data`. That volume isn't in the backups, so after a loss the owner scans a new code.
+
+Pass `--profile whatsapp` to every `up` and `down` from then on, or compose leaves GOWA alone. [Spec 017](specs/017_whatsapp_messages.md) has the exact rules.
 
 ## Production images
 
@@ -260,6 +284,7 @@ When the database is lost, everything since the last backup is missing: orders, 
    - looks through **Staff**, ends the access of anyone who has left, and makes a link for everyone else;
    - registers the shop's computers again under **Computers**;
    - compares **Prices** with the current ones;
+   - connects the number again under **WhatsApp messages**, if the shop used it and its connection was lost too;
    - checks each order in the list **Not checked** at the shop. One that nobody can explain stays blocked.
 6. Take in the orders again that came after the backup, going by the bags and paper tickets. Put the old number after the customer's name, such as `Ibu Sari (W-0017)`, because that is the one on their paper ticket and the search finds it there. Write the new number on the bag, and on the paper ticket when they come. If a customer had paid already, record the payment without asking for money.
 

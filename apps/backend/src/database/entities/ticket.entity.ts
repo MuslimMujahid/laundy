@@ -10,6 +10,7 @@ import type {
   TicketCheck as PrismaTicketCheck,
   TicketLine as PrismaTicketLine,
 } from '../../generated/prisma/client';
+import type { TicketMessage } from './message.entity';
 import type { Recovery } from './recovery.entity';
 
 export type TicketLine = Pick<
@@ -116,6 +117,7 @@ export type Ticket = Pick<
   | 'reference'
   | 'customerName'
   | 'customerPhone'
+  | 'whatsappUpdates'
   | 'intakeAt'
   | 'promisedAt'
   | 'timeZone'
@@ -140,6 +142,17 @@ export type Ticket = Pick<
   recovery: Recovery | null;
   /** Newest first. */
   checks: TicketCheck[];
+  /** WhatsApp messages to the customer, sent or not. Oldest first. */
+  messages: TicketMessage[];
+};
+
+/** Somebody who has been here before, as the last ticket has them. */
+export type Customer = {
+  name: string;
+  phone: string;
+  /** What they said about WhatsApp messages. */
+  whatsappUpdates: boolean;
+  lastOrderAt: Date;
 };
 
 /** A ticket as lists and search results need it. */
@@ -149,6 +162,7 @@ export type TicketSummary = Pick<
   | 'reference'
   | 'customerName'
   | 'customerPhone'
+  | 'whatsappUpdates'
   | 'intakeAt'
   | 'promisedAt'
   | 'timeZone'
@@ -162,6 +176,7 @@ export type TicketSummary = Pick<
   lines: Pick<TicketLine, 'label' | 'progress'>[];
   /** Null until the customer has paid in full. */
   payment: Pick<PrismaPayment, 'actionId'> | null;
+  messages: TicketMessage[];
 };
 
 export type TicketAction = Pick<

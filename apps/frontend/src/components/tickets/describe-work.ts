@@ -1,14 +1,17 @@
 import type { ListedTicket } from "@/lib/services/api/tickets/tickets.api";
 import { describeShopDay, formatShopClock } from "@/lib/utils/shop-time";
 
-/** What stops everyone from going on with a ticket. */
+/** What needs someone's attention before the usual next step. */
 export function describeWarnings({
   isUnchecked,
   isOnHold,
-}: Pick<ListedTicket, "isUnchecked" | "isOnHold">): string[] {
+  needsCall,
+}: Pick<ListedTicket, "isUnchecked" | "isOnHold"> &
+  Partial<Pick<ListedTicket, "needsCall">>): string[] {
   return [
     ...(isUnchecked ? ["Not checked"] : []),
     ...(isOnHold ? ["On hold"] : []),
+    ...(needsCall ? ["Call the customer"] : []),
   ];
 }
 

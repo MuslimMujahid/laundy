@@ -33,6 +33,10 @@ export const ErrorCodes = {
   NOT_PAID: 'NOT_PAID',
   /** Photos can't be stored or read right now. Nothing was saved. */
   PHOTO_STORAGE_UNAVAILABLE: 'PHOTO_STORAGE_UNAVAILABLE',
+  /** The server can't reach its WhatsApp service, or that can't reach WhatsApp. */
+  WHATSAPP_UNAVAILABLE: 'WHATSAPP_UNAVAILABLE',
+  /** The shop's number isn't connected with WhatsApp. */
+  WHATSAPP_NOT_LINKED: 'WHATSAPP_NOT_LINKED',
   /** An owner first has to say what became of the ticket since the backup. */
   NOT_CHECKED: 'NOT_CHECKED',
   /** The ticket doesn't wait for a check, or not any more. */

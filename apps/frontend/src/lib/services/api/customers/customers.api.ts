@@ -1,0 +1,25 @@
+import { api } from "@/lib/services/api/api";
+import type { ApiResponse } from "@/lib/services/api/api.types";
+
+/** Someone who has been here before, as written on their last ticket. */
+export type Customer = {
+  name: string;
+  phone: string;
+  /** What they said about WhatsApp messages. */
+  whatsappUpdates: boolean;
+  lastOrderAt: string;
+};
+
+export type CustomerSearchVariables = { membershipId: string; query: string };
+
+/** Sent in the body, so that names and numbers never appear in an address. */
+export async function searchCustomers(
+  variables: CustomerSearchVariables,
+): Promise<ApiResponse<Customer[]>> {
+  const response = await api.post<ApiResponse<Customer[]>>(
+    "/customers/search",
+    variables,
+  );
+
+  return response.data;
+}

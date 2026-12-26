@@ -8,7 +8,11 @@ import {
 } from "@/components/ui/field";
 import { useAppForm } from "@/lib/hooks/forms";
 import { useNow } from "@/lib/hooks/use-now";
-import type { CurrentRates } from "@/lib/services/api/shop/shop.api";
+import type { Customer } from "@/lib/services/api/customers/customers.api";
+import type {
+  CurrentRates,
+  ShopSession,
+} from "@/lib/services/api/shop/shop.api";
 import type { CreateTicketVariables } from "@/lib/services/api/tickets/tickets.api";
 import {
   formatRupiah,
@@ -16,17 +20,20 @@ import {
   previewAmount,
 } from "@/lib/utils/pricing";
 import { describeDayAndTime, shopTimeToInstant } from "@/lib/utils/shop-time";
+import { toWhatsappNumber } from "@/lib/utils/whatsapp-number";
 import { createIntakeSchema, type IntakeInput } from "./intake-schema";
-import { TextField } from "@/components/forms/text-field";
+import { CustomerField } from "./customer-field";
 import { QuantityField } from "./order-fields";
 import { OrderSummary } from "./order-summary";
 import { PromiseField } from "./promise-field";
+import { WhatsappField } from "./whatsapp-field";
 
 const GROUP_ERROR_ID = "quantities-error";
 
 type IntakeFormProps = {
   rates: CurrentRates;
-  timeZone: string;
+  shop: Pick<ShopSession["shop"], "timeZone" | "sendsWhatsapp">;
+  membershipId: string;
   /** What happened to the last save. Shown beside the Save button. */
   status: ReactNode;
   /** Why saving isn't possible right now, or null when it is. */
@@ -41,6 +48,7 @@ type IntakeFormProps = {
 const defaultValues: IntakeInput = {
   customerName: "",
   customerPhone: "",
+  whatsappUpdates: false,
   promisedAt: "",
   quantities: {},
 };
@@ -63,12 +71,14 @@ function toLines(
 
 export function IntakeForm({
   rates,
-  timeZone,
+  shop,
+  membershipId,
   status,
   blockedReason,
   mustConfirmTotal,
   onSubmit,
 }: IntakeFormProps) {
+  const { timeZone } = shop;
   const schema = createIntakeSchema(rates.services, timeZone);
   const now = useNow().wall;
 
@@ -76,8 +86,13 @@ export function IntakeForm({
     defaultValues,
     validators: { onSubmit: schema },
     onSubmit: async ({ value }) => {
-      const { customerName, customerPhone, promisedAt, quantities } =
-        schema.parse(value);
+      const {
+        customerName,
+        customerPhone,
+        promisedAt,
+        quantities,
+        whatsappUpdates,
+      } = schema.parse(value);
 
       const instant = shopTimeToInstant(promisedAt, timeZone);
 
@@ -91,6 +106,8 @@ export function IntakeForm({
         rateListVersion: rates.version,
         customerName,
         customerPhone: customerPhone || undefined,
+        // The owner may have turned messages off while this was open.
+        whatsappUpdates: whatsappUpdates && shop.sendsWhatsapp,
         promisedAt: instant.toISOString(),
         lines: toLines(quantities, rates).map(({ service, quantity }) => ({
           serviceId: service.serviceId,
@@ -109,6 +126,32 @@ export function IntakeForm({
     }));
   }
 
+  // Unticking the messages is the other way to put this right.
+  function clearPhoneError() {
+    form.setFieldMeta("customerPhone", (meta) => ({
+      ...meta,
+      errorMap: { ...meta.errorMap, onSubmit: undefined },
+    }));
+  }
+
+  const customerSearch = {
+    membershipId,
+    timeZone,
+    now,
+    onChoose: ({ name, phone, whatsappUpdates }: Customer) => {
+      form.setFieldValue("customerName", name);
+      form.setFieldValue("customerPhone", phone);
+
+      if (shop.sendsWhatsapp) {
+        // An old number may be one that can't get messages.
+        form.setFieldValue(
+          "whatsappUpdates",
+          whatsappUpdates && toWhatsappNumber(phone) !== null,
+        );
+      }
+    },
+  };
+
   return (
     <form
       noValidate
@@ -120,34 +163,55 @@ export function IntakeForm({
     >
       <FieldGroup className="gap-7 rounded-lg bg-card lg:p-10 lg:pt-9">
         <h1 className="text-2xl font-bold lg:text-3xl">New ticket</h1>
-        <div className="flex flex-col gap-6 @lg/field-group:flex-row @lg/field-group:gap-5">
-          <form.Field name="customerName">
-            {(field) => (
-              <TextField
-                id="customerName"
-                label="Customer name"
-                value={field.state.value}
-                errors={field.state.meta.errors}
-                onBlur={field.handleBlur}
-                onChange={field.handleChange}
-              />
-            )}
-          </form.Field>
+        <FieldGroup>
+          <div className="flex flex-col gap-6 @lg/field-group:flex-row @lg/field-group:gap-5">
+            <form.Field name="customerName">
+              {(field) => (
+                <CustomerField
+                  id="customerName"
+                  label="Customer name"
+                  part="name"
+                  value={field.state.value}
+                  errors={field.state.meta.errors}
+                  onBlur={field.handleBlur}
+                  onChange={field.handleChange}
+                  {...customerSearch}
+                />
+              )}
+            </form.Field>
 
-          <form.Field name="customerPhone">
-            {(field) => (
-              <TextField
-                id="customerPhone"
-                label="Phone number (optional)"
-                type="tel"
-                value={field.state.value}
-                errors={field.state.meta.errors}
-                onBlur={field.handleBlur}
-                onChange={field.handleChange}
-              />
-            )}
-          </form.Field>
-        </div>
+            <form.Field name="customerPhone">
+              {(field) => (
+                <CustomerField
+                  id="customerPhone"
+                  label="Phone number (optional)"
+                  part="phone"
+                  value={field.state.value}
+                  errors={field.state.meta.errors}
+                  onBlur={field.handleBlur}
+                  onChange={field.handleChange}
+                  {...customerSearch}
+                />
+              )}
+            </form.Field>
+          </div>
+
+          {shop.sendsWhatsapp ? (
+            <form.Field
+              name="whatsappUpdates"
+              listeners={{ onChange: clearPhoneError }}
+            >
+              {(field) => (
+                <WhatsappField
+                  id="whatsappUpdates"
+                  isChecked={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={field.handleChange}
+                />
+              )}
+            </form.Field>
+          ) : null}
+        </FieldGroup>
 
         <FieldSet className="gap-0">
           <FieldLegend className="mb-0">Services</FieldLegend>

@@ -36,6 +36,7 @@ async function saveWithPromise(promisedAt: Date) {
           },
         ],
       }),
+    queueMessage: () => Promise.reject(new Error('not used')),
     createTicket: (_, data) => {
       created.push(data);
 
@@ -54,6 +55,7 @@ async function saveWithPromise(promisedAt: Date) {
         cancellation: null,
         recovery: null,
         checks: [],
+        messages: [],
       });
     },
   };

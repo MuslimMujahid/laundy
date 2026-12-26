@@ -7,3 +7,4 @@ export * from './rate.entity';
 export * from './ticket.entity';
 export * from './recovery.entity';
 export * from './payment.entity';
+export * from './message.entity';

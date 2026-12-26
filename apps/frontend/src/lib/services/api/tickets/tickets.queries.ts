@@ -51,6 +51,11 @@ export const ticketQueryOptions = (typedReference: string) => {
   return queryOptions({
     queryKey: ticketQueryKeys.byReference(reference),
     queryFn: () => getTicketByReference(reference),
+    // A message is sent right after the change that it is about.
+    refetchInterval: ({ state }) =>
+      state.data?.data.messages.some((message) => message.state === "waiting")
+        ? 10_000
+        : false,
   });
 };
 

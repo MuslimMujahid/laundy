@@ -23,6 +23,8 @@ export type ShopSession = {
     name: string;
     timeZone: string;
     operatingMode: OperatingMode;
+    /** Whether customers can get WhatsApp messages. */
+    sendsWhatsapp: boolean;
   };
   /** Identifies the signed-in person at this shop. */
   membershipId: string;

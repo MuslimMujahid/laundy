@@ -84,6 +84,7 @@ const READY: Ticket = {
   cancellation: null,
   recovery: null,
   checks: [],
+  messages: [],
 };
 
 const UNFINISHED: Ticket = {

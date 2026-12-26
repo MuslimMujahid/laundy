@@ -72,6 +72,7 @@ const RESTORED: Ticket = {
     startedAt: "2026-12-26T02:00:00.000Z",
   },
   checks: [],
+  messages: [],
 };
 
 const PAYMENT = {

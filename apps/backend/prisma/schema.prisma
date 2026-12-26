@@ -192,6 +192,8 @@ model Shop {
   name             String
   /// IANA time zone, such as Asia/Jakarta.
   timeZone         String
+  /// Since when customers get WhatsApp messages. Null while none are sent.
+  whatsappSince    DateTime?        @db.Timestamptz(3)
   /// Only ever increases, so a ticket reference is never reused. A recovery
   /// raises it, because the numbers given out since the backup aren't known.
   nextTicketNumber Int              @default(1)
@@ -218,6 +220,7 @@ model Shop {
   computers        ShopComputer[]
   recoveries       Recovery[]
   ticketChecks     TicketCheck[]
+  ticketMessages   TicketMessage[]
 
   @@unique([providerId, id])
   @@map("shop")
@@ -396,36 +399,38 @@ model Rate {
 }
 
 model Ticket {
-  id                  String        @id @default(uuid()) @db.Uuid
-  providerId          String        @db.Uuid
-  shopId              String        @db.Uuid
-  shop                Shop          @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  id                  String          @id @default(uuid()) @db.Uuid
+  providerId          String          @db.Uuid
+  shopId              String          @db.Uuid
+  shop                Shop            @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
   reference           String
   customerName        String
   /// As staff typed it.
   customerPhone       String?
   /// The digits of `customerPhone` for searching, with a leading 62 as 0.
   customerPhoneDigits String?
-  intakeAt            DateTime      @db.Timestamptz(3)
-  promisedAt          DateTime      @db.Timestamptz(3)
+  /// Whether the customer agreed to WhatsApp messages about this order.
+  whatsappUpdates     Boolean         @default(false)
+  intakeAt            DateTime        @db.Timestamptz(3)
+  promisedAt          DateTime        @db.Timestamptz(3)
   /// The shop's time zone at intake.
   timeZone            String
   totalIdr            Int
   /// Set exactly while every line is ready.
-  readyAt             DateTime?     @db.Timestamptz(3)
+  readyAt             DateTime?       @db.Timestamptz(3)
   /// Set exactly when the ticket has a collection.
-  collectedAt         DateTime?     @db.Timestamptz(3)
+  collectedAt         DateTime?       @db.Timestamptz(3)
   /// Set exactly when the ticket has a cancellation.
-  cancelledAt         DateTime?     @db.Timestamptz(3)
+  cancelledAt         DateTime?       @db.Timestamptz(3)
   /// Goes up with every correction, so one based on an old page is refused.
-  revision            Int           @default(1)
+  revision            Int             @default(1)
   /// Holds without a resolution. A ticket is only collected while this is 0.
-  openHoldCount       Int           @default(0)
-  actionId            String        @db.Uuid
+  openHoldCount       Int             @default(0)
+  actionId            String          @db.Uuid
   /// Set while nobody has checked what became of the ticket since the backup
   /// that it was restored from. Until then almost nothing about it can change.
-  recoveryId          String?       @db.Uuid
-  recovery            Recovery?     @relation(fields: [providerId, shopId, recoveryId], references: [providerId, shopId, id], onDelete: Restrict)
+  recoveryId          String?         @db.Uuid
+  recovery            Recovery?       @relation(fields: [providerId, shopId, recoveryId], references: [providerId, shopId, id], onDelete: Restrict)
   checks              TicketCheck[]
   lines               TicketLine[]
   lineChanges         LineChange[]
@@ -435,6 +440,7 @@ model Ticket {
   holds               Hold[]
   corrections         Correction[]
   cancellation        Cancellation?
+  messages            TicketMessage[]
 
   @@unique([shopId, reference])
   @@unique([shopId, actionId])
@@ -714,4 +720,45 @@ model TicketCheck {
   @@unique([ticketId, recoveryId])
   @@unique([providerId, shopId, ticketId, actionId])
   @@map("ticket_check")
+}
+
+enum MessageKind {
+  /// The order was taken in.
+  received
+  /// Everything is ready to be collected.
+  ready
+}
+
+enum MessageFailure {
+  not_on_whatsapp
+  /// WhatsApp or GOWA won't take this message, however often it is tried.
+  refused
+}
+
+/// A WhatsApp message to the customer. It is saved together with what it is
+/// about, and sent afterwards, so no ticket ever waits for WhatsApp.
+model TicketMessage {
+  id            String          @id @default(uuid()) @db.Uuid
+  providerId    String          @db.Uuid
+  shopId        String          @db.Uuid
+  shop          Shop            @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId      String          @db.Uuid
+  ticket        Ticket          @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  kind          MessageKind
+  /// Digits with the country code, as WhatsApp needs them.
+  phone         String
+  createdAt     DateTime        @db.Timestamptz(3)
+  /// Moved before every attempt, so that nobody else tries at the same time.
+  nextAttemptAt DateTime        @db.Timestamptz(3)
+  attempts      Int             @default(0)
+  /// After this the news is too old to send.
+  sendBefore    DateTime        @db.Timestamptz(3)
+  sentAt        DateTime?       @db.Timestamptz(3)
+  /// Set when trying again can't help.
+  failure       MessageFailure?
+
+  /// Nobody gets the same message twice.
+  @@unique([ticketId, kind, phone])
+  @@index([nextAttemptAt])
+  @@map("ticket_message")
 }

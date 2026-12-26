@@ -9,7 +9,9 @@ import {
 } from '../../../database/interfaces';
 import { fingerprintOf } from '../../../shared/actions';
 import { ErrorCodes, conflict, notFound } from '../../../shared/errors';
+import { fittingMessage, newMessage, toQueued } from '../../../shared/messages';
 import { AuthorizeShopService } from '../../shop-session/services';
+import { toMessageBasis } from '../ticket-messages';
 import { requireSameContent } from './repeated-action';
 
 type TicketChange = {
@@ -53,7 +55,8 @@ export class ChangeTicketService {
   /**
    * Makes one change to a ticket per action ID, while no other change at the
    * shop can happen. A repeat returns the ticket as it is now, so `apply` isn't
-   * called and can't refuse because of what the first request changed.
+   * called and can't refuse because of what the first request changed. If the
+   * change is news for the customer, a message about it is saved with it.
    */
   change(
     session: UserSession,
@@ -112,7 +115,21 @@ export class ChangeTicketService {
         },
       });
 
-      return { ticket: changed, isRepeat: false };
+      const message = newMessage(
+        fittingMessage(toMessageBasis(ticket)),
+        fittingMessage(toMessageBasis(changed)),
+      );
+
+      return {
+        ticket: message
+          ? await transaction.queueMessage(
+              access,
+              changed.id,
+              toQueued(message, new Date()),
+            )
+          : changed,
+        isRepeat: false,
+      };
     });
   }
 }

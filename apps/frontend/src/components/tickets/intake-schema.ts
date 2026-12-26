@@ -5,10 +5,13 @@ import type {
 } from "@/lib/services/api/shop/shop.api";
 import { parseQuantity } from "@/lib/utils/pricing";
 import { shopTimeToInstant } from "@/lib/utils/shop-time";
+import { toWhatsappNumber } from "@/lib/utils/whatsapp-number";
 
 export type IntakeInput = {
   customerName: string;
   customerPhone: string;
+  /** The customer agreed to WhatsApp messages. */
+  whatsappUpdates: boolean;
   /** Such as "2026-12-27T17:00", on the shop's clock. */
   promisedAt: string;
   /** What staff typed for each service ID. Blank means not ordered. */
@@ -60,10 +63,23 @@ export function createIntakeSchema(services: ServiceRate[], timeZone: string) {
     .object({
       customerName: z.string().trim().min(1, "Enter the customer's name"),
       customerPhone: z.string().trim(),
+      whatsappUpdates: z.boolean(),
       promisedAt: z.string(),
       quantities: z.record(z.string(), z.string()),
     })
-    .superRefine(({ promisedAt, quantities }, context) => {
+    .superRefine(({ promisedAt, quantities, ...customer }, context) => {
+      if (
+        customer.whatsappUpdates &&
+        !toWhatsappNumber(customer.customerPhone)
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["customerPhone"],
+          message:
+            "Enter a mobile number for WhatsApp, such as 0812 3456 7890, or untick the messages",
+        });
+      }
+
       addPromiseIssue(context, promisedAt, timeZone);
 
       const ordered = services.filter(({ serviceId }) =>

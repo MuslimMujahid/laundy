@@ -1,4 +1,5 @@
 import type { TicketSummary } from '../../database/entities';
+import { isWaitingForCall } from './ticket-messages';
 import { ticketStatus } from './ticket-status';
 
 /** A ticket in a list. The phone number isn't needed there, so it's left out. */
@@ -28,6 +29,8 @@ export function toListedTicket(ticket: TicketSummary, now: Date) {
     /** Late only once the promise has passed, and never when ready. */
     isOverdue:
       !isCancelled && ticket.readyAt === null && ticket.promisedAt < now,
+    /** The customer expects a message that it is ready, but got none. */
+    needsCall: isWaitingForCall(ticket, now),
     unfinishedServices: ticket.lines
       .filter(({ progress }) => progress !== 'ready')
       .map(({ label }) => label),

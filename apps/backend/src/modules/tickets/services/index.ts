@@ -13,3 +13,4 @@ export * from './open-hold.service';
 export * from './record-payment.service';
 export * from './resolve-hold.service';
 export * from './search-tickets.service';
+export * from './search-customers.service';

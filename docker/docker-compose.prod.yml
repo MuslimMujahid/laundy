@@ -17,6 +17,8 @@ services:
       # Its address inside this stack. The one in .env is for commands that run
       # on the server itself, such as the backup.
       BACKEND_S3_ENDPOINT: http://s3:7070
+      # Only with the whatsapp service below, for which the .env has an address.
+      BACKEND_WHATSAPP_URL: ${BACKEND_WHATSAPP_URL:+http://whatsapp:3000}
     ports:
       - "${BACKEND_PORT}:${BACKEND_PORT}"
     depends_on:
@@ -49,6 +51,26 @@ services:
       retries: 3
     restart: unless-stopped
 
+  # Sends WhatsApp messages from the shops' numbers. Only starts with
+  # `--profile whatsapp`, because Laundy works without it.
+  whatsapp:
+    image: aldinokemal2104/go-whatsapp-web-multidevice:v10.9.0
+    profiles: [whatsapp]
+    environment:
+      APP_BASIC_AUTH: ${BACKEND_WHATSAPP_USER:-}:${BACKEND_WHATSAPP_PASSWORD:-}
+      # QR codes are files there. Whoever scans one connects their number.
+      APP_STATICS_REQUIRE_AUTH: "true"
+      # Laundy only uses the HTTP API.
+      APP_UI_ENABLED: "false"
+      MCP_ENABLED: "false"
+      WHATSAPP_VOIP_ENABLED: "false"
+      # Customers may send photos and videos, which nobody needs here.
+      WHATSAPP_AUTO_DOWNLOAD_MEDIA: "false"
+    volumes:
+      # The connection with WhatsApp. Whoever has it can write as the shop.
+      - whatsapp-data:/app/storages
+    restart: unless-stopped
+
   frontend:
     image: laundy-frontend:prod
     build:
@@ -64,3 +86,4 @@ services:
 
 volumes:
   s3-data:
+  whatsapp-data:

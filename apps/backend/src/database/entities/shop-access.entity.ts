@@ -21,6 +21,8 @@ export type ShopAccess = ShopScope & {
   shopName: Shop['name'];
   timeZone: Shop['timeZone'];
   operatingMode: Shop['operatingMode'];
+  /** Null while customers get no WhatsApp messages. */
+  whatsappSince: Shop['whatsappSince'];
   membershipId: Membership['id'];
   roles: StaffRole[];
   /** The registered computer of a session at the shop. An owner elsewhere has none. */

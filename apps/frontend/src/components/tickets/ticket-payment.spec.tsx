@@ -69,6 +69,7 @@ const UNPAID: Ticket = {
   cancellation: null,
   recovery: null,
   checks: [],
+  messages: [],
 };
 
 const paidBy = (
@@ -567,6 +568,7 @@ function openIntake() {
         name: "Shop A",
         timeZone: "Asia/Jakarta",
         operatingMode: "web",
+        sendsWhatsapp: false,
       }}
       membershipId="ada"
     />,

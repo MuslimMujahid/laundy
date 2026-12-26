@@ -29,6 +29,7 @@ function sessionOf(
           name: shopId,
           timeZone: "Asia/Jakarta",
           operatingMode: "web",
+          sendsWhatsapp: false,
         },
         membershipId,
         staffName: "Bu Ratna",
@@ -80,6 +81,7 @@ const TICKET = {
       cancellation: null,
       recoveries: [],
       checks: [],
+      messages: [],
     },
   },
 };
@@ -342,6 +344,7 @@ describe("the header", () => {
     fireEvent.click(name);
     expect(name.getAttribute("aria-expanded")).toBe("true");
     within(menu).getByRole("link", { name: "Set up two-step sign-in" });
+    within(menu).getByRole("link", { name: "WhatsApp messages" });
 
     const signOut = within(menu).getByRole("button", { name: "Sign out" });
 

@@ -18,6 +18,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as TicketsRouteImport } from './routes/tickets'
 import { Route as TwoStepRouteImport } from './routes/two-step'
+import { Route as WhatsappRouteImport } from './routes/whatsapp'
 import { Route as TicketsIndexRouteImport } from './routes/tickets.index'
 import { Route as TicketsReferenceRouteImport } from './routes/tickets.$reference'
 
@@ -66,6 +67,11 @@ const TwoStepRoute = TwoStepRouteImport.update({
   path: '/two-step',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WhatsappRoute = WhatsappRouteImport.update({
+  id: '/whatsapp',
+  path: '/whatsapp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TicketsIndexRoute = TicketsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/staff': typeof StaffRoute
   '/tickets': typeof TicketsRouteWithChildren
   '/two-step': typeof TwoStepRoute
+  '/whatsapp': typeof WhatsappRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
   '/tickets/': typeof TicketsIndexRoute
 }
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/staff': typeof StaffRoute
   '/two-step': typeof TwoStepRoute
+  '/whatsapp': typeof WhatsappRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
   '/tickets': typeof TicketsIndexRoute
 }
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/staff': typeof StaffRoute
   '/tickets': typeof TicketsRouteWithChildren
   '/two-step': typeof TwoStepRoute
+  '/whatsapp': typeof WhatsappRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
   '/tickets/': typeof TicketsIndexRoute
 }
@@ -128,6 +137,7 @@ export interface FileRouteTypes {
     | '/staff'
     | '/tickets'
     | '/two-step'
+    | '/whatsapp'
     | '/tickets/$reference'
     | '/tickets/'
   fileRoutesByTo: FileRoutesByTo
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/staff'
     | '/two-step'
+    | '/whatsapp'
     | '/tickets/$reference'
     | '/tickets'
   id:
@@ -153,6 +164,7 @@ export interface FileRouteTypes {
     | '/staff'
     | '/tickets'
     | '/two-step'
+    | '/whatsapp'
     | '/tickets/$reference'
     | '/tickets/'
   fileRoutesById: FileRoutesById
@@ -167,6 +179,7 @@ export interface RootRouteChildren {
   StaffRoute: typeof StaffRoute
   TicketsRoute: typeof TicketsRouteWithChildren
   TwoStepRoute: typeof TwoStepRoute
+  WhatsappRoute: typeof WhatsappRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -234,6 +247,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TwoStepRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/whatsapp': {
+      id: '/whatsapp'
+      path: '/whatsapp'
+      fullPath: '/whatsapp'
+      preLoaderRoute: typeof WhatsappRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tickets/': {
       id: '/tickets/'
       path: '/'
@@ -274,6 +294,7 @@ const rootRouteChildren: RootRouteChildren = {
   StaffRoute: StaffRoute,
   TicketsRoute: TicketsRouteWithChildren,
   TwoStepRoute: TwoStepRoute,
+  WhatsappRoute: WhatsappRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

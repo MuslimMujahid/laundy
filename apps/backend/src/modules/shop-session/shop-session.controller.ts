@@ -20,6 +20,7 @@ export class ShopSessionController {
         name: access.shopName,
         timeZone: access.timeZone,
         operatingMode: access.operatingMode,
+        sendsWhatsapp: access.whatsappSince !== null,
       },
       membershipId: access.membershipId,
       staffName: session.user.name,

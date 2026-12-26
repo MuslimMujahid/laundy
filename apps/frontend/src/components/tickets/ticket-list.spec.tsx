@@ -55,6 +55,7 @@ function ticket(
     cancelledAt: null,
     isOnHold: false,
     isUnchecked: false,
+    needsCall: false,
     isOverdue: false,
     unfinishedServices: ["Bed Cover"],
     ...changes,
@@ -73,6 +74,7 @@ class FakeBackend {
       name: "Laundry A",
       timeZone: "Asia/Jakarta",
       operatingMode: "web",
+      sendsWhatsapp: false,
     },
     membershipId: "ada",
     staffName: "Ada",
@@ -804,6 +806,15 @@ it("marks a ticket on hold in a list and in search results", async () => {
 
   expect(listed.textContent).toContain("On hold");
   expect(listed.textContent).not.toContain("late");
+});
+
+it("017 A6: marks a ticket whose customer still needs a call", async () => {
+  backend.lists.unfinished = [ticket("W-1", { needsCall: true })];
+  await open();
+
+  const listed = await screen.findByRole("listitem");
+
+  expect(listed.textContent).toContain("Call the customer");
 });
 
 describe("who can see tickets", () => {

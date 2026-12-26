@@ -222,7 +222,7 @@ type AccountMenuProps = {
   children: ReactNode;
 };
 
-/** What an owner does for their own account. Always open in a phone's menu. */
+/** What an owner sets up once, for their account or for the shop. Always open in a phone's menu. */
 function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -297,6 +297,16 @@ function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
           {session.secondFactor
             ? "Two-step sign-in"
             : "Set up two-step sign-in"}
+        </Link>
+        <Link
+          to="/whatsapp"
+          className={cn(MENU_ITEM, "lg:py-1 lg:font-semibold")}
+          onClick={() => {
+            setIsOpen(false);
+            onChoose();
+          }}
+        >
+          WhatsApp messages
         </Link>
         {children}
       </div>

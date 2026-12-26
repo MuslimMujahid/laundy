@@ -1,10 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infra/prisma';
+import type { QueuedMessage } from '../../shared/messages';
 import type { PaginationInput } from '../../shared/pagination';
-import { Correction, Hold, ShopScope, Ticket, TicketAction } from '../entities';
+import {
+  Correction,
+  Customer,
+  Hold,
+  ShopScope,
+  Ticket,
+  TicketAction,
+} from '../entities';
 import type {
   CreateTicketData,
+  CustomerSearchQuery,
   IIntakeTransaction,
   ITicketRepository,
   ITicketTransaction,
@@ -23,143 +32,10 @@ import type {
   TicketPage,
   TicketSearchQuery,
 } from '../interfaces';
+import { queueMessage } from './prisma-message.repository';
 import { findCurrentRates } from './prisma-rate.repository';
 import { PrismaShopTransaction } from './prisma-shop-transaction';
-
-/** Who took an action, and when. */
-const actionSelect = {
-  createdAt: true,
-  membership: { select: { user: { select: { name: true } } } },
-} as const satisfies Prisma.ActionSelect;
-
-const recoverySelect = {
-  recordsUntil: true,
-  startedAt: true,
-} as const satisfies Prisma.RecoverySelect;
-
-const ticketSelect = {
-  id: true,
-  reference: true,
-  customerName: true,
-  customerPhone: true,
-  intakeAt: true,
-  promisedAt: true,
-  timeZone: true,
-  totalIdr: true,
-  readyAt: true,
-  revision: true,
-  lines: {
-    select: {
-      id: true,
-      serviceId: true,
-      label: true,
-      unit: true,
-      quantity: true,
-      unitPriceIdr: true,
-      amountIdr: true,
-      progress: true,
-      revision: true,
-      completedAt: true,
-    },
-    orderBy: { position: 'asc' },
-  },
-  lineChanges: {
-    select: {
-      actionId: true,
-      lineId: true,
-      kind: true,
-      reason: true,
-      action: { select: actionSelect },
-    },
-    orderBy: [{ action: { createdAt: 'desc' } }, { revision: 'desc' }],
-  },
-  payment: {
-    select: {
-      actionId: true,
-      amountIdr: true,
-      method: true,
-      photoKey: true,
-      missingPhotoReason: true,
-      action: { select: actionSelect },
-    },
-  },
-  collection: {
-    select: { actionId: true, action: { select: actionSelect } },
-  },
-  holds: {
-    select: {
-      actionId: true,
-      kind: true,
-      reason: true,
-      note: true,
-      proof: true,
-      action: { select: actionSelect },
-      resolvedAction: { select: { actionId: true, ...actionSelect } },
-    },
-    orderBy: { action: { createdAt: 'desc' } },
-  },
-  corrections: {
-    select: {
-      actionId: true,
-      revision: true,
-      reason: true,
-      customerNameBefore: true,
-      customerNameAfter: true,
-      customerPhoneBefore: true,
-      customerPhoneAfter: true,
-      promisedAtBefore: true,
-      promisedAtAfter: true,
-      totalIdrBefore: true,
-      totalIdrAfter: true,
-      lines: {
-        select: {
-          lineId: true,
-          quantityBefore: true,
-          quantityAfter: true,
-          amountIdrBefore: true,
-          amountIdrAfter: true,
-        },
-        orderBy: { line: { position: 'asc' } },
-      },
-      action: { select: actionSelect },
-    },
-    orderBy: { revision: 'desc' },
-  },
-  cancellation: {
-    select: { actionId: true, reason: true, action: { select: actionSelect } },
-  },
-  recovery: { select: recoverySelect },
-  checks: {
-    select: {
-      actionId: true,
-      result: true,
-      recovery: { select: recoverySelect },
-      action: { select: actionSelect },
-    },
-    orderBy: { action: { createdAt: 'desc' } },
-  },
-} as const satisfies Prisma.TicketSelect;
-
-const summarySelect = {
-  id: true,
-  reference: true,
-  customerName: true,
-  customerPhone: true,
-  intakeAt: true,
-  promisedAt: true,
-  timeZone: true,
-  totalIdr: true,
-  readyAt: true,
-  collectedAt: true,
-  cancelledAt: true,
-  openHoldCount: true,
-  recoveryId: true,
-  lines: {
-    select: { label: true, progress: true },
-    orderBy: { position: 'asc' },
-  },
-  payment: { select: { actionId: true } },
-} as const satisfies Prisma.TicketSelect;
+import { summarySelect, ticketSelect } from './ticket-select';
 
 type TicketRow = Prisma.TicketGetPayload<{ select: typeof ticketSelect }>;
 
@@ -650,6 +526,16 @@ class PrismaTicketTransaction
     return this.loadTicket(ticketId);
   }
 
+  async queueMessage(
+    scope: ShopScope,
+    ticketId: string,
+    message: QueuedMessage,
+  ): Promise<Ticket> {
+    await queueMessage(this.tx, scope, ticketId, message);
+
+    return this.loadTicket(ticketId);
+  }
+
   private async loadTicket(id: string): Promise<Ticket> {
     return toTicket(
       await this.tx.ticket.findUniqueOrThrow({
@@ -832,6 +718,36 @@ export class PrismaTicketRepository implements ITicketRepository {
       },
       page,
     );
+  }
+
+  searchCustomers(
+    { providerId, shopId }: ShopScope,
+    { name, phone, limit }: CustomerSearchQuery,
+  ): Promise<Customer[]> {
+    const contains = (text: string) => `%${escapeLike(text)}%`;
+
+    return this.prisma.$queryRaw<Customer[]>`
+      SELECT * FROM (
+        SELECT DISTINCT ON (lower("customerName"), "customerPhoneDigits")
+          "customerName" AS "name",
+          "customerPhone" AS "phone",
+          "whatsappUpdates",
+          "intakeAt" AS "lastOrderAt"
+        FROM "ticket"
+        WHERE "providerId" = ${providerId}::uuid
+          AND "shopId" = ${shopId}::uuid
+          AND "customerPhoneDigits" IS NOT NULL
+          AND (
+            "customerName" ILIKE ${contains(name)}
+            OR "customerPhoneDigits" LIKE ${phone && contains(phone.part)}
+            OR "customerPhoneDigits" LIKE ${phone?.start ? `${phone.start}%` : null}
+          )
+        ORDER BY lower("customerName"), "customerPhoneDigits",
+          "intakeAt" DESC, "id"
+      ) customer
+      ORDER BY "lastOrderAt" DESC, "name", "phone"
+      LIMIT ${limit}
+    `;
   }
 
   /** The tickets and their total come from one snapshot, so they agree. */

@@ -9,3 +9,5 @@ export * from './second-factor.repository.interface';
 export * from './recovery.repository.interface';
 export * from './payment.repository.interface';
 export * from './photo.repository.interface';
+export * from './message.repository.interface';
+export * from './whatsapp.repository.interface';

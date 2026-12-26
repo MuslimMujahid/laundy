@@ -10,6 +10,7 @@ import { ResponseInterceptor } from './shared/response';
 import { AuthModule } from './infra/auth';
 import { PrismaModule } from './infra/prisma';
 import { StorageModule } from './infra/storage';
+import { WhatsappModule } from './infra/whatsapp';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { RatesModule } from './modules/rates/rates.module';
 import { RecoveryModule } from './modules/recovery/recovery.module';
@@ -19,6 +20,7 @@ import { ShopSessionModule } from './modules/shop-session/shop-session.module';
 import { StaffModule } from './modules/staff/staff.module';
 import { TicketsModule } from './modules/tickets/tickets.module';
 import { UsersModule } from './modules/users/users.module';
+import { MessagesModule } from './modules/messages/messages.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -68,6 +70,24 @@ function parseOrigin(
   return url.origin;
 }
 
+/** All three or nothing: a service without a password isn't safe. */
+function parseWhatsapp(config: Record<string, unknown>) {
+  const url = config.BACKEND_WHATSAPP_URL;
+
+  if (url === undefined || url === '') {
+    return { BACKEND_WHATSAPP_URL: undefined };
+  }
+
+  return {
+    BACKEND_WHATSAPP_URL: parseOrigin(config, 'BACKEND_WHATSAPP_URL'),
+    BACKEND_WHATSAPP_USER: requireString(config, 'BACKEND_WHATSAPP_USER'),
+    BACKEND_WHATSAPP_PASSWORD: requireString(
+      config,
+      'BACKEND_WHATSAPP_PASSWORD',
+    ),
+  };
+}
+
 export function validateEnvironment(
   config: Record<string, unknown>,
 ): Record<string, unknown> {
@@ -97,6 +117,7 @@ export function validateEnvironment(
     BACKEND_S3_REGION: config.BACKEND_S3_REGION
       ? requireString(config, 'BACKEND_S3_REGION')
       : 'us-east-1',
+    ...parseWhatsapp(config),
     BACKEND_AUTH_SECRET: requireString(config, 'BACKEND_AUTH_SECRET'),
     BACKEND_AUTH_URL:
       typeof authUrl === 'string' && authUrl.trim() !== ''
@@ -123,6 +144,7 @@ function preventCaching(
     }),
     PrismaModule,
     StorageModule,
+    WhatsappModule,
     AuthModule,
     UsersModule,
     ShopSessionModule,
@@ -133,6 +155,7 @@ function preventCaching(
     RecoveryModule,
     StaffModule,
     TicketsModule,
+    MessagesModule,
   ],
   controllers: [AppController],
   providers: [AppService, AllExceptionsFilter, ResponseInterceptor],

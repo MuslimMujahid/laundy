@@ -1,4 +1,5 @@
 import type { LineProgress, Ticket, TicketLine } from '../../database/entities';
+import { describeMessages } from './ticket-messages';
 
 export type TicketStatus = LineProgress | 'collected' | 'cancelled';
 
@@ -30,6 +31,7 @@ export function ticketStatus(
 export function withStatus(ticket: Ticket) {
   return {
     ...ticket,
+    messages: describeMessages(ticket, new Date()),
     status: ticketStatus(ticket.lines, {
       isCollected: ticket.collection !== null,
       isCancelled: ticket.cancellation !== null,

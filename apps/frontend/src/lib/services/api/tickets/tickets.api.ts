@@ -130,6 +130,17 @@ export type TicketCheck = Recovery & {
   checkedAt: string;
 };
 
+/** A WhatsApp message to the customer. */
+export type TicketMessage = {
+  kind: "received" | "ready";
+  /** Digits with the country code. */
+  phone: string;
+} & (
+  | { state: "sent"; sentAt: string }
+  | { state: "waiting" }
+  | { state: "failed"; reason: "not_on_whatsapp" | "refused" | "too_late" }
+);
+
 export type Ticket = {
   id: string;
   reference: string;
@@ -160,6 +171,8 @@ export type Ticket = {
   recovery: Recovery | null;
   /** Newest first. */
   checks: TicketCheck[];
+  /** Oldest first. Leaves out what won't be sent any more. */
+  messages: TicketMessage[];
 };
 
 export const TICKET_LISTS = [
@@ -192,6 +205,8 @@ export type ListedTicket = Pick<
   isUnchecked: boolean;
   /** Judged by the server's clock when it answered. */
   isOverdue: boolean;
+  /** The customer expects a message that it is ready, but got none. */
+  needsCall: boolean;
   unfinishedServices: string[];
 };
 
@@ -210,6 +225,8 @@ export type CreateTicketVariables = {
   rateListVersion: number;
   customerName: string;
   customerPhone?: string;
+  /** The customer agreed to WhatsApp messages about this order. */
+  whatsappUpdates: boolean;
   promisedAt: string;
   lines: { serviceId: string; quantity: number }[];
 };

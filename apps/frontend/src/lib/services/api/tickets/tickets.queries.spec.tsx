@@ -41,6 +41,7 @@ it("fails a save made while offline instead of sending it on reconnect", async (
       membershipId: "ada",
       rateListVersion: 1,
       customerName: "Ibu Sari",
+      whatsappUpdates: false,
       promisedAt: "2099-12-28T07:00:00.000Z",
       lines: [],
     }),
@@ -83,6 +84,7 @@ const TICKET: Ticket = {
   cancellation: null,
   recovery: null,
   checks: [],
+  messages: [],
 };
 
 const LATER = { staffName: "Ibu Rina", reason: "Changed their mind" };

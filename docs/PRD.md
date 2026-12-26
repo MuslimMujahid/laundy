@@ -19,7 +19,7 @@ This is the single product reference for the pilot. Use the identifiers below in
 
 **Confirmed scope.** Two user-facing apps share one NestJS backend and PostgreSQL database. The TanStack Start web app supports staff operations at the shop and the owner dashboard under separate permissions. The Flutter mobile app supports online and offline work. The owner dashboard is part of the web app.
 
-**Proposed controls.** Server approval for web-only transactions and a designated phone for hybrid transactions need review before live use. Printing remains P1. Customer lookup uses ticket details without requiring a customer account.
+**Proposed controls.** Server approval for web-only transactions and a designated phone for hybrid transactions need review before live use. Printing remains P1. Customer lookup uses ticket details without requiring a customer account. At intake it also suggests customers who have been here before (IN-01).
 
 ### Retained decisions
 
@@ -68,7 +68,7 @@ Counter and processing staff use an installed Android app. They must be able to 
 
 **Excluded from this pilot.** Partial collection, deposits, credit, online payment processing, accounting, delivery, multi-branch transfers, customer logins offline browser operations and any requirement for a permanent local server. Separate tickets at intake cover different pickup times. No automatic price changes on existing tickets.
 
-**P1 candidates.** Evaluate printing if copied ticket numbers cause errors. Evaluate overdue notifications if owners miss delays despite the list. Do not send customer messages or add paid services as part of the pilot.
+**P1 candidates.** Evaluate printing if copied ticket numbers cause errors. Evaluate overdue notifications if owners miss delays despite the list. Do not add paid services as part of the pilot. Customer messages were excluded too, until the project owner asked for them on 26 December 2026 (MSG-01).
 
 ## 3. Roles and authority
 
@@ -119,6 +119,8 @@ A counter employee records a customer name, a unique ticket number, optional pho
 **Proposed details.** Generate a unique, readable reference even offline. Never reuse a reference after cancellation. Retrying the same save must return the same ticket. Let staff search the shop's available tickets by reference, name or supplied phone number. Keep a physical label on each bag with the shared ticket reference. Confirm whether individual bag numbers are needed.
 
 **Confirmed on 25 December 2026.** Search covers every ticket in the shop, including collected and cancelled ones, and shows each ticket's status. `0812…`, `+62 812…` and `62-812…` count as the same phone number.
+
+**Confirmed on 26 December 2026 by the project owner.** Counter staff don't ask a returning customer for everything again. While they type a name or number at intake, Laundy suggests customers from the shop's own earlier tickets, and choosing one fills in the form. There is still no customer account or separate customer record. See [spec 016](../specs/016_returning_customers.md).
 
 ### RATE-01 · Preserve the price at intake · P0 · Confirmed
 
@@ -174,6 +176,14 @@ One promised time governs the entire ticket. An unfinished active ticket is over
 **Proposed.** Sort overdue tickets by earliest promise. Show unfinished services and the original promise. Retain actual completion for later review. Exclude cancelled and collected orders from both active lists. Use the shop's local time.
 
 **Confirmed on 26 December 2026, under the project owner's standing agreement to recommended answers.** The owner at the shop may change a promise under EXC-01, with a reason. The history keeps the original.
+
+### MSG-01 · Tell the customer on WhatsApp · P1 · Confirmed
+
+A customer who agrees gets one WhatsApp message when the order is taken in, and one when everything is ready. The messages come from the shop's own number through [GOWA](https://github.com/aldinokemal/go-whatsapp-web-multidevice), which runs on the shop's server and costs nothing. WhatsApp hasn't approved GOWA and may ban a number that uses it, so the shop uses a separate one. See [spec 017](../specs/017_whatsapp_messages.md).
+
+**Acceptance.** Intake, progress and collection work the same while WhatsApp is down. Nobody gets a message without agreeing, or the same message twice. An order on hold, reopened, collected or cancelled is never announced as ready. When a customer couldn't be told that the order is ready, staff see that they have to call.
+
+**Open.** How long to keep the chats that GOWA stores. It needs them to recognise a repeated message, and deletes them when the owner disconnects the number.
 
 ### PAY-01 · Record full payment · P0 · Confirmed
 
@@ -352,17 +362,17 @@ Run the first shop alongside paper until differences are reconciled. Preserve ph
 
 ## 11. Open decisions and agent boundaries
 
-| Needed before          | Decision                                                                                                               | Why it matters                                                      |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Web pilot              | Supported browsers and computer inventory. Settled in SEC-01: shared-session timeout and how to verify at-shop access  | A role or a dashboard link alone cannot establish physical presence |
-| Transaction rollout    | Approve AUTH-02, including server authority for web-only shops, designated phone for hybrid shops and mode transitions | Avoid competing counter actions during an outage                    |
-| Physical Android trial | Personal phone models and Android versions, build availability, network restrictions and expected peak load            | Defines compatibility and what the timing evidence covers           |
-| Shop use               | Physical bag identifiers. Confirm with the shop owner the corrected weight and lost-ticket proof in EXC-01             | Keeps quotes and physical items traceable                           |
-| Live handover          | Initial assignment, exceptional recovery without release, and conflict resolution options                              | Avoids simultaneous authority and duplicate handovers               |
-| Android release        | Minimum version after inventory and private test account readiness                                                     | Defines install and update eligibility                              |
-| Owner reporting        | Active shift membership and shop time zone                                                                             | Prevents misleading overdue counts                                  |
-| Real customer data     | Personal device safeguards, retention, backup operator, acceptable loss and recovery time                              | Prevents unsupported security and recovery claims                   |
-| Commercial rollout     | Setup budget, monthly cost ceiling, daily volume, pilot date and maintenance owner                                     | Establishes whether individual deployments are sustainable          |
+| Needed before          | Decision                                                                                                                        | Why it matters                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Web pilot              | Supported browsers and computer inventory. Settled in SEC-01: shared-session timeout and how to verify at-shop access           | A role or a dashboard link alone cannot establish physical presence |
+| Transaction rollout    | Approve AUTH-02, including server authority for web-only shops, designated phone for hybrid shops and mode transitions          | Avoid competing counter actions during an outage                    |
+| Physical Android trial | Personal phone models and Android versions, build availability, network restrictions and expected peak load                     | Defines compatibility and what the timing evidence covers           |
+| Shop use               | Physical bag identifiers. Confirm with the shop owner the corrected weight and lost-ticket proof in EXC-01                      | Keeps quotes and physical items traceable                           |
+| Live handover          | Initial assignment, exceptional recovery without release, and conflict resolution options                                       | Avoids simultaneous authority and duplicate handovers               |
+| Android release        | Minimum version after inventory and private test account readiness                                                              | Defines install and update eligibility                              |
+| Owner reporting        | Active shift membership and shop time zone                                                                                      | Prevents misleading overdue counts                                  |
+| Real customer data     | Personal device safeguards, retention of tickets, photos and WhatsApp chats, backup operator, acceptable loss and recovery time | Prevents unsupported security and recovery claims                   |
+| Commercial rollout     | Setup budget, monthly cost ceiling, daily volume, pilot date and maintenance owner                                              | Establishes whether individual deployments are sustainable          |
 
 Record decisions in this PRD before relying on them. Agents may propose technical options and estimate effort. They may not choose a paid provider, publish customer data, widen permissions, remove offline sharing, permit unpaid or partial handover, or substitute assumptions for missing evidence.
 

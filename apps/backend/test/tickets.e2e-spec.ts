@@ -367,6 +367,7 @@ describe('Ticket intake (e2e)', () => {
             name: shop.shop.name,
             timeZone: 'Asia/Jakarta',
             operatingMode: 'web',
+            sendsWhatsapp: false,
           },
           membershipId: membership.id,
           staffName: user.name,
@@ -508,6 +509,7 @@ describe('Ticket intake (e2e)', () => {
       intake.createTicket(scope, {
         customerName: 'Ibu Sari',
         customerPhone: null,
+        whatsappUpdates: false,
         customerPhoneDigits: null,
         intakeAt: new Date(),
         promisedAt: new Date('2099-12-28T07:00:00Z'),

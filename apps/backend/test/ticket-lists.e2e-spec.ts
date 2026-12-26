@@ -275,6 +275,7 @@ describe('Ticket lists and search (e2e)', () => {
         'isOverdue',
         'isPaid',
         'isUnchecked',
+        'needsCall',
         'promisedAt',
         'readyAt',
         'reference',

@@ -19,6 +19,7 @@ const SHOP = {
   name: "Shop A",
   timeZone: "Asia/Jakarta",
   operatingMode: "web",
+  sendsWhatsapp: false,
 } as const;
 
 const STORAGE_KEY = "laundy.pending-intake.shop-a";
@@ -45,6 +46,7 @@ const TICKET = {
   cancellation: null,
   recovery: null,
   checks: [],
+  messages: [],
 };
 
 type Reply = { status: number; data: unknown } | "no reply";
@@ -127,6 +129,10 @@ class FakeBackend {
 
     if (method === "get" && url === "/tickets/by-reference/W-0001") {
       return { status: 200, data: { data: TICKET } };
+    }
+
+    if (method === "post" && url === "/customers/search") {
+      return { status: 200, data: { data: [] } };
     }
 
     if (method === "get" && url?.startsWith("/actions/")) {
@@ -231,6 +237,7 @@ describe("a save that succeeds", () => {
         membershipId: "ada",
         rateListVersion: 1,
         customerName: "Ibu Sari",
+        whatsappUpdates: false,
         promisedAt: "2026-12-28T07:00:00.000Z",
         lines: [
           { serviceId: "bed", quantity: 1 },

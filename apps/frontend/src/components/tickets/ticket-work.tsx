@@ -17,8 +17,10 @@ import {
 } from "./ticket-corrections";
 import { TicketHistory } from "./ticket-history";
 import { TicketHolds, useHoldWork } from "./ticket-holds";
+import { TicketMessages } from "./ticket-messages";
 import { TicketPayment, usePayment } from "./ticket-payment";
 import { ReopenPart, TicketServices, useLineWork } from "./ticket-progress";
+import { TicketSection } from "./ticket-section";
 import { Answers } from "./work-card";
 
 export type TicketPerson = {
@@ -175,6 +177,13 @@ export function TicketWork({
           />
         ) : null}
       </section>
+      {ticket.messages.length > 0 ? (
+        <TicketSection title="WhatsApp messages" className="rounded-lg bg-card">
+          <div className="px-4 py-4 lg:px-6">
+            <TicketMessages ticket={ticket} now={now} />
+          </div>
+        </TicketSection>
+      ) : null}
       <TicketServices
         ticket={ticket}
         work={lineWork}

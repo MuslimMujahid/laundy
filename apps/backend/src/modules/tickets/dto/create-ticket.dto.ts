@@ -2,6 +2,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsObject,
@@ -56,6 +57,11 @@ export class CreateTicketDto {
   @IsString()
   @NotContains(NUL)
   customerPhone?: string;
+
+  /** The customer agreed to WhatsApp messages about this order. */
+  @IsOptional()
+  @IsBoolean()
+  whatsappUpdates?: boolean;
 
   @IsInstant()
   promisedAt!: string;

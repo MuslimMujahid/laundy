@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { ResponseInterceptor } from './shared/response';
 import { AppModule } from './app.module';
 import { RecoveryService } from './modules/recovery/services';
+import { SendMessagesService } from './modules/messages/services';
 import { AllExceptionsFilter } from './shared/errors';
 
 async function bootstrap(): Promise<void> {
@@ -40,6 +41,9 @@ async function bootstrap(): Promise<void> {
   const port = configService.get<number>('BACKEND_PORT', 5000);
 
   await app.listen(port);
+
+  // Only here: a command or a test has the same services, but sends nothing.
+  app.get(SendMessagesService).start();
 }
 
 bootstrap().catch((error: unknown) => {

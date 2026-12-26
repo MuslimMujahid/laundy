@@ -7,7 +7,13 @@ import {
 } from '../../../database/interfaces';
 import { fingerprintOf } from '../../../shared/actions';
 import { ApiException, ErrorCodes, badRequest } from '../../../shared/errors';
+import {
+  fittingMessage,
+  toQueued,
+  toWhatsappNumber,
+} from '../../../shared/messages';
 import { AuthorizeShopService } from '../../shop-session/services';
+import { toMessageBasis } from '../ticket-messages';
 import { toPhoneDigits } from './phone-digits';
 import { quoteTicket } from './quote-ticket';
 import { requireSameContent } from './repeated-action';
@@ -19,6 +25,8 @@ export type CreateTicketInput = {
   rateListVersion: number;
   customerName: string;
   customerPhone?: string;
+  /** Whether the customer agreed to WhatsApp messages about this order. */
+  whatsappUpdates?: boolean;
   promisedAt: Date;
   lines: { serviceId: string; quantity: number }[];
 };
@@ -36,6 +44,7 @@ function fingerprint(input: CreateTicketInput): string {
       serviceId.toLowerCase(),
       quantity,
     ]),
+    ...(input.whatsappUpdates ? ['whatsapp'] : []),
   ]);
 }
 
@@ -87,9 +96,17 @@ export class CreateTicketService {
         throw badRequest('The promised time must be later than now');
       }
 
-      return intake.createTicket(access, {
+      const customerPhone = input.customerPhone ?? null;
+      const whatsappUpdates = input.whatsappUpdates ?? false;
+
+      if (whatsappUpdates && !toWhatsappNumber(customerPhone)) {
+        throw badRequest('WhatsApp messages need a mobile number');
+      }
+
+      const ticket = await intake.createTicket(access, {
         customerName: input.customerName,
-        customerPhone: input.customerPhone ?? null,
+        customerPhone,
+        whatsappUpdates,
         customerPhoneDigits: toPhoneDigits(input.customerPhone ?? ''),
         intakeAt,
         promisedAt: input.promisedAt,
@@ -103,6 +120,12 @@ export class CreateTicketService {
           sessionId: session.session.id,
         },
       });
+
+      const message = fittingMessage(toMessageBasis(ticket));
+
+      return message
+        ? intake.queueMessage(access, ticket.id, toQueued(message, intakeAt))
+        : ticket;
     });
   }
 }

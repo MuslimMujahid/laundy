@@ -24,6 +24,7 @@ import {
 import { cn } from "@/lib/utils/cn";
 import { hasLongNumber } from "./long-number";
 import { SummaryLines } from "./order-summary";
+import { TicketMessages } from "./ticket-messages";
 import { TicketPayment, usePayment } from "./ticket-payment";
 
 const BLOCKED_REASON_ID = "saved-payment-blocked-reason";
@@ -122,6 +123,7 @@ export function SavedTicket({
               isUncertain={payment.isUncertain}
               now={now}
             />
+            <TicketMessages ticket={ticket} now={now} />
             {ticket.payment || isWebOnly ? null : (
               <p>Payments are recorded on this shop&apos;s designated phone.</p>
             )}

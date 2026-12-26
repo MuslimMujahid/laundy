@@ -30,6 +30,7 @@ export const shopSession = (
     name: "Shop A",
     timeZone: "Asia/Jakarta",
     operatingMode: "web",
+    sendsWhatsapp: false,
   },
   membershipId: "ratna",
   staffName: "Ratna",

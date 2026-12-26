@@ -16,6 +16,7 @@ import type {
   LineChangeKind,
   LineProgress,
   Membership,
+  MessageKind,
   OperatingMode,
   PaymentMethod,
   StaffRole,
@@ -118,6 +119,14 @@ export type TicketBody = {
     startedAt: string;
     staffName: string;
     checkedAt: string;
+  }[];
+  whatsappUpdates: boolean;
+  messages: {
+    kind: MessageKind;
+    phone: string;
+    state: 'sent' | 'waiting' | 'failed';
+    sentAt?: string;
+    reason?: string;
   }[];
 };
 

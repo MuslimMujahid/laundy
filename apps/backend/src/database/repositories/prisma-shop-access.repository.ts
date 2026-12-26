@@ -24,7 +24,14 @@ const SESSION_FIELDS = {
           id: true,
           providerId: true,
           shopId: true,
-          shop: { select: { name: true, timeZone: true, operatingMode: true } },
+          shop: {
+            select: {
+              name: true,
+              timeZone: true,
+              operatingMode: true,
+              whatsappSince: true,
+            },
+          },
           roles: { select: { role: true } },
         },
       },
@@ -85,6 +92,7 @@ export async function findShopAccess(
     shopName: membership.shop.name,
     timeZone: membership.shop.timeZone,
     operatingMode: membership.shop.operatingMode,
+    whatsappSince: membership.shop.whatsappSince,
     membershipId: membership.id,
     roles: membership.roles.map(({ role }) => role),
     computer: shopComputer && { id: shopComputer.id, name: shopComputer.name },

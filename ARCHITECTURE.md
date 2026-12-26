@@ -25,6 +25,7 @@ flowchart TB
   B <-->|HTTPS when online| N
   N --> P[(PostgreSQL)]
   N --> V[(Versity S3 Gateway)]
+  N -.->|Optional| W[GOWA] -.-> X((WhatsApp))
 ```
 
 | Component                            | Responsibility and limit                                                                                                                                                       |
@@ -35,6 +36,7 @@ flowchart TB
 | NestJS                               | One deployable service with separate access, shop configuration, rate, ticket, authority, sync and reporting modules. Both clients use the same online rules.                  |
 | PostgreSQL                           | Durable online history, current ticket views, rate versions, authority assignments, retry outcomes and per-shop change positions. Only the backend holds database credentials. |
 | Versity S3 Gateway                   | Photos of payments, as files on the server's disk. Speaks the S3 protocol, so another S3 service can replace it. Only the backend holds its keys and passes photos on.         |
+| GOWA · MSG-01                        | Optional. Sends WhatsApp messages from each shop's own number, as one device per shop. Unofficial, so WhatsApp may ban a number. Only the backend reaches it.                  |
 
 ### Stack rationale
 
@@ -74,6 +76,8 @@ Flutter preserves a future iOS option. Native Kotlin would simplify direct Andro
 | EXC-01           | Preserve before and after values, owner and reason. Hold lost tickets pending independent proof and owner review. A name alone fails. Paid disputes block release. Refund processing is excluded.                                                                                                                                              |
 
 Use common test fixtures including Rp54,000 before and Rp57,000 after the example rate change, and Rp71 for 0.01 kg at Rp7,050/kg. Validate web quotes against the submitted rate version. If stale, ask staff to confirm the revised quote before saving. Honour valid offline snapshots on upload.
+
+**Customer messages · MSG-01.** The change that a message is about also saves the message, in the same transaction. The backend sends it afterwards, one at a time, and first checks that it is still true. A ticket therefore never waits for WhatsApp. Every attempt has the same idempotency key, made from the ticket, the kind of message and the number, so a lost reply can't cause a second message. News that is too old isn't sent, and staff see that they have to call instead.
 
 ## 4. Delivery and reconciliation
 

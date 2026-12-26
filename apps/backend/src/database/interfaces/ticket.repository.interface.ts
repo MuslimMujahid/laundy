@@ -1,9 +1,11 @@
+import type { QueuedMessage } from '../../shared/messages';
 import type { PaginationInput } from '../../shared/pagination';
 import {
   Cancellation,
   Collection,
   Correction,
   CurrentRates,
+  Customer,
   Hold,
   HoldResolution,
   LineChange,
@@ -29,6 +31,7 @@ export type CreateTicketData = Pick<
   Ticket,
   | 'customerName'
   | 'customerPhone'
+  | 'whatsappUpdates'
   | 'intakeAt'
   | 'promisedAt'
   | 'timeZone'
@@ -118,6 +121,16 @@ export type SaveCheckData = Pick<TicketCheck, 'result' | 'checkedAt'> & {
 /** What every change to a ticket needs, inside a single transaction. */
 interface IActionTransaction extends IShopTransaction {
   findAction(scope: ShopScope, actionId: string): Promise<TicketAction | null>;
+
+  /**
+   * Has this sent to the customer, if the shop sends messages and this number
+   * didn't get it before. Returns the ticket with it.
+   */
+  queueMessage(
+    scope: ShopScope,
+    ticketId: string,
+    message: QueuedMessage,
+  ): Promise<Ticket>;
 }
 
 export interface IIntakeTransaction extends IActionTransaction {
@@ -193,6 +206,10 @@ export type TicketSearchQuery = PaginationInput & {
   phone: { part: string; start: string | null } | null;
 };
 
+/** Finds customers by either, in the same way. */
+export type CustomerSearchQuery = Pick<TicketSearchQuery, 'name' | 'phone'> &
+  Pick<PaginationInput, 'limit'>;
+
 /** One page of tickets, with how many there are on all pages. */
 export type TicketPage = { tickets: TicketSummary[]; total: number };
 
@@ -228,6 +245,15 @@ export interface ITicketRepository {
 
   /** Newest intake first. */
   search(scope: ShopScope, query: TicketSearchQuery): Promise<TicketPage>;
+
+  /**
+   * Customers with a phone number, by their last order. The same name and
+   * number count as one customer, however they are written.
+   */
+  searchCustomers(
+    scope: ShopScope,
+    query: CustomerSearchQuery,
+  ): Promise<Customer[]>;
 
   /** Commits when `work` resolves. Saves nothing when it rejects. */
   runIntake<T>(work: (intake: IIntakeTransaction) => Promise<T>): Promise<T>;

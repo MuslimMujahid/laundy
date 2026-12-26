@@ -49,6 +49,30 @@ services:
       timeout: 5s
       retries: 5
 
+  # Sends WhatsApp messages from the shops' numbers. Only starts with
+  # `--profile whatsapp`, because Laundy works without it.
+  whatsapp:
+    image: aldinokemal2104/go-whatsapp-web-multidevice:v10.9.0
+    profiles: [whatsapp]
+    restart: unless-stopped
+    environment:
+      APP_BASIC_AUTH: ${BACKEND_WHATSAPP_USER:-}:${BACKEND_WHATSAPP_PASSWORD:-}
+      # QR codes are files there. Whoever scans one connects their number.
+      APP_STATICS_REQUIRE_AUTH: "true"
+      # Laundy only uses the HTTP API.
+      APP_UI_ENABLED: "false"
+      MCP_ENABLED: "false"
+      WHATSAPP_VOIP_ENABLED: "false"
+      # Customers may send photos and videos, which nobody needs here.
+      WHATSAPP_AUTO_DOWNLOAD_MEDIA: "false"
+    ports:
+      # The same port as in BACKEND_WHATSAPP_URL.
+      - "127.0.0.1:${BACKEND_WHATSAPP_PORT:-7073}:3000"
+    volumes:
+      # The connection with WhatsApp. Whoever has it can write as the shop.
+      - whatsapp-data:/app/storages
+
 volumes:
   postgres18-data:
   s3-data:
+  whatsapp-data:

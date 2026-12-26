@@ -96,6 +96,7 @@ class FakeBackend {
           name: "Shop A",
           timeZone: "Asia/Jakarta",
           operatingMode: "web",
+          sendsWhatsapp: false,
         },
         membershipId: "ratna",
         roles: this.roles,

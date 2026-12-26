@@ -117,7 +117,8 @@ export function Intake({ shop, membershipId }: IntakeProps) {
         <IntakeForm
           key={draftNumber}
           rates={rates}
-          timeZone={shop.timeZone}
+          shop={shop}
+          membershipId={membershipId}
           // Beside the Save button that staff just pressed. Shown at the top
           // of the page it would be out of view.
           status={hasDraft ? status : null}

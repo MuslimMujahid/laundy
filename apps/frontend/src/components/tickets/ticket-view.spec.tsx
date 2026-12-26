@@ -62,6 +62,7 @@ function ticketWith(
     cancellation: null,
     recovery: null,
     checks: [],
+    messages: [],
   };
 }
 

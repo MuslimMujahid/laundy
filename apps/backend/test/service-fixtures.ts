@@ -38,6 +38,7 @@ export function accessAs(role: StaffRole): ShopAccess {
     shopName: 'Shop',
     timeZone: 'Asia/Jakarta',
     operatingMode: 'web',
+    whatsappSince: null,
     membershipId: 'membership',
     roles: [role],
     computer: { id: 'computer', name: 'Counter' },
@@ -53,6 +54,7 @@ export const startedTicket: Ticket = {
   reference: 'W-0001',
   customerName: 'Ibu Sari',
   customerPhone: null,
+  whatsappUpdates: false,
   intakeAt: new Date('2026-12-25T07:00:00.000Z'),
   promisedAt: new Date('2026-12-28T07:00:00.000Z'),
   timeZone: 'Asia/Jakarta',
@@ -90,6 +92,7 @@ export const startedTicket: Ticket = {
   cancellation: null,
   recovery: null,
   checks: [],
+  messages: [],
 };
 
 export function fakeTicketRepository(
@@ -102,6 +105,7 @@ export function fakeTicketRepository(
     countLists: unused,
     findOverview: unused,
     search: unused,
+    searchCustomers: unused,
     runIntake: unused,
     runTicketChange: unused,
     ...parts,
@@ -119,6 +123,7 @@ export function changeTicketWith(
     lockShop: () => Promise.resolve(),
     findAction: () => Promise.resolve(null),
     findTicket: () => Promise.resolve(ticket),
+    queueMessage: unused,
     saveLineChange: unused,
     savePayment: unused,
     saveCollection: unused,
