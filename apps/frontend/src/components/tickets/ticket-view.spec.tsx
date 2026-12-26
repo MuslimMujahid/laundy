@@ -58,6 +58,8 @@ function ticketWith(
     revision: 1,
     corrections: [],
     cancellation: null,
+    recovery: null,
+    checks: [],
   };
 }
 

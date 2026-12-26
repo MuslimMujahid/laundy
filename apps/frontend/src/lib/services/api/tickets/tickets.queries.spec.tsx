@@ -81,6 +81,8 @@ const TICKET: Ticket = {
   holds: [],
   corrections: [],
   cancellation: null,
+  recovery: null,
+  checks: [],
 };
 
 const LATER = { staffName: "Ibu Rina", reason: "Changed their mind" };
@@ -114,6 +116,22 @@ it.each<[string, Ticket]>([
         actionId: "newer",
         cancelledAt: "2026-12-25T07:06:00.000Z",
       },
+    },
+  ],
+  [
+    "check",
+    {
+      ...TICKET,
+      checks: [
+        {
+          actionId: "newer",
+          result: "as_recorded",
+          recordsUntil: "2026-12-25T07:05:10.000Z",
+          startedAt: "2026-12-25T07:05:30.000Z",
+          staffName: LATER.staffName,
+          checkedAt: "2026-12-25T07:06:00.000Z",
+        },
+      ],
     },
   ],
 ])("keeps a %s when an older reply arrives late", async (_, newer) => {

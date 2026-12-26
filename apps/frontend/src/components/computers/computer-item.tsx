@@ -57,7 +57,10 @@ export function ComputerItem({
         </p>
         {removedAt ? (
           <p className="text-sm">
-            Removed {formatShopTime(removedAt, timeZone)} by {removedBy}
+            Removed {formatShopTime(removedAt, timeZone)}{" "}
+            {removedBy
+              ? `by ${removedBy}`
+              : "because the records came back from a backup"}
           </p>
         ) : null}
       </div>

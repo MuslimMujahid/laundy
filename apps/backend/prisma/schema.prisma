@@ -154,6 +154,16 @@ enum HoldProof {
   phone_check
 }
 
+/// What became of a ticket since the backup that it was restored from.
+enum TicketCheckResult {
+  /// Still at the shop, and nothing else has happened.
+  as_recorded
+  /// Still at the shop, but the customer has paid.
+  paid
+  /// The customer has paid and has the laundry.
+  handed_over
+}
+
 enum LineChangeKind {
   start
   finish
@@ -176,7 +186,8 @@ model Shop {
   name             String
   /// IANA time zone, such as Asia/Jakarta.
   timeZone         String
-  /// Only ever increases, so a ticket reference is never reused.
+  /// Only ever increases, so a ticket reference is never reused. A recovery
+  /// raises it, because the numbers given out since the backup aren't known.
   nextTicketNumber Int              @default(1)
   /// No default, so that every new shop must choose.
   operatingMode    OperatingMode
@@ -199,6 +210,8 @@ model Shop {
   cancellations    Cancellation[]
   staffChanges     StaffChange[]
   computers        ShopComputer[]
+  recoveries       Recovery[]
+  ticketChecks     TicketCheck[]
 
   @@unique([providerId, id])
   @@map("shop")
@@ -290,8 +303,10 @@ model ShopComputer {
   actionId            String      @db.Uuid
   /// SHA-256 of the submitted content, to tell a repeat from a changed request.
   fingerprint         String
-  /// This and the next two are set together, once.
+  /// Set once.
   removedAt           DateTime?   @db.Timestamptz(3)
+  /// The owner who did it. This and the session are empty when a recovery
+  /// removed every computer.
   removedById         String?     @db.Uuid
   removedBy           Membership? @relation("removedBy", fields: [providerId, shopId, removedById], references: [providerId, shopId, id], onDelete: Restrict)
   removedSessionId    String?
@@ -401,6 +416,11 @@ model Ticket {
   /// Holds without a resolution. A ticket is only collected while this is 0.
   openHoldCount       Int           @default(0)
   actionId            String        @db.Uuid
+  /// Set while nobody has checked what became of the ticket since the backup
+  /// that it was restored from. Until then almost nothing about it can change.
+  recoveryId          String?       @db.Uuid
+  recovery            Recovery?     @relation(fields: [providerId, shopId, recoveryId], references: [providerId, shopId, id], onDelete: Restrict)
+  checks              TicketCheck[]
   lines               TicketLine[]
   lineChanges         LineChange[]
   actions             Action[]
@@ -414,6 +434,7 @@ model Ticket {
   @@unique([shopId, actionId])
   @@unique([providerId, shopId, id])
   @@index([shopId, collectedAt, readyAt, id])
+  @@index([shopId, recoveryId])
   @@map("ticket")
 }
 
@@ -474,6 +495,7 @@ model Action {
   resolvedHold Hold?         @relation("resolved")
   correction   Correction?
   cancellation Cancellation?
+  check        TicketCheck?
 
   @@id([shopId, actionId])
   @@unique([providerId, shopId, ticketId, actionId])
@@ -637,4 +659,42 @@ model Cancellation {
   @@unique([providerId, shopId, ticketId])
   @@unique([providerId, shopId, ticketId, actionId])
   @@map("cancellation")
+}
+
+/// The shop's records came back from a backup. What was saved between the two
+/// times is missing. Never changed or deleted.
+model Recovery {
+  id           String        @id @default(uuid()) @db.Uuid
+  providerId   String        @db.Uuid
+  shopId       String        @db.Uuid
+  shop         Shop          @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  recordsUntil DateTime      @db.Timestamptz(3)
+  startedAt    DateTime      @db.Timestamptz(3)
+  /// Those that nobody has checked yet.
+  tickets      Ticket[]
+  checks       TicketCheck[]
+
+  @@unique([providerId, shopId, id])
+  @@map("recovery")
+}
+
+/// What an owner found out about a ticket after a recovery. Never changed or
+/// deleted. Its action holds who checked it and when, and is also the action of
+/// a payment and a collection that the check recorded.
+model TicketCheck {
+  shopId     String            @db.Uuid
+  actionId   String            @db.Uuid
+  providerId String            @db.Uuid
+  shop       Shop              @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId   String            @db.Uuid
+  ticket     Ticket            @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  action     Action            @relation(fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
+  recoveryId String            @db.Uuid
+  recovery   Recovery          @relation(fields: [providerId, shopId, recoveryId], references: [providerId, shopId, id], onDelete: Restrict)
+  result     TicketCheckResult
+
+  @@id([shopId, actionId])
+  @@unique([ticketId, recoveryId])
+  @@unique([providerId, shopId, ticketId, actionId])
+  @@map("ticket_check")
 }

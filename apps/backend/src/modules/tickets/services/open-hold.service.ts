@@ -35,6 +35,8 @@ export class OpenHoldService {
         kind: 'ticket.hold',
         content: [kind, reason],
         roles: ['counter', 'owner'],
+        // A hold only ever stops a handover.
+        isAllowedUnchecked: true,
       },
       (ticket, { transaction, access, action }) => {
         this.authorizeShop.requireServerApproval(access);

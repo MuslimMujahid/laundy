@@ -64,6 +64,6 @@ void runBackupCommand(async ({ connection, signal }) => {
   console.log(
     values.check
       ? `It was only a check, so ${values.into} was removed again.`
-      : `The records are in ${values.into}.`,
+      : `The records are in ${values.into}. Laundy only starts on it after shop:begin-recovery.`,
   );
 });

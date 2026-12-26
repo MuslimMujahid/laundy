@@ -66,6 +66,8 @@ const READY: Ticket = {
   revision: 1,
   corrections: [],
   cancellation: null,
+  recovery: null,
+  checks: [],
 };
 
 const LOST: Hold = {

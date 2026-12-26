@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LoadFailure } from "@/components/shop/load-failure";
+import { RecoveryNotice } from "@/components/shop/recovery-notice";
 import { StaleNotice } from "@/components/shop/stale-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,9 @@ type OverviewProps = {
 };
 
 /** What an owner sees who isn't at the shop. Nothing can be changed here. */
-export function Overview({ session: { membershipId, shop } }: OverviewProps) {
+export function Overview({
+  session: { membershipId, shop, recoveries },
+}: OverviewProps) {
   const { query, snapshot, hasFailed, isRefusal } = useOverview(membershipId);
   const now = useNow();
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -80,6 +83,8 @@ export function Overview({ session: { membershipId, shop } }: OverviewProps) {
           isUnreachable={hasFailed}
         />
       ) : null}
+
+      <RecoveryNotice recoveries={recoveries} timeZone={shop.timeZone} />
 
       {shop.operatingMode === "web" ? null : (
         <Alert role="note">

@@ -94,6 +94,8 @@ export interface IStaffRepository {
     email: string,
   ): Promise<(ShopScope & Pick<StaffMember, 'membershipId'>) | null>;
 
+  findShop(shopId: string): Promise<ShopScope | null>;
+
   /** Commits when `work` resolves. Saves nothing when it rejects. */
   runStaffChange<T>(
     work: (change: IStaffTransaction) => Promise<T>,

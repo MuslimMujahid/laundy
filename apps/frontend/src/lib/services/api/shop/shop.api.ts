@@ -6,6 +6,17 @@ export type StaffRole = "counter" | "processing" | "owner";
 /** Only a web-only shop lets the server approve payments. */
 export type OperatingMode = "web" | "mobile" | "hybrid";
 
+/**
+ * The records came back from a backup. What was saved between the two times is
+ * missing.
+ */
+export type Recovery = { recordsUntil: string; startedAt: string };
+
+export type NoticedRecovery = Recovery & {
+  /** Whether some tickets still have to be checked after it. */
+  hasUncheckedTickets: boolean;
+};
+
 export type ShopSession = {
   shop: {
     id: string;
@@ -23,6 +34,9 @@ export type ShopSession = {
   idleMinutes: number | null;
   /** Whether they signed in with a code too. */
   secondFactor: boolean;
+  /** Set while the shop has tickets that an owner still has to check for it. */
+  /** The oldest first. Stays for a while after the last ticket is checked. */
+  recoveries: NoticedRecovery[];
 };
 
 export type ServiceUnit = "kg" | "piece";

@@ -7,8 +7,10 @@ import type {
   LineChange as PrismaLineChange,
   Payment as PrismaPayment,
   Ticket as PrismaTicket,
+  TicketCheck as PrismaTicketCheck,
   TicketLine as PrismaTicketLine,
 } from '../../generated/prisma/client';
+import type { Recovery } from './recovery.entity';
 
 export type TicketLine = Pick<
   PrismaTicketLine,
@@ -98,6 +100,12 @@ export type Cancellation = Pick<PrismaCancellation, 'actionId' | 'reason'> & {
   cancelledAt: Date;
 };
 
+/** What an owner found out about a ticket that came back from a backup. */
+export type TicketCheck = Pick<PrismaTicketCheck, 'actionId' | 'result'> &
+  Recovery & { staffName: string; checkedAt: Date };
+
+export type TicketCheckResult = PrismaTicketCheck['result'];
+
 export type Ticket = Pick<
   PrismaTicket,
   | 'id'
@@ -124,6 +132,10 @@ export type Ticket = Pick<
   corrections: Correction[];
   /** Null unless the owner has called the order off. */
   cancellation: Cancellation | null;
+  /** Set until an owner has checked what became of it since the backup. */
+  recovery: Recovery | null;
+  /** Newest first. */
+  checks: TicketCheck[];
 };
 
 /** A ticket as lists and search results need it. */
@@ -140,6 +152,7 @@ export type TicketSummary = Pick<
   | 'collectedAt'
   | 'cancelledAt'
   | 'openHoldCount'
+  | 'recoveryId'
 > & { lines: Pick<TicketLine, 'label' | 'progress'>[] };
 
 export type TicketAction = Pick<

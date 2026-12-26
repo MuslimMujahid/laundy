@@ -11,6 +11,7 @@ import {
   ShopScope,
   Ticket,
   TicketAction,
+  TicketCheck,
   TicketLine,
   TicketSummary,
 } from '../entities';
@@ -99,6 +100,13 @@ export type SaveCancellationData = Pick<
   action: ActionData;
 };
 
+export type SaveCheckData = Pick<TicketCheck, 'result' | 'checkedAt'> & {
+  /** The ticket's total if the check records its payment, or else null. */
+  paidIdr: number | null;
+  ticketId: string;
+  action: ActionData;
+};
+
 /** What every change to a ticket needs, inside a single transaction. */
 interface IActionTransaction extends IShopTransaction {
   findAction(scope: ShopScope, actionId: string): Promise<TicketAction | null>;
@@ -141,16 +149,26 @@ export interface ITicketTransaction extends IActionTransaction {
     scope: ShopScope,
     data: SaveCancellationData,
   ): Promise<Ticket>;
+
+  /**
+   * Saves the result and its action, so that the ticket can change again. Also
+   * saves the payment, and for a ticket that was handed over its finished
+   * services and the collection, all under the same action.
+   */
+  saveCheck(scope: ShopScope, data: SaveCheckData): Promise<Ticket>;
 }
 
 /**
  * - `unfinished`: not ready yet, by earliest promise.
  * - `overdue`: the unfinished ones promised before `now`, in the same order.
  * - `awaiting-collection`: ready, by earliest ready time.
+ * - `unchecked`: those that an owner has to check after a recovery, by earliest
+ *   intake.
  *
  * Collected and cancelled tickets are in none of them.
  */
-export type TicketList = 'unfinished' | 'overdue' | 'awaiting-collection';
+export type TicketList =
+  'unfinished' | 'overdue' | 'awaiting-collection' | 'unchecked';
 
 export type TicketListQuery = PaginationInput & {
   list: TicketList;

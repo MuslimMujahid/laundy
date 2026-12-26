@@ -8,7 +8,12 @@ export class ListTicketsDto {
   @IsUUID()
   membershipId!: string;
 
-  @IsIn(['unfinished', 'overdue', 'awaiting-collection'] satisfies TicketList[])
+  @IsIn([
+    'unfinished',
+    'overdue',
+    'awaiting-collection',
+    'unchecked',
+  ] satisfies TicketList[])
   list!: TicketList;
 
   @Type(() => Number)

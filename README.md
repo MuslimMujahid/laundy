@@ -208,9 +208,61 @@ Only name a header that your proxy always overwrites, and make sure the backend 
 
    On another computer, first run `gpg --import laundy-backup.private`.
 
-Without `--check`, the records stay in the new database. **Don't open a shop with them yet:** payments and pickups since the backup are missing, so an order could be paid or handed over twice.
+Without `--check`, the records stay in the new database, for the recovery below. Until everything is compared, its name ends in `_unfinished`. If a power cut leaves such a database behind, drop it, because it holds customer data.
 
 Nothing deletes old backups. How long to keep them, where, and who looks after them has to be decided before real customer data is stored.
+
+## Recovery
+
+When the database is lost, everything since the last backup is missing: orders, payments, pickups, and who may still sign in. These steps make sure that nobody gets their laundry or pays twice because of that. Keep the shop on paper until step 5.
+
+1. Stop the backend. Restore the newest backup into a new database, as above but without `--check`. If the old database still exists, leave it as it is.
+2. Set `BACKEND_DB_NAME` to the new database. If the restore named migrations that are missing, apply them:
+
+   ```sh
+   bun run --cwd apps/backend db:migrate:deploy
+   ```
+
+3. Begin the recovery. It is for every shop in the database, and Laundy doesn't start on it before:
+
+   ```sh
+   bun run --cwd apps/backend shop:begin-recovery --database <new database>
+   ```
+
+   It ends every password, link and session, and removes every shop computer. Ticket numbers jump ahead, so that no number is given out twice. Every open order is blocked until an owner has checked it. The command prints which period is missing, and each shop's ID and owners as the backup knows them.
+
+   If the records came back in another way, such as from your hosting provider's own copy, add until when they go: `--records-until 2026-12-26T23:00:00+07:00`.
+
+4. Start the backend. With the production images, use `up -d` as when you deploy, because `restart` keeps the old `BACKEND_DB_NAME`.
+
+   Find out who owns the shop today. The backup may still name someone who has left, so never make a link only because it does. Make the link of today's owner, with `--reset-second-factor` if they have another phone by now:
+
+   ```sh
+   bun run --cwd apps/backend shop:owner-link rina@example.com
+   ```
+
+   If they became an owner after the backup, add `--make-owner`. If the backup doesn't know them at all, add them with the shop's ID from step 3:
+
+   ```sh
+   bun run --cwd apps/backend shop:add-owner --shop-id <ID> \
+     --owner-name "Rina" --owner-email rina@example.com
+   ```
+
+5. The owner chooses a password, signs in with a code, and then:
+   - looks through **Staff**, ends the access of anyone who has left, and makes a link for everyone else;
+   - registers the shop's computers again under **Computers**;
+   - compares **Prices** with the current ones;
+   - checks each order in the list **Not checked** at the shop. One that nobody can explain stays blocked.
+6. Take in the orders again that came after the backup, going by the bags and paper tickets. Put the old number after the customer's name, such as `Ibu Sari (W-0017)`, because that is the one on their paper ticket and the search finds it there. Write the new number on the bag, and on the paper ticket when they come. If a customer had paid already, record the payment without asking for money.
+
+Never start the backend on the old database again afterwards.
+
+With the production images, run the commands of steps 3 and 4 in a container of their own. `docker exec` isn't reliable while the backend refuses to start and keeps restarting. The other commands are `create-owner-link.js` and `add-owner.js`:
+
+```sh
+docker compose --env-file .env -f docker/docker-compose.prod.yml run --rm backend \
+  node dist/src/commands/begin-recovery.js --database <new database>
+```
 
 ## Common commands
 

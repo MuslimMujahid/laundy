@@ -211,6 +211,7 @@ describe('Owner overview (e2e)', () => {
       'readyAt',
       'status',
       'isOnHold',
+      'isUnchecked',
       'unfinishedServices',
     ];
 

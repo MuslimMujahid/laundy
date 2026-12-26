@@ -1,6 +1,7 @@
 export * from './cancel-ticket.service';
 export * from './change-line-progress.service';
 export * from './change-ticket.service';
+export * from './check-ticket.service';
 export * from './confirm-collection.service';
 export * from './correct-ticket.service';
 export * from './create-ticket.service';

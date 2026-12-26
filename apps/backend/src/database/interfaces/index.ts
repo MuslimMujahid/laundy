@@ -6,3 +6,4 @@ export * from './shop-transaction.interface';
 export * from './staff.repository.interface';
 export * from './shop-computer.repository.interface';
 export * from './second-factor.repository.interface';
+export * from './recovery.repository.interface';

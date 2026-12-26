@@ -7,7 +7,12 @@ type TicketCardProps = {
   title: ReactNode;
   ticket: Pick<
     ListedTicket,
-    "promisedAt" | "timeZone" | "status" | "isOnHold" | "unfinishedServices"
+    | "promisedAt"
+    | "timeZone"
+    | "status"
+    | "isOnHold"
+    | "isUnchecked"
+    | "unfinishedServices"
   >;
   isOverdue: boolean;
   /** Since when the ticket has its status, if that is known. */
@@ -32,7 +37,8 @@ export function TicketCard({
     <li className="flex flex-col gap-2 rounded-lg border bg-background p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {title}
-        <span className="flex gap-2">
+        <span className="flex flex-wrap gap-2">
+          {ticket.isUnchecked ? <WarningBadge>Not checked</WarningBadge> : null}
           {ticket.isOnHold ? <WarningBadge>On hold</WarningBadge> : null}
           {isOverdue ? <WarningBadge>Overdue</WarningBadge> : null}
         </span>

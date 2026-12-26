@@ -369,6 +369,7 @@ describe('Ticket intake (e2e)', () => {
           computerName: 'Counter',
           idleMinutes: 30,
           secondFactor: false,
+          recoveries: [],
         },
       });
 

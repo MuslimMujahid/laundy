@@ -3,7 +3,12 @@ import { AuthService } from '@thallesp/nestjs-better-auth';
 import type { Prisma } from '../../generated/prisma/client';
 import { accountsIn, type Auth } from '../../infra/auth';
 import { PrismaService } from '../../infra/prisma';
-import { AccessRefusal, ShopAccess } from '../entities';
+import {
+  AccessRefusal,
+  NoticedRecovery,
+  ShopAccess,
+  ShopScope,
+} from '../entities';
 import type { IShopAccessRepository } from '../interfaces';
 
 const SESSION_FIELDS = {
@@ -119,6 +124,30 @@ export class PrismaShopAccessRepository implements IShopAccessRepository {
     return needsSecondFactor
       ? 'second_factor_required'
       : 'computer_not_registered';
+  }
+
+  async findRecoveries(
+    { providerId, shopId }: ShopScope,
+    startedAfter: Date,
+  ): Promise<NoticedRecovery[]> {
+    const recoveries = await this.prisma.recovery.findMany({
+      where: {
+        providerId,
+        shopId,
+        OR: [{ startedAt: { gt: startedAfter } }, { tickets: { some: {} } }],
+      },
+      orderBy: { startedAt: 'asc' },
+      select: {
+        recordsUntil: true,
+        startedAt: true,
+        tickets: { take: 1, select: { id: true } },
+      },
+    });
+
+    return recoveries.map(({ tickets, ...recovery }) => ({
+      ...recovery,
+      hasUncheckedTickets: tickets.length > 0,
+    }));
   }
 
   async moveSessionEnd(sessionId: string, expiresAt: Date): Promise<void> {

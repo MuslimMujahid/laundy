@@ -1,4 +1,9 @@
-import { AccessRefusal, ShopAccess } from '../entities';
+import {
+  AccessRefusal,
+  NoticedRecovery,
+  ShopAccess,
+  ShopScope,
+} from '../entities';
 
 export interface IShopAccessRepository {
   /**
@@ -9,6 +14,15 @@ export interface IShopAccessRepository {
 
   /** Why `find` found nothing. */
   explainRefusal(sessionId: string, userId: string): Promise<AccessRefusal>;
+
+  /**
+   * The oldest first: those begun after `startedAfter`, and those after which
+   * the shop still has tickets to check.
+   */
+  findRecoveries(
+    scope: ShopScope,
+    startedAfter: Date,
+  ): Promise<NoticedRecovery[]>;
 
   moveSessionEnd(sessionId: string, expiresAt: Date): Promise<void>;
 }

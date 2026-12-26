@@ -2,12 +2,14 @@ import {
   infiniteQueryOptions,
   queryOptions,
   useMutation,
+  useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
 import type { ApiResponse } from "@/lib/services/api/api.types";
 import {
   cancelTicket,
   changeLineProgress,
+  checkTicket,
   confirmCollection,
   correctTicket,
   createTicket,
@@ -22,6 +24,7 @@ import {
   type Ticket,
   type TicketSearchVariables,
 } from "./tickets.api";
+import { shopSessionQueryOptions } from "@/lib/services/api/shop/shop.queries";
 
 export const ticketQueryKeys = {
   all: ["tickets"] as const,
@@ -53,6 +56,7 @@ function toActions({
   holds,
   corrections,
   cancellation,
+  checks,
 }: Ticket): { actionId: string; at: string }[] {
   const resolutions = holds
     .map(({ resolution }) => resolution)
@@ -65,6 +69,7 @@ function toActions({
       actionId,
       at: resolvedAt,
     })),
+    ...checks.map(({ actionId, checkedAt }) => ({ actionId, at: checkedAt })),
     ...corrections.map(({ actionId, correctedAt }) => ({
       actionId,
       at: correctedAt,
@@ -181,6 +186,18 @@ export function useResolveHold() {
 
 export function useCorrectTicket() {
   return useMutation({ mutationFn: correctTicket, ...SEND_ONCE });
+}
+
+export function useCheckTicket() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: checkTicket,
+    ...SEND_ONCE,
+    // After the last one, the shop has nothing left to say about the backup.
+    onSuccess: () =>
+      void queryClient.invalidateQueries(shopSessionQueryOptions()),
+  });
 }
 
 export function useCancelTicket() {

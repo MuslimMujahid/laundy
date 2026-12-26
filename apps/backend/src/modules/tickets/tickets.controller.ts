@@ -15,6 +15,7 @@ import { AuthorizeShopService } from '../shop-session/services';
 import {
   CancelTicketDto,
   ChangeLineProgressDto,
+  CheckTicketDto,
   ConfirmCollectionDto,
   CorrectTicketDto,
   CreateTicketDto,
@@ -27,6 +28,7 @@ import {
 import {
   CancelTicketService,
   ChangeLineProgressService,
+  CheckTicketService,
   ConfirmCollectionService,
   CorrectTicketService,
   CreateTicketService,
@@ -54,6 +56,7 @@ export class TicketsController {
     private readonly resolveHold: ResolveHoldService,
     private readonly correctTicket: CorrectTicketService,
     private readonly cancelTicket: CancelTicketService,
+    private readonly checkTicket: CheckTicketService,
     private readonly findTicket: FindTicketService,
     private readonly listTickets: ListTicketsService,
     private readonly searchTickets: SearchTicketsService,
@@ -184,6 +187,19 @@ export class TicketsController {
   ) {
     return withStatus(
       await this.cancelTicket.cancel(session, { ...body, ticketId }),
+    );
+  }
+
+  /** What an owner found out about a ticket that came back from a backup. */
+  @Post(':ticketId/check')
+  @HttpCode(HttpStatus.OK)
+  async check(
+    @Session() session: UserSession,
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Body() body: CheckTicketDto,
+  ) {
+    return withStatus(
+      await this.checkTicket.check(session, { ...body, ticketId }),
     );
   }
 

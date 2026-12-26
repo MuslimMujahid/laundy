@@ -5,3 +5,4 @@ export * from './prisma-ticket.repository';
 export * from './prisma-staff.repository';
 export * from './prisma-shop-computer.repository';
 export * from './prisma-second-factor.repository';
+export * from './prisma-recovery.repository';

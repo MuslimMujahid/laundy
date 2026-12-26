@@ -10,7 +10,7 @@ The PRD governs scope and decisions. The sequence follows §9. Check IDs below i
 
 ## Evidence and decision rules
 
-**Observed so far.** Discovery and source review informed the stack. No product build, database migration, physical trial, recovery drill or field outcome is verified by this handoff. Every check below starts **Unverified**. Use synthetic records in isolation.
+**Observed so far.** Discovery and source review informed the stack. No product build, database migration, physical trial, recovery drill or field outcome is verified by this handoff. Every check below starts **Unverified**. Use synthetic records in isolation. Since 26 December 2026, the results of stage 1 are in [Stage 1 evidence](STAGE_1_EVIDENCE.md).
 
 | Stage               | Entry                                                                     | Evidence needed to advance                                                  |
 | ------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |

@@ -1,5 +1,6 @@
 export * from './cancel-ticket.dto';
 export * from './change-line-progress.dto';
+export * from './check-ticket.dto';
 export * from './confirm-collection.dto';
 export * from './correct-ticket.dto';
 export * from './create-ticket.dto';

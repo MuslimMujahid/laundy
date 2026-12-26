@@ -1,13 +1,17 @@
-import { newDatabaseName, OWN_DATABASE } from './own-database';
+import {
+  connectionTo,
+  createOwnDatabase,
+  dropDatabase,
+  newDatabaseName,
+  OWN_DATABASE,
+} from './own-database';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import {
-  withClient,
-  type DatabaseConnection,
-} from '../scripts/backup/connection';
+import type { Client } from 'pg';
+import { withClient } from '../scripts/backup/connection';
 import {
   createBackup,
   type BackupHeader,
@@ -16,16 +20,6 @@ import {
 import { restoreBackup } from '../scripts/backup/restore-backup';
 import { exampleOrder, useShopApp, type TicketBody } from './shop-fixtures';
 import { ticketSteps } from './ticket-steps';
-
-function connectionTo(database: string): DatabaseConnection {
-  return {
-    host: process.env.BACKEND_DB_HOST ?? '',
-    port: Number(process.env.BACKEND_DB_PORT),
-    user: process.env.BACKEND_DB_USER ?? '',
-    password: process.env.BACKEND_DB_PASSWORD ?? '',
-    database,
-  };
-}
 
 /**
  * Jest gives a test its own copy of the environment, and other programs only
@@ -66,10 +60,7 @@ describe('Backup and restore (e2e)', () => {
   let publicKeyFile: string;
 
   beforeAll(async () => {
-    execFileSync('node_modules/.bin/prisma', ['migrate', 'deploy'], {
-      env: process.env,
-      stdio: 'ignore',
-    });
+    createOwnDatabase();
 
     directory = await mkdtemp(path.join(tmpdir(), 'laundy-'));
     process.env.GNUPGHOME = await mkdtemp(path.join(tmpdir(), 'gpg-'));
@@ -85,9 +76,7 @@ describe('Backup and restore (e2e)', () => {
     await rm(process.env.GNUPGHOME ?? '', { recursive: true, force: true });
     await rm(directory, { recursive: true, force: true });
 
-    await withClient(connectionTo('postgres'), (client) =>
-      client.query(`DROP DATABASE ${OWN_DATABASE} WITH (FORCE)`),
-    );
+    await dropDatabase(OWN_DATABASE);
   });
 
   const back = (connection = connectionTo(OWN_DATABASE)) =>
@@ -118,9 +107,7 @@ describe('Backup and restore (e2e)', () => {
         look(async (sql) => (await client.query<object>(sql)).rows),
       );
     } finally {
-      await withClient(connectionTo('postgres'), (client) =>
-        client.query(`DROP DATABASE ${into} WITH (FORCE)`),
-      );
+      await dropDatabase(into);
     }
   }
 
@@ -388,15 +375,18 @@ describe('Backup and restore (e2e)', () => {
       }),
     };
 
-    for (const [difference, file] of Object.entries(forged)) {
-      const into = newDatabaseName('restore');
+    await Promise.all(
+      Object.entries(forged).map(async ([difference, file]) => {
+        const into = newDatabaseName('restore');
 
-      await expect(restore(file, into, true)).rejects.toThrow(
-        `The restored records aren't those of the backup: ${difference}`,
-      );
+        await expect(restore(file, into, true)).rejects.toThrow(
+          `The restored records aren't those of the backup: ${difference}`,
+        );
 
-      await expect(exists(into)).resolves.toBe(false);
-    }
+        await expect(exists(into)).resolves.toBe(false);
+        await expect(exists(`${into}_unfinished`)).resolves.toBe(false);
+      }),
+    );
   });
 
   it('A7: never touches a database that exists', async () => {
@@ -414,7 +404,7 @@ describe('Backup and restore (e2e)', () => {
     await expect(readTickets()).resolves.toEqual(before);
 
     await expect(restore(file, 'x"; DROP DATABASE y; --')).rejects.toThrow(
-      'Name the new database with small letters',
+      'Name the new database with at most 52 small letters',
     );
   });
 
@@ -503,9 +493,7 @@ describe('Backup and restore (e2e)', () => {
       expect(missingMigrations).toContain('20261225130046_add_ticket_intake');
       expect(missingMigrations).not.toContain('20260723044627_init');
     } finally {
-      await withClient(connectionTo('postgres'), (client) =>
-        client.query(`DROP DATABASE ${older} WITH (FORCE)`),
-      );
+      await dropDatabase(older);
     }
   });
 
@@ -542,9 +530,13 @@ describe('Backup and restore (e2e)', () => {
     });
 
     /** Runs a command as an operator does, and says how it ended. */
-    function run(command: string, args: string[]) {
+    function run(command: string, args: string[], environment = {}) {
       const child = spawn('bun', ['run', '--silent', command, ...args], {
-        env: { ...process.env, PATH: `${programs}:${process.env.PATH}` },
+        env: {
+          ...process.env,
+          PATH: `${programs}:${process.env.PATH}`,
+          ...environment,
+        },
         stdio: ['ignore', 'pipe', 'pipe'],
         detached: true,
       });
@@ -565,9 +557,18 @@ describe('Backup and restore (e2e)', () => {
       );
 
       /** Ctrl+C reaches every program in the terminal at once. */
-      const interrupt = () => process.kill(-(child.pid ?? 0), 'SIGINT');
+      const interrupt = (signal: NodeJS.Signals = 'SIGINT') =>
+        process.kill(-(child.pid ?? 0), signal);
 
-      return { ended, interrupt };
+      const says = async (text: string) => {
+        while (!output.includes(text) && child.exitCode === null) {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+
+        expect(output).toContain(text);
+      };
+
+      return { ended, interrupt, says };
     }
 
     const runRestore = (file: string, into: string, ...options: string[]) =>
@@ -601,6 +602,150 @@ describe('Backup and restore (e2e)', () => {
       expect(checked.output).not.toContain('older version');
       await expect(exists(into)).resolves.toBe(false);
     });
+
+    it('013 A1, A2, A3: only start Laundy after the recovery has begun', async () => {
+      const { ticket } = await setUp();
+      const { header, file } = await back();
+      const into = newDatabaseName('restore');
+
+      const start = () =>
+        run('src/main.ts', [], {
+          BACKEND_DB_NAME: into,
+          BACKEND_PORT: String(20_000 + Math.floor(Math.random() * 10_000)),
+        });
+
+      const begin = (...options: string[]) =>
+        run('shop:begin-recovery', options, { BACKEND_DB_NAME: into }).ended;
+
+      const restored = await runRestore(file, into).ended;
+
+      expect(restored).toMatchObject({ code: 0 });
+      expect(restored.output).toContain('shop:begin-recovery');
+
+      try {
+        await expect(start().ended).resolves.toMatchObject({
+          code: 1,
+          output: expect.stringContaining(
+            'Run shop:begin-recovery first',
+          ) as string,
+        });
+
+        await expect(begin()).resolves.toMatchObject({
+          code: 1,
+          output: expect.stringContaining('Usage:') as string,
+        });
+
+        await expect(begin('--database', OWN_DATABASE)).resolves.toMatchObject({
+          code: 1,
+          output: expect.stringContaining(
+            `BACKEND_DB_NAME is ${into}, not ${OWN_DATABASE}`,
+          ) as string,
+        });
+
+        const begun = await begin('--database', into);
+
+        expect(begun).toMatchObject({ code: 0 });
+        expect(begun.output).toContain(`saved from ${header.takenAt} to`);
+
+        await expect(
+          withClient(connectionTo(into), async (client) => {
+            const { rows } = await client.query<object>(
+              `SELECT "recoveryId" IS NOT NULL AS "isUnchecked",
+                (SELECT count(*)::int FROM account) AS passwords,
+                to_regclass('restored.backup') AS mark
+               FROM ticket WHERE id = $1`,
+              [ticket.id],
+            );
+
+            return rows;
+          }),
+        ).resolves.toEqual([{ isUnchecked: true, passwords: 0, mark: null }]);
+
+        const running = start();
+
+        await running.says('Nest application successfully started');
+        running.interrupt();
+        await running.ended;
+
+        // The next one has to say until when there are records.
+        await expect(begin('--database', into)).resolves.toMatchObject({
+          code: 1,
+          output: expect.stringContaining('--records-until') as string,
+        });
+
+        await expect(
+          begin('--database', into, '--records-until', '2026-12-26 23:00'),
+        ).resolves.toMatchObject({
+          code: 1,
+          output: expect.stringContaining('a time with its zone') as string,
+        });
+
+        await expect(
+          begin('--database', into, '--records-until=2026-02-30T23:00:00Z'),
+        ).resolves.toMatchObject({
+          code: 1,
+          output: expect.stringContaining('a time with its zone') as string,
+        });
+      } finally {
+        await dropDatabase(into);
+      }
+    }, 60_000);
+
+    it('013: recover a backup from before Laundy knew how', async () => {
+      const older = newDatabaseName('older');
+      const into = newDatabaseName('restore');
+      const environment = { BACKEND_DB_NAME: into };
+
+      const begin = () =>
+        run('shop:begin-recovery', ['--database', into], environment).ended;
+
+      await withClient(connectionTo('postgres'), (client) =>
+        client.query(`CREATE DATABASE ${older}`),
+      );
+
+      try {
+        await withClient(connectionTo(older), async (client) => {
+          await migrateUntil(client, '20261226030000_add_recovery');
+
+          await client.query(`
+            WITH added AS (
+              INSERT INTO provider (id, name)
+              VALUES (gen_random_uuid(), 'Laundry Co') RETURNING id
+            )
+            INSERT INTO shop (id, "providerId", name, "timeZone", "operatingMode")
+            SELECT gen_random_uuid(), id, 'Laundry Menteng', 'Asia/Jakarta', 'web'
+            FROM added
+          `);
+        });
+
+        const { file } = await back(connectionTo(older));
+        const restored = await runRestore(file, into).ended;
+
+        expect(restored.output).toContain('20261226030000_add_recovery');
+
+        await expect(begin()).resolves.toMatchObject({
+          code: 1,
+          output: expect.stringContaining(
+            'Run db:migrate:deploy on it first',
+          ) as string,
+        });
+
+        await expect(
+          run('db:migrate:deploy', [], environment).ended,
+        ).resolves.toMatchObject({ code: 0 });
+
+        const begun = await begin();
+
+        expect(begun).toMatchObject({ code: 0 });
+        expect(begun.output).toMatch(/Laundry Menteng \([\w-]{36}\): 0 open/);
+      } finally {
+        await dropDatabase(older);
+
+        await withClient(connectionTo('postgres'), (client) =>
+          client.query(`DROP DATABASE IF EXISTS ${into} WITH (FORCE)`),
+        );
+      }
+    }, 60_000);
 
     it('fail on a big file with something else in it', async () => {
       const backup = await back();
@@ -656,6 +801,40 @@ describe('Backup and restore (e2e)', () => {
       await expect(readdir(directory)).resolves.toEqual(files);
     });
 
+    it('013 A1: leave no database to start on after a power cut', async () => {
+      const { file } = await back();
+      const into = newDatabaseName('restore');
+      const unfinished = `${into}_unfinished`;
+      const isRestored = path.join(programs, 'restored');
+
+      // With every record there, but not compared and marked yet.
+      await replaceProgram(
+        'pg_restore',
+        `cat > /dev/null; touch ${isRestored}; exec sleep 60`,
+      );
+
+      const restoring = runRestore(file, into);
+
+      while (!(await readdir(programs)).includes('restored')) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+
+      restoring.interrupt('SIGKILL');
+      await restoring.ended;
+      await rm(path.join(programs, 'pg_restore'));
+
+      try {
+        await expect(exists(into)).resolves.toBe(false);
+        await expect(exists(unfinished)).resolves.toBe(true);
+
+        await expect(restore(file, into, true)).rejects.toThrow(
+          `The database ${unfinished} is from a restore that is still running, or that was stopped`,
+        );
+      } finally {
+        await dropDatabase(unfinished);
+      }
+    });
+
     it('leave nothing after Ctrl+C', async () => {
       const { file } = await back();
       const files = await readdir(directory);
@@ -676,7 +855,7 @@ describe('Backup and restore (e2e)', () => {
       const restoring = runRestore(file, into);
 
       await waitForStart();
-      await expect(exists(into)).resolves.toBe(true);
+      await expect(exists(`${into}_unfinished`)).resolves.toBe(true);
       restoring.interrupt();
       restoring.interrupt();
 
@@ -687,6 +866,7 @@ describe('Backup and restore (e2e)', () => {
       expect(restored.output).toBe('Stopped\n');
 
       await expect(exists(into)).resolves.toBe(false);
+      await expect(exists(`${into}_unfinished`)).resolves.toBe(false);
       await rm(isStarted);
 
       await replaceProgram(
@@ -707,6 +887,40 @@ describe('Backup and restore (e2e)', () => {
     });
   });
 });
+
+/** Applies every migration before the named one, as an older version did. */
+async function migrateUntil(client: Client, end: string): Promise<void> {
+  const directory = 'prisma/migrations';
+
+  await client.query(`
+    CREATE TABLE _prisma_migrations (
+      id varchar(36) PRIMARY KEY, checksum varchar(64) NOT NULL,
+      finished_at timestamptz, migration_name varchar(255) NOT NULL,
+      logs text, rolled_back_at timestamptz,
+      started_at timestamptz NOT NULL DEFAULT now(),
+      applied_steps_count integer NOT NULL DEFAULT 0)
+  `);
+
+  const entries = await readdir(directory, { withFileTypes: true });
+
+  const names = entries
+    .filter((entry) => entry.isDirectory() && entry.name < end)
+    .map(({ name }) => name)
+    .sort();
+
+  for (const name of names) {
+    const sql = await readFile(path.join(directory, name, 'migration.sql'));
+
+    await client.query(sql.toString('utf8'));
+
+    await client.query(
+      `INSERT INTO _prisma_migrations
+         (id, checksum, finished_at, migration_name, applied_steps_count)
+       VALUES ($1, $2, now(), $3, 1)`,
+      [randomUUID(), createHash('sha256').update(sql).digest('hex'), name],
+    );
+  }
+}
 
 function readFingerprint(name: string): string {
   const keys = gpg([

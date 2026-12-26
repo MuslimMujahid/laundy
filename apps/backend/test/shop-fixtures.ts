@@ -18,6 +18,7 @@ import type {
   Membership,
   OperatingMode,
   StaffRole,
+  TicketCheckResult,
 } from '../src/generated/prisma/client';
 import type { Auth } from '../src/infra/auth';
 import { PrismaService } from '../src/infra/prisma';
@@ -105,6 +106,15 @@ export type TicketBody = {
     staffName: string;
     cancelledAt: string;
   } | null;
+  recovery: { recordsUntil: string; startedAt: string } | null;
+  checks: {
+    actionId: string;
+    result: TicketCheckResult;
+    recordsUntil: string;
+    startedAt: string;
+    staffName: string;
+    checkedAt: string;
+  }[];
 };
 
 type TicketDetailsBody = {

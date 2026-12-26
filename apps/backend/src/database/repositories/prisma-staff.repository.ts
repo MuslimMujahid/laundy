@@ -297,6 +297,15 @@ export class PrismaStaffRepository implements IStaffRepository {
     );
   }
 
+  async findShop(shopId: string): Promise<ShopScope | null> {
+    const shop = await this.prisma.shop.findUnique({
+      where: { id: shopId },
+      select: { providerId: true },
+    });
+
+    return shop && { providerId: shop.providerId, shopId };
+  }
+
   runStaffChange<T>(
     work: (change: IStaffTransaction) => Promise<T>,
   ): Promise<T> {

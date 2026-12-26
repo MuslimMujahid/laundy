@@ -4,6 +4,7 @@ import { ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
 import { ResponseInterceptor } from './shared/response';
 import { AppModule } from './app.module';
+import { RecoveryService } from './modules/recovery/services';
 import { AllExceptionsFilter } from './shared/errors';
 
 async function bootstrap(): Promise<void> {
@@ -12,6 +13,8 @@ async function bootstrap(): Promise<void> {
   // default json/urlencoded parsers for all other routes.
   const app = await NestFactory.create(AppModule, { bodyParser: false });
   const configService = app.get(ConfigService);
+
+  await app.get(RecoveryService).requireBegun();
 
   app.enableCors({
     origin: configService.getOrThrow<string>('FRONTEND_URL'),
@@ -39,4 +42,7 @@ async function bootstrap(): Promise<void> {
   await app.listen(port);
 }
 
-void bootstrap();
+bootstrap().catch((error: unknown) => {
+  console.error(error);
+  process.exit(1);
+});

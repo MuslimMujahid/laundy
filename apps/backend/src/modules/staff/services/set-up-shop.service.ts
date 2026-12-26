@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { ShopSettings } from '../../../database/entities';
+import type { ShopScope, ShopSettings } from '../../../database/entities';
 import {
   STAFF_REPOSITORY,
   type IStaffRepository,
+  type IStaffTransaction,
 } from '../../../database/interfaces';
 import { badRequest, conflict, ErrorCodes } from '../../../shared/errors';
 import type { PasswordLink } from './create-password-link.service';
@@ -15,6 +16,17 @@ export type SetUpShopInput = {
   owner: { name: string; email: string };
 };
 
+export type AddOwnerInput = {
+  shopId: string;
+  owner: { name: string; email: string };
+};
+
+type OwnerLinkOptions = {
+  resetSecondFactor: boolean;
+  /** For someone at the shop who isn't an active owner in the records. */
+  makeOwner?: boolean;
+};
+
 /** For the operator's commands only. No endpoint may reach this. */
 @Injectable()
 export class SetUpShopService {
@@ -24,37 +36,32 @@ export class SetUpShopService {
   ) {}
 
   /** Creates a provider and shop, and returns a link for its first owner. */
-  create({
-    providerName,
-    shop,
-    owner: { name, email },
-  }: SetUpShopInput): Promise<PasswordLink> {
+  create({ providerName, shop, owner }: SetUpShopInput): Promise<PasswordLink> {
     return this.staffRepository.runStaffChange(async (change) => {
-      if (await change.isEmailInUse(email)) {
-        throw conflict(
-          ErrorCodes.EMAIL_TAKEN,
-          'Someone already signs in with this email address',
-        );
-      }
+      await requireFreeEmail(change, owner.email);
 
       const scope = await change.createShop({ providerName, ...shop });
 
-      const owner = await change.addStaffMember(scope, {
-        name,
-        email,
-        roles: ['owner'],
-        author: null,
-        action: null,
-      });
+      return addFirstLink(change, scope, owner);
+    });
+  }
 
-      const expiresAt = passwordLinkExpiry();
+  /**
+   * An owner whom the shop's records don't know, because they are from before
+   * that person came. Returns a link for them.
+   */
+  async addOwner({ shopId, owner }: AddOwnerInput): Promise<PasswordLink> {
+    const scope = await this.staffRepository.findShop(shopId);
 
-      const token = await change.createPasswordLink(scope, owner, {
-        author: null,
-        expiresAt,
-      });
+    if (!scope) {
+      throw badRequest('No shop has this ID');
+    }
 
-      return { token, expiresAt };
+    return this.staffRepository.runStaffChange(async (change) => {
+      await change.lockShop(scope);
+      await requireFreeEmail(change, owner.email);
+
+      return addFirstLink(change, scope, owner);
     });
   }
 
@@ -64,7 +71,7 @@ export class SetUpShopService {
    */
   async createOwnerLink(
     email: string,
-    { resetSecondFactor }: { resetSecondFactor: boolean },
+    { resetSecondFactor, makeOwner = false }: OwnerLinkOptions,
   ): Promise<PasswordLink & { needsSecondFactor: boolean }> {
     const found = await this.staffRepository.findByEmail(email);
 
@@ -75,12 +82,21 @@ export class SetUpShopService {
     return this.staffRepository.runStaffChange(async (change) => {
       await change.lockShop(found);
 
-      const member = await findMember(change, found, found.membershipId);
+      let member = await findMember(change, found, found.membershipId);
 
       if (!member.active || !member.roles.includes('owner')) {
-        throw badRequest(
-          'This only works for an active owner. An owner makes the link for anyone else',
-        );
+        if (!makeOwner) {
+          throw badRequest(
+            'This only works for an active owner. An owner makes the link for anyone else',
+          );
+        }
+
+        member = await change.saveStaffAccess(found, member, {
+          roles: [...new Set([...member.roles, 'owner' as const])],
+          active: true,
+          author: null,
+          action: null,
+        });
       }
 
       if (resetSecondFactor && member.secondFactor) {
@@ -104,4 +120,39 @@ export class SetUpShopService {
       };
     });
   }
+}
+
+async function requireFreeEmail(
+  change: IStaffTransaction,
+  email: string,
+): Promise<void> {
+  if (await change.isEmailInUse(email)) {
+    throw conflict(
+      ErrorCodes.EMAIL_TAKEN,
+      'Someone already signs in with this email address',
+    );
+  }
+}
+
+async function addFirstLink(
+  change: IStaffTransaction,
+  scope: ShopScope,
+  { name, email }: SetUpShopInput['owner'],
+): Promise<PasswordLink> {
+  const owner = await change.addStaffMember(scope, {
+    name,
+    email,
+    roles: ['owner'],
+    author: null,
+    action: null,
+  });
+
+  const expiresAt = passwordLinkExpiry();
+
+  const token = await change.createPasswordLink(scope, owner, {
+    author: null,
+    expiresAt,
+  });
+
+  return { token, expiresAt };
 }

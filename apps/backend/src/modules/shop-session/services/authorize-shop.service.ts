@@ -2,6 +2,7 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 import type {
   AccessRefusal,
+  NoticedRecovery,
   ShopAccess,
   StaffRole,
 } from '../../../database/entities';
@@ -15,6 +16,9 @@ import {
   ErrorCodes,
   type ErrorCode,
 } from '../../../shared/errors';
+
+/** Two weeks, in which customers come for most of what was taken in. */
+const RECOVERY_NOTICE_MS = 14 * 24 * 60 * 60_000;
 
 const REFUSALS: Record<AccessRefusal, { code: ErrorCode; message: string }> = {
   not_a_member: {
@@ -64,6 +68,17 @@ export class AuthorizeShopService {
     }
 
     return access;
+  }
+
+  /**
+   * Which periods are missing, the oldest first. Tickets from such a period
+   * aren't in any list, so this stays for a while after the last check.
+   */
+  findRecoveries(access: ShopAccess): Promise<NoticedRecovery[]> {
+    return this.shopAccessRepository.findRecoveries(
+      access,
+      new Date(Date.now() - RECOVERY_NOTICE_MS),
+    );
   }
 
   /** The session's shop, whatever its role, at the shop or elsewhere. */

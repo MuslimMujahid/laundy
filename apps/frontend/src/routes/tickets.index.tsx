@@ -19,7 +19,7 @@ function TicketsPage() {
 
   return (
     <ShopLayout>
-      {({ shop, membershipId, roles, context }) => {
+      {({ shop, membershipId, roles, context, recoveries }) => {
         if (context === "shop" && roles.length > 0) {
           return (
             <>
@@ -30,6 +30,7 @@ function TicketsPage() {
                 list={list}
                 membershipId={membershipId}
                 timeZone={shop.timeZone}
+                recoveries={recoveries}
               />
             </>
           );

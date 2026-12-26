@@ -36,6 +36,19 @@ export function TicketPayment({
   membershipId,
   isTotalUncertain = false,
 }: TicketPaymentProps) {
+  if (ticket.recovery) {
+    return (
+      <TicketSection title="Payment">
+        <PaymentStatus ticket={ticket} isUncertain />
+        <p>
+          {ticket.payment
+            ? "This was paid before the backup."
+            : "It was unpaid in the backup. The customer may have paid since, so don't take money before an owner has checked the order."}
+        </p>
+      </TicketSection>
+    );
+  }
+
   if (isCounterStaff && shop.operatingMode === "web") {
     return (
       <PaymentRecorder

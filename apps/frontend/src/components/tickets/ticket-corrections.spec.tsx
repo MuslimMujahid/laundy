@@ -57,6 +57,8 @@ const UNPAID: Ticket = {
   holds: [],
   corrections: [],
   cancellation: null,
+  recovery: null,
+  checks: [],
 };
 
 const PAID: Ticket = {

@@ -21,6 +21,8 @@ export function toListedTicket(ticket: TicketSummary, now: Date) {
     }),
     /** The laundry must not be handed over until the owner has settled it. */
     isOnHold: !isCancelled && ticket.openHoldCount > 0,
+    /** Nothing may happen with it until an owner has checked it. */
+    isUnchecked: ticket.recoveryId !== null,
     /** Late only once the promise has passed, and never when ready. */
     isOverdue:
       !isCancelled && ticket.readyAt === null && ticket.promisedAt < now,
@@ -50,6 +52,7 @@ export function toOverviewTicket(ticket: TicketSummary, now: Date) {
     readyAt,
     status,
     isOnHold,
+    isUnchecked,
     unfinishedServices,
   } = toListedTicket(ticket, now);
 
@@ -60,6 +63,7 @@ export function toOverviewTicket(ticket: TicketSummary, now: Date) {
     readyAt,
     status,
     isOnHold,
+    isUnchecked,
     unfinishedServices,
   };
 }

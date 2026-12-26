@@ -3,6 +3,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { Client } from 'pg';
+import { RESTORE_MARK } from '../../src/shared/recovery';
 import {
   quoteName,
   readLocale,
@@ -22,7 +23,10 @@ import {
 
 /** Relative to `apps/backend`, where every script runs. */
 const MIGRATIONS = path.resolve('prisma/migrations');
-const DATABASE_NAME = /^[a-z_][a-z0-9_]{0,62}$/;
+/** PostgreSQL allows 63 characters, and the ending below needs some of them. */
+const DATABASE_NAME = /^[a-z_][a-z0-9_]{0,51}$/;
+/** Nobody can take a restore that was stopped for one that is finished. */
+const UNFINISHED = '_unfinished';
 /** Far more than a header needs. */
 const LONGEST_HEADER_BYTES = 64 * 1024 * 1024;
 const DUPLICATE_DATABASE = '42P04';
@@ -50,6 +54,7 @@ export type RestoredBackup = Comparison & { header: BackupHeader };
 /**
  * Restores a backup into a new database, and compares every table with what it
  * held at the time. Removes the new database again unless all are the same.
+ * It only gets its name once it is marked, because it can't be used as it is.
  */
 export async function restoreBackup({
   connection,
@@ -60,7 +65,7 @@ export async function restoreBackup({
 }: RestoreBackupOptions): Promise<RestoredBackup> {
   if (!DATABASE_NAME.test(into)) {
     throw new Error(
-      'Name the new database with small letters, digits and underscores',
+      'Name the new database with at most 52 small letters, digits and underscores',
     );
   }
 
@@ -78,12 +83,17 @@ export async function restoreBackup({
   try {
     const { header, dump } = await stopOnAbort(readHeader(gpg), signal);
 
-    await withClient(connection, (client) => createDatabase(client, into));
+    const unfinished = `${into}${UNFINISHED}`;
+
+    await withClient(connection, async (client) => {
+      await requireNewName(client, into);
+      await createDatabase(client, unfinished);
+    });
 
     let comparison: Comparison;
 
     try {
-      const target = { ...connection, database: into };
+      const target = { ...connection, database: unfinished };
 
       await fill(target, { header, dump, gpg, signal });
 
@@ -91,15 +101,27 @@ export async function restoreBackup({
         compare(client, header),
       );
 
+      if (keep) {
+        await withClient(target, (client) => mark(client, header));
+      }
+
       signal?.throwIfAborted();
+
+      if (keep) {
+        await withClient(connection, (client) =>
+          client.query(
+            `ALTER DATABASE ${quoteName(unfinished)} RENAME TO ${quoteName(into)}`,
+          ),
+        );
+      }
     } catch (error) {
-      await dropDatabase(connection, into, error);
+      await dropDatabase(connection, unfinished, error);
 
       throw error;
     }
 
     if (!keep) {
-      await dropDatabase(connection, into);
+      await dropDatabase(connection, unfinished);
     }
 
     return { header, ...comparison };
@@ -202,6 +224,20 @@ function parseHeader(line: string): BackupHeader {
   return header as BackupHeader;
 }
 
+/** Before the long part, which would be for nothing. */
+async function requireNewName(client: Client, name: string): Promise<void> {
+  const { rowCount } = await client.query(
+    'SELECT 1 FROM pg_database WHERE datname = $1',
+    [name],
+  );
+
+  if (rowCount) {
+    throw new Error(
+      `The database ${name} exists. A backup is only restored into a new one`,
+    );
+  }
+}
+
 async function createDatabase(client: Client, name: string): Promise<void> {
   try {
     // Not from `template1`, which may have something in it already.
@@ -209,7 +245,7 @@ async function createDatabase(client: Client, name: string): Promise<void> {
   } catch (error) {
     if ((error as { code?: string }).code === DUPLICATE_DATABASE) {
       throw new Error(
-        `The database ${name} exists. A backup is only restored into a new one`,
+        `The database ${name} is from a restore that is still running, or that was stopped. If none is running, drop it yourself, because it holds customer data`,
         { cause: error },
       );
     }
@@ -237,6 +273,12 @@ async function dropDatabase(
       { cause: error },
     );
   }
+}
+
+/** Laundy doesn't start on a marked database before its recovery has begun. */
+async function mark(client: Client, { takenAt }: BackupHeader): Promise<void> {
+  await client.query(RESTORE_MARK.create);
+  await client.query(RESTORE_MARK.add, [takenAt]);
 }
 
 /** Fails unless everything is as it was. */

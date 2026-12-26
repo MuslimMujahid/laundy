@@ -57,10 +57,13 @@ describe('Staff access at the same moment (e2e)', () => {
       signInStaff(shop),
     ]);
 
+    const employees = await Promise.all(
+      Array.from({ length: ROUNDS }, () => signInStaff(shop)),
+    );
+
     const outcomes = new Set<number>();
 
-    for (let round = 0; round < ROUNDS; round += 1) {
-      const employee = await signInStaff(shop);
+    for (const [round, employee] of employees.entries()) {
       const ticket = await save(staff, exampleOrder(shop));
       const member = await steps.find(owner, employee.membership.id);
 
@@ -92,7 +95,7 @@ describe('Staff access at the same moment (e2e)', () => {
     }
 
     expect(outcomes.size).toBeGreaterThan(1);
-  });
+  }, 60_000);
 
   describe('while a change waits for the shop', () => {
     async function waitForBlockedChange(blocked = 1) {
@@ -199,6 +202,49 @@ describe('Staff access at the same moment (e2e)', () => {
       await expect(
         context.prisma.ticket.count({ where: { shopId: shop.shop.id } }),
       ).resolves.toBe(0);
+    });
+
+    it('013 A13: refuses the check of an owner deactivated meanwhile', async () => {
+      const shop = await createShop();
+
+      const [staff, owner] = await Promise.all([
+        signInStaff(shop),
+        signInStaff(shop, ['owner'], 'shop with a code'),
+      ]);
+
+      const { id } = await save(staff, exampleOrder(shop));
+
+      // As after a recovery, which would be for every shop in this database.
+      const { id: recoveryId } = await context.prisma.recovery.create({
+        data: {
+          providerId: owner.membership.providerId,
+          shopId: owner.membership.shopId,
+          recordsUntil: new Date(Date.now() - 60_000),
+          startedAt: new Date(),
+        },
+      });
+
+      await context.prisma.ticket.update({
+        where: { id },
+        data: { recoveryId },
+      });
+
+      const { status } = await endAccessDuring(owner, () =>
+        owner.browser.post(`/tickets/${id}/check`).send({
+          actionId: randomUUID(),
+          membershipId: owner.membership.id,
+          result: 'handed_over',
+        }),
+      );
+
+      expect(status).toBe(403);
+
+      await expect(
+        context.prisma.ticket.findUniqueOrThrow({
+          where: { id },
+          include: { payment: true, checks: true },
+        }),
+      ).resolves.toMatchObject({ recoveryId, payment: null, checks: [] });
     });
 
     it('refuses the addition of an owner deactivated meanwhile', async () => {

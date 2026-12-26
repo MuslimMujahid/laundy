@@ -5,6 +5,7 @@ import type {
 import { formatQuantity, formatRupiah } from "@/lib/utils/pricing";
 import { formatShopTime } from "@/lib/utils/shop-time";
 import { HOLD_LABELS, PROOF_LABELS } from "./hold-labels";
+import { CHECK_LABELS } from "./check-labels";
 import { CHANGE_LABELS } from "./progress-labels";
 
 type HistoryEntry = {
@@ -52,7 +53,13 @@ function toCorrectionDetails(
 
 /** Everything that happened to the ticket, newest first. */
 function toHistory(ticket: Ticket): HistoryEntry[] {
-  const { lines, changes, payment, collection, holds, cancellation } = ticket;
+  const { lines, changes, payment, collection, holds, cancellation, checks } =
+    ticket;
+
+  // A check says by itself what it recorded, and at another time than it
+  // happened.
+  const isFromCheck = ({ actionId }: { actionId: string }) =>
+    checks.some((check) => check.actionId === actionId);
 
   const entries = changes.map(
     ({ actionId, lineId, kind, reason, staffName, changedAt }) => ({
@@ -64,7 +71,7 @@ function toHistory(ticket: Ticket): HistoryEntry[] {
     }),
   );
 
-  if (payment) {
+  if (payment && !isFromCheck(payment)) {
     entries.push({
       actionId: payment.actionId,
       title: `Paid ${formatRupiah(payment.amountIdr)}`,
@@ -74,13 +81,25 @@ function toHistory(ticket: Ticket): HistoryEntry[] {
     });
   }
 
-  if (collection) {
+  if (collection && !isFromCheck(collection)) {
     entries.push({
       actionId: collection.actionId,
       title: "Collected by the customer",
       details: [],
       staffName: collection.staffName,
       at: collection.collectedAt,
+    });
+  }
+
+  for (const { actionId, result, recordsUntil, ...check } of checks) {
+    entries.push({
+      actionId,
+      title: `Checked after the backup: ${CHECK_LABELS[result]}`,
+      details: [
+        `The records from after ${formatShopTime(recordsUntil, ticket.timeZone)} were lost`,
+      ],
+      staffName: check.staffName,
+      at: check.checkedAt,
     });
   }
 

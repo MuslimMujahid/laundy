@@ -52,6 +52,7 @@ function ticket(
     collectedAt: null,
     cancelledAt: null,
     isOnHold: false,
+    isUnchecked: false,
     isOverdue: false,
     unfinishedServices: ["Bed Cover"],
     ...changes,
@@ -77,12 +78,14 @@ class FakeBackend {
     computerName: "Counter",
     idleMinutes: null,
     secondFactor: false,
+    recoveries: [],
   };
 
   lists: Record<TicketList, FoundTicket[]> = {
     unfinished: [],
     overdue: [],
     "awaiting-collection": [],
+    unchecked: [],
   };
 
   search: (query: string) => FoundTicket[] | Promise<FoundTicket[]> = () => [];
@@ -210,6 +213,64 @@ async function searchFor(query: string) {
 }
 
 describe("a ticket list", () => {
+  it("013 A14: leads to the orders that need a check after a backup", async () => {
+    backend.session.recoveries = [
+      {
+        recordsUntil: "2026-12-10T16:00:00.000Z",
+        startedAt: "2026-12-11T02:00:00.000Z",
+        hasUncheckedTickets: false,
+      },
+      {
+        recordsUntil: "2026-12-25T16:00:00.000Z",
+        startedAt: "2026-12-26T02:00:00.000Z",
+        hasUncheckedTickets: true,
+      },
+    ];
+
+    backend.lists.unchecked = [ticket("W-1", { isUnchecked: true })];
+    await open();
+
+    expect(
+      await screen.findByText(
+        /saved from 25 December 2026, 23:00 to 26 December 2026, 09:00 is lost/,
+      ),
+    ).toBeTruthy();
+
+    expect(
+      screen.getByText(/saved from 10 December 2026, 23:00 .* is lost/),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("link", { name: "Not checked" }));
+    await heading("Not checked");
+    await waitFor(() => expect(shown()).toEqual(["W-1"]));
+    expect(backend.requests).toContain("unchecked 0");
+    expect(screen.getAllByText("Not checked")).toHaveLength(3);
+  });
+
+  it("013 A14: still says what is missing once every order is checked", async () => {
+    backend.session.recoveries = [
+      {
+        recordsUntil: "2026-12-25T16:00:00.000Z",
+        startedAt: "2026-12-26T02:00:00.000Z",
+        hasUncheckedTickets: false,
+      },
+    ];
+
+    await open();
+
+    expect(await screen.findByText(/so take them in again/)).toBeTruthy();
+    expect(screen.queryByText(/may have been paid or picked up/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Not checked" })).toBeNull();
+  });
+
+  it("013 A14: says nothing about a backup in any other shop", async () => {
+    await open();
+    await heading("Unfinished");
+
+    expect(screen.queryByText(/backup/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Not checked" })).toBeNull();
+  });
+
   it("shows what is unfinished and what is overdue", async () => {
     backend.lists.unfinished = [
       ticket("W-1", { isOverdue: true, unfinishedServices: ["Bed Cover"] }),

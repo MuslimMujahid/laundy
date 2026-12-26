@@ -27,6 +27,7 @@ export class ShopSessionController {
       computerName: access.computer?.name ?? null,
       idleMinutes: access.computer ? IDLE_MINUTES : null,
       secondFactor: access.secondFactor,
+      recoveries: await this.authorizeShop.findRecoveries(access),
     };
   }
 

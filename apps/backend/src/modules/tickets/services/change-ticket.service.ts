@@ -8,7 +8,7 @@ import {
   type ITicketTransaction,
 } from '../../../database/interfaces';
 import { fingerprintOf } from '../../../shared/actions';
-import { notFound } from '../../../shared/errors';
+import { ErrorCodes, conflict, notFound } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
 import { requireSameContent } from './repeated-action';
 
@@ -21,6 +21,12 @@ type TicketChange = {
   /** What else was asked for. A repeat must have the same content. */
   content: unknown[];
   roles: StaffRole[];
+  /**
+   * Whether this is safe before an owner has checked a ticket that came back
+   * from a backup. Almost nothing is, because it may have been paid or handed
+   * over since then.
+   */
+  isAllowedUnchecked?: boolean;
 };
 
 export type ChangeResult = {
@@ -85,6 +91,13 @@ export class ChangeTicketService {
 
       if (!ticket) {
         throw notFound('No ticket has this ID');
+      }
+
+      if (ticket.recovery && !change.isAllowedUnchecked) {
+        throw conflict(
+          ErrorCodes.NOT_CHECKED,
+          'An owner first has to check what became of this ticket since the backup',
+        );
       }
 
       const changed = await apply(ticket, {

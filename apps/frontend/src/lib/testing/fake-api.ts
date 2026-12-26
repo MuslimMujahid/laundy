@@ -37,6 +37,7 @@ export const shopSession = (
   computerName: "Counter",
   idleMinutes: 30,
   secondFactor: false,
+  recoveries: [],
   ...changes,
 });
 

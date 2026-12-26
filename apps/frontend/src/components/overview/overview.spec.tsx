@@ -50,6 +50,7 @@ const ticket = (
   readyAt: null,
   status: "received",
   isOnHold: false,
+  isUnchecked: false,
   unfinishedServices: ["Bed Cover"],
   ...changes,
 });
@@ -111,6 +112,41 @@ const shownIn = (name: string) =>
 const isStale = () => screen.queryByText(STALE) !== null;
 
 describe("the overview of an owner elsewhere", () => {
+  it("013 A14: says which records are missing, and what isn't checked", async () => {
+    api.on[OVERVIEW] = ok(
+      overview({
+        notDue: list(ticket("T-1", { isUnchecked: true }), ticket("T-2")),
+      }),
+    );
+
+    await renderPage(() => (
+      <Overview
+        session={shopSession({
+          context: "remote",
+          recoveries: [
+            {
+              recordsUntil: at("08:00"),
+              startedAt: at("09:30"),
+              hasUncheckedTickets: true,
+            },
+          ],
+        })}
+      />
+    ));
+
+    expect(
+      screen.getByText(
+        /saved from 28 December 2026, 08:00 to 28 December 2026, 09:30 is lost/,
+      ),
+    ).toBeTruthy();
+
+    expect(
+      part("Not due yet")
+        .getAllByRole("listitem")
+        .map((item) => within(item).queryByText("Not checked") !== null),
+    ).toEqual([true, false]);
+  });
+
   it("A1: shows the three lists, and what is on hold", async () => {
     api.on[OVERVIEW] = (query) => {
       expect(query).toEqual({ membershipId: "ratna" });

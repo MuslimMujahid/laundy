@@ -6,7 +6,9 @@ import {
   type TicketList as TicketListName,
 } from "@/lib/services/api/tickets/tickets.api";
 import { ticketQueryKeys } from "@/lib/services/api/tickets/tickets.queries";
+import type { NoticedRecovery } from "@/lib/services/api/shop/shop.api";
 import { cn } from "@/lib/utils/cn";
+import { RecoveryNotice } from "@/components/shop/recovery-notice";
 import { LIST_LABELS } from "./list-labels";
 import { TicketList } from "./ticket-list";
 import { TicketSearchForm } from "./ticket-search-form";
@@ -16,6 +18,7 @@ type TicketBrowserProps = {
   list: TicketListName;
   membershipId: string;
   timeZone: string;
+  recoveries: NoticedRecovery[];
 };
 
 /** The shop's ticket lists. While staff search, the results replace the list. */
@@ -23,6 +26,7 @@ export function TicketBrowser({
   list,
   membershipId,
   timeZone,
+  recoveries,
 }: TicketBrowserProps) {
   const queryClient = useQueryClient();
 
@@ -30,9 +34,18 @@ export function TicketBrowser({
   // looked for to the next person at this computer.
   const [query, setQuery] = useState<string | null>(null);
 
+  const hasUnchecked = recoveries.some(
+    ({ hasUncheckedTickets }) => hasUncheckedTickets,
+  );
+
+  const lists = TICKET_LISTS.filter(
+    (name) => name !== "unchecked" || hasUnchecked || list === name,
+  );
+
   return (
     <>
       <h1 className="text-2xl font-semibold">Tickets</h1>
+      <RecoveryNotice recoveries={recoveries} timeZone={timeZone} />
       <TicketSearchForm
         isSearching={query !== null}
         onClear={() => setQuery(null)}
@@ -49,7 +62,7 @@ export function TicketBrowser({
       {query === null ? (
         <>
           <nav aria-label="Ticket lists" className="flex flex-wrap gap-2">
-            {TICKET_LISTS.map((name) => (
+            {lists.map((name) => (
               <Link
                 key={name}
                 to="/tickets"

@@ -9,6 +9,7 @@ import type {
   ITicketRepository,
   ITicketTransaction,
   SaveCancellationData,
+  SaveCheckData,
   SaveCollectionData,
   SaveCorrectionData,
   SaveHoldData,
@@ -29,6 +30,11 @@ const actionSelect = {
   createdAt: true,
   membership: { select: { user: { select: { name: true } } } },
 } as const satisfies Prisma.ActionSelect;
+
+const recoverySelect = {
+  recordsUntil: true,
+  startedAt: true,
+} as const satisfies Prisma.RecoverySelect;
 
 const ticketSelect = {
   id: true,
@@ -118,6 +124,16 @@ const ticketSelect = {
   cancellation: {
     select: { actionId: true, reason: true, action: { select: actionSelect } },
   },
+  recovery: { select: recoverySelect },
+  checks: {
+    select: {
+      actionId: true,
+      result: true,
+      recovery: { select: recoverySelect },
+      action: { select: actionSelect },
+    },
+    orderBy: { action: { createdAt: 'desc' } },
+  },
 } as const satisfies Prisma.TicketSelect;
 
 const summarySelect = {
@@ -132,6 +148,7 @@ const summarySelect = {
   collectedAt: true,
   cancelledAt: true,
   openHoldCount: true,
+  recoveryId: true,
   lines: {
     select: { label: true, progress: true },
     orderBy: { position: 'asc' },
@@ -210,6 +227,7 @@ function toTicket({
   holds,
   corrections,
   cancellation,
+  checks,
   ...ticket
 }: TicketRow): Ticket {
   return {
@@ -238,6 +256,13 @@ function toTicket({
       staffName: cancellation.action.membership.user.name,
       cancelledAt: cancellation.action.createdAt,
     },
+    checks: checks.map(({ actionId, result, recovery, action }) => ({
+      actionId,
+      result,
+      ...recovery,
+      staffName: action.membership.user.name,
+      checkedAt: action.createdAt,
+    })),
   };
 }
 
@@ -552,6 +577,64 @@ class PrismaTicketTransaction
     return this.loadTicket(ticketId);
   }
 
+  async saveCheck(
+    { providerId, shopId }: ShopScope,
+    { ticketId, result, paidIdr, checkedAt, action }: SaveCheckData,
+  ): Promise<Ticket> {
+    const scope = { providerId, shopId, ticketId };
+    const { actionId } = action;
+
+    const { recoveryId, readyAt } = await this.tx.ticket.findFirstOrThrow({
+      where: { id: ticketId, providerId, shopId },
+      select: { recoveryId: true, readyAt: true },
+    });
+
+    if (!recoveryId) {
+      throw new Error('This ticket has nothing to check');
+    }
+
+    await this.tx.action.create({
+      data: { ...action, ...scope, createdAt: checkedAt },
+    });
+
+    await this.tx.ticketCheck.create({
+      data: { ...scope, actionId, recoveryId, result },
+    });
+
+    if (paidIdr !== null) {
+      await this.tx.payment.create({
+        data: { ...scope, actionId, amountIdr: paidIdr },
+      });
+    }
+
+    const isHandedOver = result === 'handed_over';
+
+    if (isHandedOver) {
+      await this.tx.ticketLine.updateMany({
+        where: { ...scope, progress: { not: 'ready' } },
+        data: {
+          progress: 'ready',
+          revision: { increment: 1 },
+          completedAt: checkedAt,
+        },
+      });
+
+      await this.tx.collection.create({ data: { ...scope, actionId } });
+    }
+
+    await this.tx.ticket.update({
+      where: { id: ticketId, providerId, shopId },
+      data: {
+        recoveryId: null,
+        ...(isHandedOver
+          ? { readyAt: readyAt ?? checkedAt, collectedAt: checkedAt }
+          : {}),
+      },
+    });
+
+    return this.loadTicket(ticketId);
+  }
+
   private async loadTicket(id: string): Promise<Ticket> {
     return toTicket(
       await this.tx.ticket.findUniqueOrThrow({
@@ -572,7 +655,10 @@ type TicketFilter = Required<
   Pick<Prisma.TicketFindManyArgs, 'orderBy' | 'where'>
 >;
 
-/** Every ticket that is neither collected nor cancelled is in one of these. */
+/**
+ * Every ticket that is neither collected nor cancelled is in one of the first
+ * two. After a recovery, it can also be in the last one.
+ */
 function activeLists(scope: ShopScope) {
   const active = { ...scope, collectedAt: null, cancelledAt: null };
 
@@ -584,6 +670,10 @@ function activeLists(scope: ShopScope) {
     awaitingCollection: {
       where: { ...active, readyAt: { not: null } },
       orderBy: [{ readyAt: 'asc' }, { id: 'asc' }],
+    },
+    unchecked: {
+      where: { ...active, recoveryId: { not: null } },
+      orderBy: [{ intakeAt: 'asc' }, { id: 'asc' }],
     },
   } satisfies Record<string, TicketFilter>;
 }
@@ -642,7 +732,7 @@ export class PrismaTicketRepository implements ITicketRepository {
     { providerId, shopId }: ShopScope,
     { list, now, ...page }: TicketListQuery,
   ): Promise<TicketPage> {
-    const { awaitingCollection, unfinished } = activeLists({
+    const { awaitingCollection, unfinished, unchecked } = activeLists({
       providerId,
       shopId,
     });
@@ -654,6 +744,8 @@ export class PrismaTicketRepository implements ITicketRepository {
         return this.findPage(promised(unfinished, { lt: now }), page);
       case 'unfinished':
         return this.findPage(unfinished, page);
+      case 'unchecked':
+        return this.findPage(unchecked, page);
     }
   }
 

@@ -52,6 +52,8 @@ async function saveWithPromise(promisedAt: Date) {
         revision: 1,
         corrections: [],
         cancellation: null,
+        recovery: null,
+        checks: [],
       });
     },
   };

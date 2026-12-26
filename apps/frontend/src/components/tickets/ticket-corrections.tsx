@@ -79,6 +79,7 @@ function getClosedReason({
   payment,
   collection,
   cancellation,
+  recovery,
 }: Ticket): string | null {
   if (cancellation) {
     return "This order is cancelled, so nothing on it can change any more.";
@@ -88,8 +89,12 @@ function getClosedReason({
     return "This ticket has been collected, so it can't be corrected or cancelled.";
   }
 
-  return payment
-    ? "This ticket has been paid, so it can't be corrected or cancelled. Settle a refund with the customer outside Laundy."
+  if (payment) {
+    return "This ticket has been paid, so it can't be corrected or cancelled. Settle a refund with the customer outside Laundy.";
+  }
+
+  return recovery
+    ? "Check this order first. If it hasn't been paid, it can be corrected or cancelled after that."
     : null;
 }
 

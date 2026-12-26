@@ -14,6 +14,7 @@ export const unused = () => Promise.reject(new Error('not used'));
 export const authorizeShop = new AuthorizeShopService({
   find: unused,
   explainRefusal: unused,
+  findRecoveries: () => Promise.resolve([]),
   moveSessionEnd: unused,
 });
 
@@ -79,6 +80,8 @@ export const startedTicket: Ticket = {
   holds: [],
   corrections: [],
   cancellation: null,
+  recovery: null,
+  checks: [],
 };
 
 export function fakeTicketRepository(
@@ -114,6 +117,7 @@ export function changeTicketWith(
     saveHoldResolution: unused,
     saveCorrection: unused,
     saveCancellation: unused,
+    saveCheck: unused,
     ...parts,
   };
 

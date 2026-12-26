@@ -15,6 +15,7 @@ import {
   TicketCorrections,
   useOrderChange,
 } from "./ticket-corrections";
+import { TicketCheck, useCheckChange } from "./ticket-check";
 import { TicketDetails } from "./ticket-details";
 import { TicketHistory } from "./ticket-history";
 import { TicketHolds, useHoldChange } from "./ticket-holds";
@@ -108,6 +109,7 @@ function TicketWork({
 }: TicketWorkProps) {
   const holdChange = useHoldChange(ticket, membershipId);
   const orderChange = useOrderChange(ticket, membershipId);
+  const checkChange = useCheckChange(ticket, membershipId);
 
   const orderState = orderChange.state;
   const isOrderUncertain = isUncertain(orderState);
@@ -127,11 +129,20 @@ function TicketWork({
   return (
     <div className="flex flex-col gap-6" {...focusHandlers}>
       <CancelledNotice ref={noticeRef} ticket={ticket} />
+      <TicketCheck
+        ticket={ticket}
+        change={checkChange}
+        canCheck={isWebOnly && isOwnerAtShop}
+        isWebOnly={isWebOnly}
+      />
       <TicketProgress
         ticket={ticket}
         membershipId={membershipId}
         canChange={
-          canChangeProgress && !ticket.collection && !ticket.cancellation
+          canChangeProgress &&
+          !ticket.collection &&
+          !ticket.cancellation &&
+          !ticket.recovery
         }
         isCancelUncertain={isCancelUncertain}
       />

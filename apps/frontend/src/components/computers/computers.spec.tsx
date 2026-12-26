@@ -109,6 +109,15 @@ describe("the list", () => {
     ).toBeNull();
   });
 
+  it("says why nobody removed a computer after a restore", async () => {
+    computers = [computerOf({ ...REMOVED, removedBy: null })];
+    await openPage();
+
+    expect(item("Front desk").textContent).toContain(
+      "Removed 26 December 2026, 09:30 because the records came back from a backup",
+    );
+  });
+
   it("says when there is none", async () => {
     computers = [];
     await openPage();

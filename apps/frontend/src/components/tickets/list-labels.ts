@@ -8,4 +8,8 @@ export const LIST_LABELS: Record<TicketList, { title: string; empty: string }> =
       title: "Awaiting collection",
       empty: "No tickets awaiting collection",
     },
+    unchecked: {
+      title: "Not checked",
+      empty: "Every ticket has been checked",
+    },
   };

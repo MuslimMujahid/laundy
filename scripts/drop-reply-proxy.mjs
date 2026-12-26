@@ -36,7 +36,7 @@ function mustDrop({ method, url }) {
         url,
       ) ||
       /^\/shop-computers\/[^/]+\/remove$/.test(url) ||
-      /^\/tickets\/[^/]+\/(lines\/[^/]+\/progress|payment|collection|correction|cancellation|holds(\/[^/]+\/resolution)?)$/.test(
+      /^\/tickets\/[^/]+\/(lines\/[^/]+\/progress|payment|collection|correction|cancellation|check|holds(\/[^/]+\/resolution)?)$/.test(
         url,
       ));
   const isActionLookup = method === "GET" && url.startsWith("/actions/");

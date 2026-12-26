@@ -32,6 +32,7 @@ function sessionOf(membershipId: string, shopId = "shop-a"): Reply {
         computerName: "Counter",
         idleMinutes: null,
         secondFactor: false,
+        recoveries: [],
       },
     },
   };
@@ -72,6 +73,8 @@ const TICKET = {
       revision: 1,
       corrections: [],
       cancellation: null,
+      recoveries: [],
+      checks: [],
     },
   },
 };

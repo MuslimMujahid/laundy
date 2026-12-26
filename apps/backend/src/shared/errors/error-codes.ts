@@ -31,6 +31,10 @@ export const ErrorCodes = {
   NOT_READY: 'NOT_READY',
   /** The ticket has no payment yet. */
   NOT_PAID: 'NOT_PAID',
+  /** An owner first has to say what became of the ticket since the backup. */
+  NOT_CHECKED: 'NOT_CHECKED',
+  /** The ticket doesn't wait for a check, or not any more. */
+  ALREADY_CHECKED: 'ALREADY_CHECKED',
   /** Someone already signs in with this email address. */
   EMAIL_TAKEN: 'EMAIL_TAKEN',
   /** The person's access isn't what the page showed any more. */

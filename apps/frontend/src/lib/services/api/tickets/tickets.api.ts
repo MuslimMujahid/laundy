@@ -3,7 +3,7 @@ import type {
   ApiListResponse,
   ApiResponse,
 } from "@/lib/services/api/api.types";
-import type { ServiceUnit } from "@/lib/services/api/shop/shop.api";
+import type { Recovery, ServiceUnit } from "@/lib/services/api/shop/shop.api";
 
 export type LineProgress = "received" | "in_progress" | "ready";
 /** Collected or cancelled for good, or else how far the services are. */
@@ -101,6 +101,17 @@ export type Cancellation = {
   cancelledAt: string;
 };
 
+/** What became of a ticket since the backup that it came back from. */
+export type TicketCheckResult = "as_recorded" | "paid" | "handed_over";
+
+export type TicketCheck = Recovery & {
+  /** Also that of a payment and a collection that the check recorded. */
+  actionId: string;
+  result: TicketCheckResult;
+  staffName: string;
+  checkedAt: string;
+};
+
 export type Ticket = {
   id: string;
   reference: string;
@@ -127,12 +138,17 @@ export type Ticket = {
   corrections: Correction[];
   /** Null unless the owner has called the order off. */
   cancellation: Cancellation | null;
+  /** Set until an owner has checked what became of it since the backup. */
+  recovery: Recovery | null;
+  /** Newest first. */
+  checks: TicketCheck[];
 };
 
 export const TICKET_LISTS = [
   "unfinished",
   "overdue",
   "awaiting-collection",
+  "unchecked",
 ] as const;
 
 export type TicketList = (typeof TICKET_LISTS)[number];
@@ -152,6 +168,8 @@ export type ListedTicket = Pick<
   cancelledAt: string | null;
   /** The laundry must not be handed over until the owner has settled it. */
   isOnHold: boolean;
+  /** Nothing may happen with it until an owner has checked it. */
+  isUnchecked: boolean;
   /** Judged by the server's clock when it answered. */
   isOverdue: boolean;
   unfinishedServices: string[];
@@ -218,6 +236,10 @@ export type ResolveHoldVariables = ConfirmCollectionVariables & {
   note: string;
   /** Required for a lost ticket, and only allowed there. */
   proof?: HoldProof;
+};
+
+export type CheckTicketVariables = ConfirmCollectionVariables & {
+  result: TicketCheckResult;
 };
 
 export type CancelTicketVariables = ConfirmCollectionVariables & {
@@ -325,6 +347,18 @@ export async function cancelTicket({
 }: CancelTicketVariables): Promise<ApiResponse<Ticket>> {
   const response = await api.post<ApiResponse<Ticket>>(
     `/tickets/${ticketId}/cancellation`,
+    body,
+  );
+
+  return response.data;
+}
+
+export async function checkTicket({
+  ticketId,
+  ...body
+}: CheckTicketVariables): Promise<ApiResponse<Ticket>> {
+  const response = await api.post<ApiResponse<Ticket>>(
+    `/tickets/${ticketId}/check`,
     body,
   );
 

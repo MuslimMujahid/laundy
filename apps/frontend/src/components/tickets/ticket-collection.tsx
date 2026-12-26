@@ -30,6 +30,18 @@ export function TicketCollection({
   membershipId,
   isHoldUncertain,
 }: TicketCollectionProps) {
+  if (ticket.recovery) {
+    return (
+      <TicketSection title="Collection">
+        <CollectionStatus ticket={ticket} isUncertain />
+        <p>
+          The customer may have the laundry already. Nothing can be handed over
+          before an owner has checked the order.
+        </p>
+      </TicketSection>
+    );
+  }
+
   if (isCounterStaff && shop.operatingMode === "web") {
     return (
       <CollectionConfirmer

@@ -320,6 +320,82 @@ describe('Password links (e2e)', () => {
       await steps.signIn(email, 'a-new-password').expect(200);
     });
 
+    it('013: makes an owner of someone at the shop, and links them', async () => {
+      const { shop, owner, member } = await setUp();
+      const former = await signInStaff(shop, ['owner', 'counter']);
+      const { email } = await steps.find(owner, former.membership.id);
+
+      await steps.setAccess(owner, former.membership.id, { active: false });
+
+      for (const address of [member.email, email]) {
+        const { output } = await command('create-owner-link', [
+          address,
+          '--make-owner',
+        ]);
+
+        await steps
+          .choosePassword(tokenIn(output), 'a-new-password')
+          .expect(200);
+      }
+
+      await expect(
+        steps.find(owner, member.membershipId),
+      ).resolves.toMatchObject({
+        active: true,
+        roles: ['counter', 'owner'],
+        revision: member.revision + 1,
+      });
+
+      await expect(
+        steps.find(owner, former.membership.id),
+      ).resolves.toMatchObject({ active: true, roles: ['counter', 'owner'] });
+    });
+
+    it("013: adds an owner whom the shop's records don't know", async () => {
+      const { shop, owner, member } = await setUp();
+      const email = `${randomUUID()}@example.com`;
+
+      const add = (changes: Record<string, string> = {}) =>
+        command(
+          'add-owner',
+          Object.entries({
+            'shop-id': shop.shop.id,
+            'owner-name': 'Rina',
+            'owner-email': email,
+            ...changes,
+          }).map(([name, value]) => `--${name}=${value}`),
+        );
+
+      const before = await steps.list(owner);
+
+      for (const [changes, reason] of [
+        [{ 'shop-id': randomUUID() }, 'No shop has this ID'],
+        [{ 'shop-id': 'Menteng' }, 'shop-id must be the ID'],
+        [{ 'owner-email': member.email }, 'already signs in'],
+      ] as const) {
+        const { failed, output } = await add(changes);
+
+        expect(failed).toBe(true);
+        expect(output).toContain(reason);
+      }
+
+      await expect(steps.list(owner)).resolves.toEqual(before);
+
+      const { output } = await add();
+
+      await steps.choosePassword(tokenIn(output)).expect(200);
+      await steps.signIn(email).expect(200);
+
+      expect(await steps.list(owner)).toContainEqual(
+        expect.objectContaining({
+          name: 'Rina',
+          email,
+          roles: ['owner'],
+          active: true,
+        }),
+      );
+    });
+
     it('makes no link for anyone else', async () => {
       const { shop, owner, member } = await setUp();
       const former = await signInStaff(shop, ['owner']);

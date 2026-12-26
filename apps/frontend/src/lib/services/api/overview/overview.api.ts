@@ -11,6 +11,7 @@ export type OverviewTicket = Pick<
   | "readyAt"
   | "status"
   | "isOnHold"
+  | "isUnchecked"
   | "unfinishedServices"
 >;
 

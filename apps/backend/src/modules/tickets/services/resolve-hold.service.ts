@@ -48,6 +48,8 @@ export class ResolveHoldService {
         kind: 'ticket.resolve-hold',
         content: [holdId, note, proof],
         roles: ['owner'],
+        // The ticket's check still stops its handover.
+        isAllowedUnchecked: true,
       },
       (ticket, { transaction, access, action }) => {
         this.authorizeShop.requireServerApproval(access);

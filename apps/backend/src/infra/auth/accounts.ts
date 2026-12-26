@@ -81,6 +81,16 @@ export async function accountsIn(auth: Auth, tx: Prisma.TransactionClient) {
 
     endPasswordLinks,
 
+    /**
+     * For everyone: nobody is signed in any more, and nobody can sign in before
+     * they have chosen a new password with a new link.
+     */
+    async endEveryWayIn(): Promise<void> {
+      await adapter.deleteMany({ model: 'verification', where: [] });
+      await adapter.deleteMany({ model: 'account', where: [] });
+      await adapter.deleteMany({ model: 'session', where: [] });
+    },
+
     /** Returns the token, which is stored only as a hash. Ends earlier links. */
     async createPasswordLink(userId: string, expiresAt: Date): Promise<string> {
       const token = randomBytes(32).toString('base64url');

@@ -42,6 +42,8 @@ const TICKET = {
   revision: 1,
   corrections: [],
   cancellation: null,
+  recovery: null,
+  checks: [],
 };
 
 type Reply = { status: number; data: unknown } | "no reply";
