@@ -61,12 +61,13 @@ it.each([
   ]);
 });
 
-it("doesn't ask for a call about an order that was only taken in", () => {
-  const [text] = show([
-    { kind: "received", phone: PHONE, state: "failed", reason: "too_late" },
-  ]);
-
-  expect(text).not.toContain("Call");
+it.each([
+  ["received", "it was taken in"],
+  ["paid", "the payment was received"],
+] as const)("017 A30: doesn't ask for a call about %s", (kind, news) => {
+  expect(
+    show([{ kind, phone: PHONE, state: "failed", reason: "too_late" }]),
+  ).toEqual([`Not told that ${news}: WhatsApp couldn't be reached in time. `]);
 });
 
 it("says to call when it isn't ready any more", () => {

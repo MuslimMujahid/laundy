@@ -8,29 +8,31 @@ This replaces a statement of [PRD §2](../docs/PRD.md): "Do not send customer me
 
 GOWA isn't made or approved by WhatsApp. Its own documentation says that WhatsApp may ban numbers that use it, for a time or for good. That is a risk of the approach, and the reason for several answers below: a separate number, only messages about someone's own order, only to customers who agreed, and one at a time.
 
+On the same day the project owner also asked for a message after the customer has paid. Everything about `paid` below was added then.
+
 Names of endpoints, fields, texts and limits below are **proposed**.
 
 ## Goal and scope
 
 - User and job: Customers want to know that their order was taken in, and when they can come for it. Counter staff want to stop calling everyone.
-- Observable outcome: A customer who agreed gets one message after intake and one when everything is ready. Staff see on the ticket whether each was sent, and which waiting tickets need a call instead.
-- In scope: Examples of both texts on the owner's page. The customer's choice at intake, both messages, sending them again after a failure, their state on the ticket and in the list of tickets that wait for collection, and a page on which the owner connects the shop's number.
+- Observable outcome: A customer who agreed gets one message after intake, one when everything is ready, and one when they have paid. Staff see on the ticket whether each was sent, and which waiting tickets need a call instead.
+- In scope: Examples of the three texts on the owner's page. The customer's choice at intake, the three messages, sending them again after a failure, their state on the ticket and in the list of tickets that wait for collection, and a page on which the owner connects the shop's number.
 - Out of scope: Advertising, reminders, messages about lateness or cancelled orders, reading replies in Laundy, whether a message was read, changing the texts in the app, pictures, and pairing with a code instead of a QR code.
 
 ## Data model
 
-| Field or state                             | Type and allowed values                           | Default, owner, and lifetime                                                                             |
-| ------------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `ticket.whatsappUpdates`                   | Yes or no                                         | No. Counter staff set it at intake. Existing tickets have no                                             |
-| `shop.whatsappSince`                       | Time, or empty while the shop sends nothing       | Empty. The owner turns messages on and off                                                               |
-| `ticket_message`                           | At most one per ticket, kind and phone number     | Saved in the same transaction as what it is about, so neither exists without the other                   |
-| `ticket_message.kind`                      | `received`, `ready`                               | Fixed                                                                                                    |
-| `ticket_message.phone`                     | Digits with country code, such as `6281234567890` | From the ticket's number at that moment                                                                  |
-| `ticket_message.nextAttemptAt`, `attempts` | When to try next, and how often it was tried      | Moved before every attempt, so two servers never try together                                            |
-| `ticket_message.sendBefore`                | Time                                              | 6 hours after intake for `received`, 20 hours after it was ready for `ready`. After that the news is old |
-| `ticket_message.sentAt`                    | Time, or empty                                    | Set once, when GOWA says that WhatsApp took it                                                           |
-| `ticket_message.failure`                   | `not_on_whatsapp`, `refused`, or empty            | Set when trying again can't help                                                                         |
-| The connection with WhatsApp               | A device in GOWA whose ID is the shop's ID        | GOWA keeps it in its own volume. Laundy asks for it and never stores it                                  |
+| Field or state                             | Type and allowed values                           | Default, owner, and lifetime                                                                                                                    |
+| ------------------------------------------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ticket.whatsappUpdates`                   | Yes or no                                         | No. Counter staff set it at intake. Existing tickets have no                                                                                    |
+| `shop.whatsappSince`                       | Time, or empty while the shop sends nothing       | Empty. The owner turns messages on and off                                                                                                      |
+| `ticket_message`                           | At most one per ticket, kind and phone number     | Saved in the same transaction as what it is about, so neither exists without the other                                                          |
+| `ticket_message.kind`                      | `received`, `ready`, `paid`                       | Fixed                                                                                                                                           |
+| `ticket_message.phone`                     | Digits with country code, such as `6281234567890` | From the ticket's number at that moment                                                                                                         |
+| `ticket_message.nextAttemptAt`, `attempts` | When to try next, and how often it was tried      | Moved before every attempt, so two servers never try together                                                                                   |
+| `ticket_message.sendBefore`                | Time                                              | 6 hours after intake for `received`, 20 hours after it was ready for `ready`, 20 hours after the payment for `paid`. After that the news is old |
+| `ticket_message.sentAt`                    | Time, or empty                                    | Set once, when GOWA says that WhatsApp took it                                                                                                  |
+| `ticket_message.failure`                   | `not_on_whatsapp`, `refused`, or empty            | Set when trying again can't help                                                                                                                |
+| The connection with WhatsApp               | A device in GOWA whose ID is the shop's ID        | GOWA keeps it in its own volume. Laundy asks for it and never stores it                                                                         |
 
 `BACKEND_WHATSAPP_URL`, `BACKEND_WHATSAPP_USER` and `BACKEND_WHATSAPP_PASSWORD` say where GOWA is. Without them Laundy works as before, and the owner's page says that WhatsApp isn't set up on this server.
 
@@ -40,6 +42,7 @@ Names of endpoints, fields, texts and limits below are **proposed**.
 - A customer gets each message at most once per number, also after a lost reply, a restart or a ticket that is reopened. Every attempt uses the same `Idempotency-Key`, for which GOWA sends only once.
 - Nobody gets a message without `whatsappUpdates` on the ticket and messages turned on for the shop.
 - "Ready to collect" is only sent while the laundry can be collected: everything is ready, nothing is on hold, and the ticket isn't collected, cancelled or waiting for a check after a recovery.
+- "Paid" is only sent for a recorded payment, and says nothing about a handover. A hold doesn't stop it.
 - A shop only sends from its own number, and only the owner connects or disconnects it.
 - Phone numbers, names and texts never appear in logs. Texts say nothing about what is in the bag.
 
@@ -58,6 +61,10 @@ Names of endpoints, fields, texts and limits below are **proposed**.
 | A service is reopened before `ready` was sent           | It isn't sent. It is when everything is ready again                                                      | Settled with the recommendation                            |
 | A service is reopened after `ready` was sent            | No second message. The ticket tells staff to call the customer                                           | Settled with the recommendation                            |
 | The ticket is on hold when it gets ready                | It is sent once the last hold is settled                                                                 | Settled with the recommendation                            |
+| The customer pays when they bring the laundry           | They get `received` and `paid`, in that order unless the first has to be tried again                     | Settled with the recommendation                            |
+| The customer pays and collects right away               | `paid` is still sent, because it stays true                                                              | Settled with the recommendation                            |
+| An owner's check after a recovery records a payment     | No `paid`. The customer paid earlier, and may have been told then                                        | Settled with the recommendation                            |
+| `paid` couldn't be sent                                 | The ticket says so, but nobody has to call. Staff can give a [nota](018_nota.md)                         | Settled with the recommendation                            |
 | The owner corrects the phone number                     | The new number gets the message that fits now, once                                                      | Settled with the recommendation                            |
 | The records come back from a backup                     | Nothing is sent for open tickets until an owner has checked them. GOWA still knows what it sent for them | Settled with the recommendation                            |
 | The owner turns messages off                            | Nothing more is sent, and GOWA disconnects the number and deletes its chats                              | Settled with the recommendation                            |
@@ -93,6 +100,11 @@ GOWA is replaced by a small server that records what it gets, except where a tes
 | A20 | The form for a new ticket                                    | Staff tick the box without a number                  | The error is at the number, and nothing is saved                                                                  | `apps/frontend/src/components/tickets/customer-fields.spec.tsx`      |
 | A21 | A returning customer who agreed last time                    | Staff choose them                                    | The box is ticked                                                                                                 | Same file                                                            |
 | A22 | Messages that were sent, wait and failed                     | Staff open the ticket                                | Each says so in words, and a failed one says to call                                                              | `apps/frontend/src/components/tickets/ticket-messages.spec.tsx`      |
+| A26 | A customer who agreed                                        | Staff record the payment                             | One "paid" message with the amount and the reference                                                              | `apps/backend/test/whatsapp-messages.e2e-spec.ts`                    |
+| A27 | An unsent "paid" message                                     | The ticket is put on hold, or collected              | It is still sent                                                                                                  | Same file                                                            |
+| A28 | The same payment request arrives twice                       | Laundy looks for work                                | One message                                                                                                       | Same file                                                            |
+| A29 | An unchecked ticket after a recovery                         | The owner records that it was paid since             | No "paid" message                                                                                                 | Same file                                                            |
+| A30 | A "paid" message that failed                                 | Staff open the ticket                                | It says why, without asking for a call                                                                            | `apps/frontend/src/components/tickets/ticket-messages.spec.tsx`      |
 | A23 | The dev database's 13 tickets                                | The migration runs                                   | They are unchanged and get no messages                                                                            | Manual, on a copy                                                    |
 | A24 | Real GOWA with the settings from the compose file            | The owner presses "Connect"                          | A QR code from WhatsApp. Without the password, GOWA answers 401, also for the QR picture                          | Manual                                                               |
 | A25 | A real phone and a real customer number                      | A ticket is saved                                    | The message arrives                                                                                               | Needs the owner, who has to scan the code                            |
@@ -105,6 +117,9 @@ GOWA is replaced by a small server that records what it gets, except where a tes
 - A24 **passes** with GOWA v10.9.0: a code of 512 by 512 pixels appeared, and GOWA answered 401 without the password, also for the code. GOWA doesn't start without a password. Nobody scanned the code.
 - The whole way from connecting to "Call the customer" was tried in Chromium at 390 and 1440 px, with a stand-in for GOWA.
 - A25 is **not run**. No real message has been sent, so nobody has seen yet how one looks on a phone, or how WhatsApp treats the number.
+- Evidence for the message about a payment, 27 December 2026: A26 to A30 **pass**, as part of 581 backend end-to-end tests and the frontend tests. Seven of its rules were broken on purpose, and a test failed every time.
+- Its migration ran on a copy of the development database first. Every ticket, service line, payment and handover was the same afterwards.
+- With the stand-in for GOWA, a customer who agreed got one message about the order and one about the payment. A customer who didn't agree got none.
 - When expected behavior changes, update the affected criterion and its check in the same review.
 
 ## Further notes

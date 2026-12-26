@@ -120,6 +120,15 @@
   body {
     @apply bg-background text-foreground font-sans;
   }
+  /* On paper there is no shop floor, and no tool of developers. */
+  @media print {
+    body {
+      background-color: white;
+    }
+    .tsqd-parent-container {
+      display: none;
+    }
+  }
   html {
     @apply font-sans;
 

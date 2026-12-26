@@ -17,6 +17,7 @@ import {
   promise,
   serviceButton,
   stopClock,
+  inRouter,
 } from "@/lib/testing/ticket-page";
 import { TicketView } from "./ticket-view";
 
@@ -274,14 +275,16 @@ async function openTicket({
 
   render(
     <QueryClientProvider client={queryClient}>
-      <TicketView
-        reference="W-0001"
-        membershipId="rina"
-        canChangeProgress={canChangeProgress}
-        isCounterStaff={isCounterStaff}
-        isOwnerAtShop={isOwnerAtShop}
-        shop={{ id: "shop-a", operatingMode }}
-      />
+      {inRouter(
+        <TicketView
+          reference="W-0001"
+          membershipId="rina"
+          canChangeProgress={canChangeProgress}
+          isCounterStaff={isCounterStaff}
+          isOwnerAtShop={isOwnerAtShop}
+          shop={{ id: "shop-a", operatingMode }}
+        />,
+      )}
     </QueryClientProvider>,
   );
 

@@ -69,14 +69,18 @@ describe('WhatsApp messages (e2e)', () => {
   const sentBy = ({ shop }: Shop) => fakeGowa.sentBy(shop.shop.id);
   const attemptsBy = ({ shop }: Shop) => fakeGowa.attemptsBy(shop.shop.id);
 
+  /** What each message was about, told by its text. */
   const textsBy = (opened: Shop) =>
     sentBy(opened).map(({ phone, message }) => ({
       phone,
-      isReady: message.includes('sudah siap diambil'),
+      about: /sudah siap diambil|pembayaran|sudah kami terima/.exec(
+        message,
+      )?.[0],
     }));
 
-  const RECEIVED = { phone: NUMBER, isReady: false };
-  const READY = { phone: NUMBER, isReady: true };
+  const RECEIVED = { phone: NUMBER, about: 'sudah kami terima' };
+  const READY = { phone: NUMBER, about: 'sudah siap diambil' };
+  const PAID = { phone: NUMBER, about: 'pembayaran' };
 
   const setBehavior = (
     { shop }: Shop,
@@ -141,6 +145,25 @@ describe('WhatsApp messages (e2e)', () => {
       promisedAt: ticket.promisedAt,
       lines: ticket.lines.map(({ id, quantity }) => ({ lineId: id, quantity })),
     });
+
+  /** As if the ticket had come back from a backup. */
+  async function loseRecords({ shop }: Shop, { id }: TicketBody) {
+    const { providerId, id: shopId } = shop.shop;
+
+    const recovery = await context.prisma.recovery.create({
+      data: {
+        providerId,
+        shopId,
+        recordsUntil: new Date(Date.now() - 1000),
+        startedAt: new Date(),
+      },
+    });
+
+    await context.prisma.ticket.update({
+      where: { id },
+      data: { recoveryId: recovery.id },
+    });
+  }
 
   /** The tickets that wait for collection, and whether to call about them. */
   async function listReady({ staff }: Shop) {
@@ -231,14 +254,14 @@ Kami akan mengirim pesan lagi saat cucian Anda siap diambil.`,
 
     expect(ready.messages).toMatchObject([
       { kind: 'received', state: 'sent' },
+      { kind: 'paid', state: 'waiting' },
       { kind: 'ready', state: 'waiting' },
     ]);
 
     await sendAll();
+    expect(textsBy(opened)).toEqual([RECEIVED, PAID, READY]);
 
-    expect(sentBy(opened)).toHaveLength(2);
-
-    expect(sentBy(opened)[1]).toMatchObject({
+    expect(sentBy(opened)[2]).toMatchObject({
       phone: NUMBER,
       message: expect.stringContaining(
         'Total: Rp46.000 (sudah dibayar)',
@@ -365,40 +388,25 @@ Kami akan mengirim pesan lagi saat cucian Anda siap diambil.`,
   it.each([
     [
       'collected',
+      // That it was paid is still true.
+      [{ kind: 'paid', text: PAID }],
       async (opened: Shop, ticket: TicketBody) => {
         await collect(opened.staff, await pay(opened.staff, ticket)).expect(
           200,
         );
       },
     ],
-    ['reopened', reopen],
-    ['held', hold],
+    // That it was taken in is true again.
+    ['reopened', [{ kind: 'received', text: RECEIVED }], reopen],
+    ['held', [], hold],
     [
       'cancelled',
+      [],
       async (opened: Shop, ticket: TicketBody) =>
         cancel(opened, await reopen(opened, ticket)),
     ],
-    [
-      'back from a backup',
-      async ({ shop }: Shop, { id }: TicketBody) => {
-        const { providerId, id: shopId } = shop.shop;
-
-        const recovery = await context.prisma.recovery.create({
-          data: {
-            providerId,
-            shopId,
-            recordsUntil: new Date(Date.now() - 1000),
-            startedAt: new Date(),
-          },
-        });
-
-        await context.prisma.ticket.update({
-          where: { id },
-          data: { recoveryId: recovery.id },
-        });
-      },
-    ],
-  ])('sends nothing about a ticket that is %s', async (state, change) => {
+    ['back from a backup', [], loseRecords],
+  ])("doesn't call a ticket ready that is %s", async (_, stillTrue, change) => {
     const opened = await openShop();
     const ticket = await finish(opened, await takeIn(opened));
 
@@ -406,13 +414,90 @@ Kami akan mengirim pesan lagi saat cucian Anda siap diambil.`,
     await waitForRetry(opened);
 
     await expect(reload(opened.staff, ticket)).resolves.toMatchObject({
-      messages: state === 'reopened' ? [{ kind: 'received' }] : [],
+      messages: stillTrue.map(({ kind }) => ({ kind })),
     });
 
-    // The confirmation of the order is still true for a reopened one.
+    await sendAll();
+    expect(textsBy(opened)).toEqual(stillTrue.map(({ text }) => text));
+  });
+
+  it('confirms a payment once, however often it is sent', async () => {
+    const opened = await openShop();
+    const { staff } = opened;
+    const ticket = await takeIn(opened);
+
     await sendAll();
 
-    expect(textsBy(opened)).toEqual(state === 'reopened' ? [RECEIVED] : []);
+    const payment = {
+      actionId: randomUUID(),
+      amountIdr: ticket.totalIdr,
+      method: 'cash',
+    };
+
+    await Promise.all([
+      post(opened, ticket, 'payment', payment),
+      post(opened, ticket, 'payment', payment),
+    ]);
+
+    await sendAll();
+
+    expect(sentBy(opened)[1]).toEqual({
+      phone: NUMBER,
+      key: `${ticket.id}:paid:${NUMBER}`,
+      message: `Halo Ibu Sari,
+pembayaran Anda sudah kami terima di ${opened.shop.shop.name}.
+
+Nomor tiket: *${ticket.reference}*
+Total: Rp25.000 (lunas)
+
+Terima kasih!`,
+    });
+
+    // A late repeat isn't news.
+    await post(opened, ticket, 'payment', payment);
+    await waitForRetry(opened);
+    await sendAll();
+    expect(attemptsBy(opened)).toBe(2);
+
+    await expect(reload(staff, ticket)).resolves.toMatchObject({
+      messages: [
+        { kind: 'received', state: 'sent' },
+        { kind: 'paid', state: 'sent' },
+      ],
+    });
+  });
+
+  it('confirms the payment of an order on hold, but not to call about it', async () => {
+    const opened = await openShop();
+
+    setBehavior(opened, { status: 400, code: 'INVALID_JID' });
+
+    const ready = await finish(opened, await takeIn(opened));
+
+    await pay(opened.staff, await hold(opened, ready));
+    await sendAll();
+
+    await expect(reload(opened.staff, ready)).resolves.toMatchObject({
+      messages: [{ kind: 'paid', state: 'failed', reason: 'not_on_whatsapp' }],
+    });
+
+    await expect(listReady(opened)).resolves.toMatchObject([
+      { needsCall: false },
+    ]);
+  });
+
+  it("doesn't confirm a payment that a check after a recovery finds", async () => {
+    const opened = await openShop();
+    const ticket = await takeIn(opened);
+
+    await sendAll();
+    await loseRecords(opened, ticket);
+
+    const checked = await post(opened, ticket, 'check', { result: 'paid' });
+
+    expect(checked.payment).not.toBeNull();
+    await sendAll();
+    expect(textsBy(opened)).toEqual([RECEIVED]);
   });
 
   it('says that it is ready once the last hold is settled', async () => {
@@ -471,7 +556,7 @@ Kami akan mengirim pesan lagi saat cucian Anda siap diambil.`,
     await sendAll();
 
     expect(textsBy(opened)).toEqual([
-      { phone: '6281299999999', isReady: false },
+      { ...RECEIVED, phone: '6281299999999' },
       RECEIVED,
     ]);
   });

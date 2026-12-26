@@ -1,9 +1,11 @@
-import { createFileRoute, Link, useParams } from "@tanstack/react-router";
+import { createFileRoute, useParams } from "@tanstack/react-router";
 import { z } from "zod";
-import { Page } from "@/components/shop/page";
 import { ShopLayout } from "@/components/shop/shop-layout";
 import { TicketDesk } from "@/components/tickets/ticket-desk";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  canSeeTickets,
+  TicketsRefused,
+} from "@/components/tickets/tickets-refused";
 import { TICKET_LISTS } from "@/lib/services/api/tickets/tickets.api";
 
 /**
@@ -25,29 +27,13 @@ function TicketsPage() {
   return (
     <ShopLayout hasSearchRow={reference === undefined}>
       {(session) => {
-        if (session.context === "shop" && session.roles.length > 0) {
+        if (canSeeTickets(session)) {
           return (
             <TicketDesk list={list} reference={reference} session={session} />
           );
         }
 
-        return (
-          <Page>
-            <Alert>
-              <AlertTitle>Tickets can&apos;t be viewed here</AlertTitle>
-              <AlertDescription>
-                {session.context === "shop" ? (
-                  "This account has no role at this shop yet. Ask the owner for one."
-                ) : (
-                  <p>
-                    Tickets can only be opened at the shop. You can see which
-                    ones are late in the <Link to="/">overview</Link>.
-                  </p>
-                )}
-              </AlertDescription>
-            </Alert>
-          </Page>
-        );
+        return <TicketsRefused session={session} />;
       }}
     </ShopLayout>
   );

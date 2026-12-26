@@ -6,8 +6,7 @@ import type {
   TicketSummary,
 } from '../../database/entities';
 import {
-  fittingMessage,
-  isSameMessage,
+  isFitting,
   toSummaryBasis,
   type MessageBasis,
 } from '../../shared/messages';
@@ -18,9 +17,9 @@ export function toMessageBasis(ticket: Ticket): MessageBasis {
     customerPhone: ticket.customerPhone,
     isReady: ticket.readyAt !== null,
     isOnHold: ticket.holds.some(({ resolution }) => !resolution),
-    isClosed: Boolean(
-      ticket.collection ?? ticket.cancellation ?? ticket.recovery,
-    ),
+    isPaid: ticket.payment !== null,
+    isCollected: ticket.collection !== null,
+    isVoid: Boolean(ticket.cancellation ?? ticket.recovery),
   };
 }
 
@@ -35,7 +34,7 @@ export type DescribedMessage = {
 
 /** Leaves out what wasn't sent and won't be, because it isn't true any more. */
 export function describeMessages(ticket: Ticket, now: Date) {
-  const fitting = fittingMessage(toMessageBasis(ticket));
+  const basis = toMessageBasis(ticket);
 
   return ticket.messages.flatMap((message): DescribedMessage[] => {
     const { kind, phone, sentAt } = message;
@@ -44,7 +43,7 @@ export function describeMessages(ticket: Ticket, now: Date) {
       return [{ kind, phone, state: 'sent', sentAt }];
     }
 
-    if (!isSameMessage(fitting, message)) {
+    if (!isFitting(message, basis)) {
       return [];
     }
 
@@ -60,16 +59,14 @@ export function describeMessages(ticket: Ticket, now: Date) {
 
 /** Whether staff have to say that it is ready, because no message did. */
 export function isWaitingForCall(ticket: TicketSummary, now: Date): boolean {
-  const fitting = fittingMessage(toSummaryBasis(ticket));
+  const basis = toSummaryBasis(ticket);
 
-  return (
-    fitting?.kind === 'ready' &&
-    ticket.messages.some(
-      (message) =>
-        isSameMessage(fitting, message) &&
-        !message.sentAt &&
-        whyNotSent(message, now) !== null,
-    )
+  return ticket.messages.some(
+    (message) =>
+      message.kind === 'ready' &&
+      isFitting(message, basis) &&
+      !message.sentAt &&
+      whyNotSent(message, now) !== null,
   );
 }
 

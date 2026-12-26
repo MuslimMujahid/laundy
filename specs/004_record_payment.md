@@ -19,7 +19,7 @@ Names of endpoints, fields and error codes below are **proposed**.
   - Recovery after a lost reply, including after a reload.
 - Out of scope:
   - Collection, covered by spec 005.
-  - Deposits, partial payments, refunds, payment method, transfer reference and receipts. PAY-01 excludes them or doesn't require them.
+  - Deposits, partial payments, refunds, payment method, transfer reference and receipts. PAY-01 excludes them or doesn't require them. The payment method and the receipt were added later, in [015](015_payment_method_and_daily_summary.md) and [018](018_nota.md).
   - Corrections, cancellation and holds under EXC-01. No spec covers them yet.
   - Payment status in the lists and search results of spec 003.
   - Changing a shop's setup, designated phones, assignments and their generation numbers.

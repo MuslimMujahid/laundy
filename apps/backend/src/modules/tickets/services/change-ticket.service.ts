@@ -9,7 +9,7 @@ import {
 } from '../../../database/interfaces';
 import { fingerprintOf } from '../../../shared/actions';
 import { ErrorCodes, conflict, notFound } from '../../../shared/errors';
-import { fittingMessage, newMessage, toQueued } from '../../../shared/messages';
+import { newMessages, toQueued } from '../../../shared/messages';
 import { AuthorizeShopService } from '../../shop-session/services';
 import { toMessageBasis } from '../ticket-messages';
 import { requireSameContent } from './repeated-action';
@@ -103,7 +103,7 @@ export class ChangeTicketService {
         );
       }
 
-      const changed = await apply(ticket, {
+      let changed = await apply(ticket, {
         transaction,
         access,
         action: {
@@ -115,21 +115,17 @@ export class ChangeTicketService {
         },
       });
 
-      const message = newMessage(
-        fittingMessage(toMessageBasis(ticket)),
-        fittingMessage(toMessageBasis(changed)),
-      );
+      const news = newMessages(toMessageBasis(ticket), toMessageBasis(changed));
 
-      return {
-        ticket: message
-          ? await transaction.queueMessage(
-              access,
-              changed.id,
-              toQueued(message, new Date()),
-            )
-          : changed,
-        isRepeat: false,
-      };
+      for (const message of news) {
+        changed = await transaction.queueMessage(
+          access,
+          changed.id,
+          toQueued(message, new Date()),
+        );
+      }
+
+      return { ticket: changed, isRepeat: false };
     });
   }
 }

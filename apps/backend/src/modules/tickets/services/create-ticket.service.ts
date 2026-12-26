@@ -8,7 +8,7 @@ import {
 import { fingerprintOf } from '../../../shared/actions';
 import { ApiException, ErrorCodes, badRequest } from '../../../shared/errors';
 import {
-  fittingMessage,
+  newMessages,
   toQueued,
   toWhatsappNumber,
 } from '../../../shared/messages';
@@ -103,7 +103,7 @@ export class CreateTicketService {
         throw badRequest('WhatsApp messages need a mobile number');
       }
 
-      const ticket = await intake.createTicket(access, {
+      let ticket = await intake.createTicket(access, {
         customerName: input.customerName,
         customerPhone,
         whatsappUpdates,
@@ -121,11 +121,15 @@ export class CreateTicketService {
         },
       });
 
-      const message = fittingMessage(toMessageBasis(ticket));
+      for (const message of newMessages(null, toMessageBasis(ticket))) {
+        ticket = await intake.queueMessage(
+          access,
+          ticket.id,
+          toQueued(message, intakeAt),
+        );
+      }
 
-      return message
-        ? intake.queueMessage(access, ticket.id, toQueued(message, intakeAt))
-        : ticket;
+      return ticket;
     });
   }
 }

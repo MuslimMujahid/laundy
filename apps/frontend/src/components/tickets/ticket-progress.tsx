@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { NotaLink } from "@/components/nota/nota-link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
@@ -137,10 +138,11 @@ type TicketServicesProps = {
 
 /** What was ordered, how far it is, and what it costs. */
 export function TicketServices({
-  ticket: { lines, totalIdr },
+  ticket,
   work,
   onReopen,
 }: TicketServicesProps) {
+  const { lines, totalIdr } = ticket;
   const { state, save, canChange, blockedReason, reopenedLine } = work;
   const saved = state.step === "idle" ? state.saved : null;
   const savedLine = lines.find(({ id }) => id === saved?.lineId);
@@ -191,6 +193,12 @@ export function TicketServices({
           {formatRupiah(totalIdr)}
         </span>
       </p>
+      <NotaLink
+        ticket={ticket}
+        variant="link"
+        size="inline"
+        className="mb-2 min-h-11 self-start"
+      />
       {canChange ? (
         <p
           id={BLOCKED_REASON_ID}

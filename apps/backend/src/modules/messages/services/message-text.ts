@@ -46,30 +46,35 @@ export function messageText({
   const total = `Total: ${formatRupiah(ticket.totalIdr)}`;
   const isPaid = ticket.payment !== null;
 
-  const paragraphs =
-    kind === 'received'
-      ? [
-          `${greeting}\ncucian Anda sudah kami terima di ${shop}.`,
-          [
-            reference,
-            total,
-            `Perkiraan selesai: ${formatTime(ticket.promisedAt, ticket.timeZone)}`,
-          ].join('\n'),
-          'Kami akan mengirim pesan lagi saat cucian Anda siap diambil.',
-        ]
-      : [
-          `${greeting}\ncucian Anda sudah siap diambil di ${shop}.`,
-          [
-            reference,
-            `${total} (${isPaid ? 'sudah dibayar' : 'belum dibayar'})`,
-          ].join('\n'),
-          'Mohon sebutkan nomor tiket saat mengambil. Terima kasih!',
-        ];
+  const paragraphs: Record<MessageDetails['kind'], string[]> = {
+    received: [
+      `${greeting}\ncucian Anda sudah kami terima di ${shop}.`,
+      [
+        reference,
+        total,
+        `Perkiraan selesai: ${formatTime(ticket.promisedAt, ticket.timeZone)}`,
+      ].join('\n'),
+      'Kami akan mengirim pesan lagi saat cucian Anda siap diambil.',
+    ],
+    ready: [
+      `${greeting}\ncucian Anda sudah siap diambil di ${shop}.`,
+      [
+        reference,
+        `${total} (${isPaid ? 'sudah dibayar' : 'belum dibayar'})`,
+      ].join('\n'),
+      'Mohon sebutkan nomor tiket saat mengambil. Terima kasih!',
+    ],
+    paid: [
+      `${greeting}\npembayaran Anda sudah kami terima di ${shop}.`,
+      [reference, `${total} (lunas)`].join('\n'),
+      'Terima kasih!',
+    ],
+  };
 
-  return paragraphs.join('\n\n');
+  return paragraphs[kind].join('\n\n');
 }
 
-/** Both texts for an order that doesn't exist. */
+/** Every text for an order that doesn't exist. */
 export function exampleTexts({
   shopName,
   timeZone,
@@ -88,5 +93,9 @@ export function exampleTexts({
       },
     });
 
-  return { received: text('received'), ready: text('ready') };
+  return {
+    received: text('received'),
+    ready: text('ready'),
+    paid: text('paid'),
+  };
 }

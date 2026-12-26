@@ -57,11 +57,29 @@ Total: Rp54.000 (${paid})
 Mohon sebutkan nomor tiket saat mengambil. Terima kasih!`,
     );
   });
+
+  it('confirms a payment', () => {
+    expect(
+      messageText({
+        kind: 'paid',
+        shopName: 'Laundry Melati',
+        ticket: { ...ticket, payment: { actionId: 'payment' } },
+      }),
+    ).toBe(
+      `Halo Ibu Sari,
+pembayaran Anda sudah kami terima di Laundry Melati.
+
+Nomor tiket: *W-0017*
+Total: Rp54.000 (lunas)
+
+Terima kasih!`,
+    );
+  });
 });
 
 describe('exampleTexts', () => {
   it('uses the name and the time zone of the shop', () => {
-    const { received, ready } = exampleTexts({
+    const { received, ready, paid } = exampleTexts({
       shopName: 'Laundry Melati',
       timeZone: 'Asia/Jayapura',
     });
@@ -69,5 +87,6 @@ describe('exampleTexts', () => {
     expect(received).toContain('sudah kami terima di Laundry Melati.');
     expect(received).toContain('Senin, 4 Januari 2027 pukul 16.00');
     expect(ready).toContain('sudah siap diambil di Laundry Melati.');
+    expect(paid).toContain('sudah kami terima di Laundry Melati.');
   });
 });

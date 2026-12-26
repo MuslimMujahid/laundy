@@ -1,6 +1,6 @@
 import {
-  fittingMessage,
-  newMessage,
+  fittingMessages,
+  newMessages,
   toQueued,
   type FittingMessage,
   type MessageBasis,
@@ -11,42 +11,84 @@ const agreed: MessageBasis = {
   customerPhone: '0812 3456 7890',
   isReady: false,
   isOnHold: false,
-  isClosed: false,
+  isPaid: false,
+  isCollected: false,
+  isVoid: false,
 };
 
 const received: FittingMessage = { kind: 'received', phone: '6281234567890' };
 const ready: FittingMessage = { kind: 'ready', phone: '6281234567890' };
 
-describe('fittingMessage', () => {
-  it('fits what happened to the order so far', () => {
-    expect(fittingMessage(agreed)).toEqual(received);
-    expect(fittingMessage({ ...agreed, isOnHold: true })).toEqual(received);
-    expect(fittingMessage({ ...agreed, isReady: true })).toEqual(ready);
+const paid: FittingMessage = { kind: 'paid', phone: '6281234567890' };
+
+describe('fittingMessages', () => {
+  it('fit what happened to the order so far', () => {
+    expect(fittingMessages(agreed)).toEqual([received]);
+    expect(fittingMessages({ ...agreed, isOnHold: true })).toEqual([received]);
+    expect(fittingMessages({ ...agreed, isReady: true })).toEqual([ready]);
   });
 
   it.each([
-    ['the customer did not agree', { whatsappUpdates: false }],
+    ['here', {}, [received, paid]],
+    ['ready', { isReady: true }, [ready, paid]],
+    ['ready but on hold', { isReady: true, isOnHold: true }, [paid]],
+    ['collected', { isReady: true, isCollected: true }, [paid]],
+  ])('also fit a paid order that is %s', (_, change, expected) => {
+    expect(fittingMessages({ ...agreed, isPaid: true, ...change })).toEqual(
+      expected,
+    );
+  });
+
+  it.each([
+    ['the customer did not agree', { whatsappUpdates: false, isPaid: true }],
     ['there is no usable number', { customerPhone: '021 555 1234' }],
-    ['it was collected or cancelled', { isClosed: true }],
+    ['it was collected', { isReady: true, isCollected: true }],
+    ['it was cancelled or is unchecked', { isVoid: true, isPaid: true }],
     ['a hold keeps it here', { isReady: true, isOnHold: true }],
-  ])('is nothing if %s', (_, change) => {
-    expect(fittingMessage({ ...agreed, ...change })).toBeNull();
+  ])('are none if %s', (_, change) => {
+    expect(fittingMessages({ ...agreed, ...change })).toEqual([]);
   });
 });
 
-describe('newMessage', () => {
+describe('newMessages', () => {
+  const isReady = true;
+  const isPaid = true;
+  const isVoid = true;
+  const isOnHold = true;
+  const customerPhone = '0813 0000 0000';
   const corrected = { ...received, phone: '6281300000000' };
 
   it.each([
-    ['everything got ready', received, ready, ready],
-    ['the last hold of a ready order was settled', null, ready, ready],
-    ['the number was corrected', received, corrected, corrected],
-    ['nothing changed for the customer', ready, ready, null],
-    ['a service was reopened', ready, received, null],
-    ['an unfinished order was checked after a recovery', null, received, null],
-    ['the order was collected', ready, null, null],
+    ['everything got ready', {}, { isReady }, [ready]],
+    ['the last hold was settled', { isReady, isOnHold }, { isReady }, [ready]],
+    ['the number was corrected', {}, { customerPhone }, [corrected]],
+    ['nothing changed for them', { isReady }, { isReady }, []],
+    ['a service was reopened', { isReady }, {}, []],
+    ['a check after a recovery', { isVoid }, {}, []],
+    ['a check that found a ready order', { isVoid }, { isReady }, [ready]],
+    ['a check that found a payment', { isVoid }, { isPaid }, []],
+    ['they paid', {}, { isPaid }, [paid]],
+    [
+      'they paid while it was on hold',
+      { isReady, isOnHold },
+      { isReady, isOnHold, isPaid },
+      [paid],
+    ],
+    ['a paid order got ready', { isPaid }, { isPaid, isReady }, [ready]],
+    [
+      'they collected it',
+      { isReady, isPaid },
+      { isReady, isPaid, isCollected: true },
+      [],
+    ],
   ])('after %s', (_, before, after, expected) => {
-    expect(newMessage(before, after)).toEqual(expected);
+    expect(
+      newMessages({ ...agreed, ...before }, { ...agreed, ...after }),
+    ).toEqual(expected);
+  });
+
+  it('confirm a new order', () => {
+    expect(newMessages(null, agreed)).toEqual([received]);
   });
 });
 
@@ -58,8 +100,10 @@ describe('toQueued', () => {
       new Date('2026-12-28T13:00:00.000Z'),
     );
 
-    expect(toQueued(ready, now).sendBefore).toEqual(
-      new Date('2026-12-29T03:00:00.000Z'),
-    );
+    for (const message of [ready, paid]) {
+      expect(toQueued(message, now).sendBefore).toEqual(
+        new Date('2026-12-29T03:00:00.000Z'),
+      );
+    }
   });
 });

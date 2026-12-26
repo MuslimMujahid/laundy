@@ -34,8 +34,8 @@ export function WhatsappField({
       <FieldContent>
         <FieldLabel htmlFor={id}>Send WhatsApp messages</FieldLabel>
         <FieldDescription id={hintId}>
-          Ask the customer first. They get one now, and one when everything is
-          ready.
+          Ask the customer first. They get one now, one when they have paid, and
+          one when everything is ready.
         </FieldDescription>
       </FieldContent>
     </Field>

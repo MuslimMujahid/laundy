@@ -493,6 +493,14 @@ describe("right after a ticket is saved", () => {
     expect(backend.sent).toHaveLength(1);
   });
 
+  it("018 A10: the nota is one press away", async () => {
+    await openSavedTicket();
+
+    expect(
+      screen.getByRole("link", { name: "Print nota" }).getAttribute("href"),
+    ).toBe("/tickets/W-0001/nota");
+  });
+
   it("a payment by a colleague shows up", async () => {
     await openSavedTicket();
     await settle();

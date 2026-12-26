@@ -2,7 +2,7 @@
 
 ![Laundy on a computer and a phone: the list of orders, an order that can be handed over, and the form for a new ticket](docs/images/banner.png)
 
-Laundy runs the counter of a laundry shop in a browser: orders, service progress, payments, pickups, WhatsApp messages to customers, and an overview for the owner. An Android app that works without internet is planned.
+Laundy runs the counter of a laundry shop in a browser: orders, a printed nota, service progress, payments, pickups, WhatsApp messages to customers, and an overview for the owner. An Android app that works without internet is planned.
 
 **Not used in a real shop yet.** Everything so far was tested with made-up shops and customers. [Decisions before real use](docs/STAGE_1_EVIDENCE.md#decisions-before-real-use) lists what has to be settled first, such as hosting, backups and how long to keep customer data.
 
@@ -155,7 +155,7 @@ In the production image, run `node dist/src/commands/create-shop.js` or `node di
 
 ## WhatsApp messages
 
-Laundy can tell customers on WhatsApp that their order was taken in, and that it is ready. It is optional, and sends nothing until an owner connects a number and turns messages on.
+Laundy can tell customers on WhatsApp that their order was taken in, that it is ready, and that they have paid. It is optional, and sends nothing until an owner connects a number and turns messages on.
 
 It uses [GOWA](https://github.com/aldinokemal/go-whatsapp-web-multidevice), which connects like WhatsApp Web does. **WhatsApp hasn't approved GOWA, and may ban a number that uses it.** Use a separate number, not the one that customers know.
 

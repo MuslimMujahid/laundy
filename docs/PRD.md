@@ -19,7 +19,7 @@ This is the single product reference for the pilot. Use the identifiers below in
 
 **Confirmed scope.** Two user-facing apps share one NestJS backend and PostgreSQL database. The TanStack Start web app supports staff operations at the shop and the owner dashboard under separate permissions. The Flutter mobile app supports online and offline work. The owner dashboard is part of the web app.
 
-**Proposed controls.** Server approval for web-only transactions and a designated phone for hybrid transactions need review before live use. Printing remains P1. Customer lookup uses ticket details without requiring a customer account. At intake it also suggests customers who have been here before (IN-01).
+**Proposed controls.** Server approval for web-only transactions and a designated phone for hybrid transactions need review before live use. The nota is printed through the browser's own print window (NOTA-01). Customer lookup uses ticket details without requiring a customer account. At intake it also suggests customers who have been here before (IN-01).
 
 ### Retained decisions
 
@@ -68,7 +68,7 @@ Counter and processing staff use an installed Android app. They must be able to 
 
 **Excluded from this pilot.** Partial collection, deposits, credit, online payment processing, accounting, delivery, multi-branch transfers, customer logins offline browser operations and any requirement for a permanent local server. Separate tickets at intake cover different pickup times. No automatic price changes on existing tickets.
 
-**P1 candidates.** Evaluate printing if copied ticket numbers cause errors. Evaluate overdue notifications if owners miss delays despite the list. Do not add paid services as part of the pilot. Customer messages were excluded too, until the project owner asked for them on 26 December 2026 (MSG-01).
+**P1 candidates.** Printing was one, until the project owner asked for a nota on 26 December 2026 (NOTA-01). Direct printing without the browser's print window, and labels for the laundry itself, are still candidates. Evaluate overdue notifications if owners miss delays despite the list. Do not add paid services as part of the pilot. Customer messages were excluded too, until the project owner asked for them on 26 December 2026 (MSG-01).
 
 ## 3. Roles and authority
 
@@ -179,11 +179,19 @@ One promised time governs the entire ticket. An unfinished active ticket is over
 
 ### MSG-01 · Tell the customer on WhatsApp · P1 · Confirmed
 
-A customer who agrees gets one WhatsApp message when the order is taken in, and one when everything is ready. The messages come from the shop's own number through [GOWA](https://github.com/aldinokemal/go-whatsapp-web-multidevice), which runs on the shop's server and costs nothing. WhatsApp hasn't approved GOWA and may ban a number that uses it, so the shop uses a separate one. See [spec 017](../specs/017_whatsapp_messages.md).
+A customer who agrees gets one WhatsApp message when the order is taken in, one when everything is ready, and one when they have paid. The messages come from the shop's own number through [GOWA](https://github.com/aldinokemal/go-whatsapp-web-multidevice), which runs on the shop's server and costs nothing. WhatsApp hasn't approved GOWA and may ban a number that uses it, so the shop uses a separate one. See [spec 017](../specs/017_whatsapp_messages.md).
 
 **Acceptance.** Intake, progress and collection work the same while WhatsApp is down. Nobody gets a message without agreeing, or the same message twice. An order on hold, reopened, collected or cancelled is never announced as ready. When a customer couldn't be told that the order is ready, staff see that they have to call.
 
 **Open.** How long to keep the chats that GOWA stores. It needs them to recognise a repeated message, and deletes them when the owner disconnects the number.
+
+### NOTA-01 · Give the customer a nota · P1 · Confirmed
+
+Every order has a nota in Indonesian to print or save as a PDF: the shop's name, the reference, the customer's name, both times, each service with its price, the total, and whether it is paid. It fits receipt paper of 58 mm and larger, and A4. It isn't a tax invoice. See [spec 018](../specs/018_nota.md).
+
+**Acceptance.** The nota says "Lunas" only for a recorded payment. It leaves out the phone number and staff's notes. A cancelled order, and one that an owner still has to check after a recovery, has none. Staff can't print what may be out of date.
+
+**Open.** The shop's address, phone number and terms. Laundy doesn't have them yet, so the nota doesn't either.
 
 ### PAY-01 · Record full payment · P0 · Confirmed
 

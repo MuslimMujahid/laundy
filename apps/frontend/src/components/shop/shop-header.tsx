@@ -49,7 +49,7 @@ export function ShopHeader({
 
   return (
     <header
-      className="surface-primary relative z-20 flex lg:sticky lg:top-0 flex-wrap items-center gap-x-6 px-4 lg:gap-x-4 lg:min-h-18 xl:gap-x-6 lg:flex-nowrap lg:px-8"
+      className="surface-primary relative z-20 flex print:hidden lg:sticky lg:top-0 flex-wrap items-center gap-x-6 px-4 lg:gap-x-4 lg:min-h-18 xl:gap-x-6 lg:flex-nowrap lg:px-8"
       onKeyDown={(event) => {
         if (event.key === "Escape" && isMenuOpen) {
           setIsMenuOpen(false);

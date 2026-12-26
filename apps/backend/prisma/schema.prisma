@@ -727,6 +727,8 @@ enum MessageKind {
   received
   /// Everything is ready to be collected.
   ready
+  /// The customer has paid.
+  paid
 }
 
 enum MessageFailure {

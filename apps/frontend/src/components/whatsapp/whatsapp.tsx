@@ -131,8 +131,9 @@ export function Whatsapp({ session: { membershipId, shop } }: WhatsappProps) {
                     <div className="flex max-w-prose flex-col gap-3">
                       <p>
                         Customers who agree get a message when their order is
-                        taken in, and one when everything is ready. Messages
-                        come from the shop&apos;s own number.
+                        taken in, one when they have paid, and one when
+                        everything is ready. Messages come from the shop&apos;s
+                        own number.
                       </p>
                       <p>
                         <strong>Use a separate number for this.</strong>{" "}
@@ -276,11 +277,12 @@ function Examples({ examples }: Pick<WhatsappStatus, "examples">) {
   return (
     <div className="flex flex-col gap-3">
       <h2 className="text-xl font-bold">What customers read</h2>
-      <div className="grid items-start gap-4 md:grid-cols-2">
+      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         {(
           [
             ["When an order is taken in", examples.received],
             ["When everything is ready", examples.ready],
+            ["When they have paid", examples.paid],
           ] as const
         ).map(([title, text]) => (
           <figure key={title} className="rounded-lg bg-card p-4 sm:p-6">

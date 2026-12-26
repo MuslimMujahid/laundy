@@ -108,6 +108,6 @@ Record approvals in PRD §11 before relying on them. The following are proposed 
 | Mobile and shop owner  | Supply actual device and network inventory, expected load and test build before 0B. Confirm personal-device safeguards, Android minimum and private testing readiness before distribution.                                                                                    |
 | Operations and owner   | Agree retention and deletion, backup operator and frequency, acceptable loss and downtime, hosting, setup budget, monthly ceiling, maintenance responsibility and pilot date. Daily backup remains a proposal.                                                                |
 
-If a pilot is separately authorised, compare with paper until differences are resolved. Paper cannot authorise a payment or pickup. Keep printing and overdue notifications as later candidates. Refund processing, partial pickup, offline browser writes, iOS and other PRD exclusions remain outside this plan.
+If a pilot is separately authorised, compare with paper until differences are resolved. Paper cannot authorise a payment or pickup. Keep printing without the browser's print window and overdue notifications as later candidates. Refund processing, partial pickup, offline browser writes, iOS and other PRD exclusions remain outside this plan.
 
 **Handoff boundary.** Planning ends here. No implementation, issue creation, deployment or live pilot is included.

@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef } from "react";
 import { TagHole } from "@/components/brand/tag-hole";
 import { singlePress } from "@/components/forms/single-press";
 import { describeMethod } from "@/components/payments/payment-labels";
+import { NotaLink } from "@/components/nota/nota-link";
 import { StaleNotice } from "@/components/shop/stale-notice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
@@ -151,6 +152,7 @@ export function SavedTicket({
           >
             New ticket
           </Button>
+          <NotaLink ticket={ticket} variant="outline" size="lg" />
           <Link
             to="/tickets/$reference"
             params={{ reference }}

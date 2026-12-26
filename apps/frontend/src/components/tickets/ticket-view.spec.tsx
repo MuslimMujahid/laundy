@@ -15,7 +15,12 @@ import type {
   TicketLine,
 } from "@/lib/services/api/tickets/tickets.api";
 import { ticketCountsQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
-import { answerTo, serviceButton, stopClock } from "@/lib/testing/ticket-page";
+import {
+  answerTo,
+  serviceButton,
+  stopClock,
+  inRouter,
+} from "@/lib/testing/ticket-page";
 import { TicketView } from "./ticket-view";
 
 function line(id: string, label: string, progress: LineProgress): TicketLine {
@@ -173,14 +178,16 @@ async function openTicket(canChangeProgress = true, reference = "W-0001") {
 
   render(
     <QueryClientProvider client={queryClient}>
-      <TicketView
-        reference={reference}
-        membershipId="ada"
-        canChangeProgress={canChangeProgress}
-        isCounterStaff={false}
-        isOwnerAtShop={false}
-        shop={{ id: "shop-a", operatingMode: "web" }}
-      />
+      {inRouter(
+        <TicketView
+          reference={reference}
+          membershipId="ada"
+          canChangeProgress={canChangeProgress}
+          isCounterStaff={false}
+          isOwnerAtShop={false}
+          shop={{ id: "shop-a", operatingMode: "web" }}
+        />,
+      )}
     </QueryClientProvider>,
   );
 
@@ -685,5 +692,41 @@ describe("reopening", () => {
 
     expect(document.activeElement).toBe(button("Reopen Bed Cover"));
     expect(backend.sent).toEqual([]);
+  });
+});
+
+describe("018 A10: the nota", () => {
+  const findLink = () => screen.queryByRole("link", { name: "Print nota" });
+
+  it("is one press away", async () => {
+    await openTicket();
+    expect(findLink()?.getAttribute("href")).toBe("/tickets/W-0001/nota");
+  });
+
+  it.each([
+    [
+      "cancelled",
+      {
+        cancellation: {
+          actionId: "a",
+          reason: "Changed their mind",
+          staffName: "Rina",
+          cancelledAt: "2026-12-25T07:12:00.000Z",
+        },
+      },
+    ],
+    [
+      "unchecked",
+      {
+        recovery: {
+          recordsUntil: "2026-12-25T07:12:00.000Z",
+          startedAt: "2026-12-25T07:20:00.000Z",
+        },
+      },
+    ],
+  ])("isn't there for a ticket that is %s", async (_, change) => {
+    backend.ticket = { ...ticketWith("in_progress"), ...change };
+    await openTicket();
+    expect(findLink()).toBeNull();
   });
 });

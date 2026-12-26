@@ -132,7 +132,7 @@ export type TicketCheck = Recovery & {
 
 /** A WhatsApp message to the customer. */
 export type TicketMessage = {
-  kind: "received" | "ready";
+  kind: "received" | "ready" | "paid";
   /** Digits with the country code. */
   phone: string;
 } & (

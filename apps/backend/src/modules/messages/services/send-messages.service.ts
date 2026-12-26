@@ -11,11 +11,7 @@ import {
   type IMessageRepository,
   type IWhatsappRepository,
 } from '../../../database/interfaces';
-import {
-  fittingMessage,
-  isSameMessage,
-  toSummaryBasis,
-} from '../../../shared/messages';
+import { isFitting, toSummaryBasis } from '../../../shared/messages';
 import { messageText } from './message-text';
 
 const SECOND = 1000;
@@ -131,4 +127,4 @@ export class SendMessagesService implements OnApplicationShutdown {
 
 /** The ticket may have been reopened, corrected or collected since then. */
 const isStillTrue = (message: DueMessage) =>
-  isSameMessage(fittingMessage(toSummaryBasis(message.ticket)), message);
+  isFitting(message, toSummaryBasis(message.ticket));

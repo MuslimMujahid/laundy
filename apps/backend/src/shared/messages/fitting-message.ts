@@ -5,11 +5,16 @@ export type MessageBasis = {
   customerPhone: string | null;
   isReady: boolean;
   isOnHold: boolean;
-  /** Collected, cancelled, or waiting for a check after a recovery. */
-  isClosed: boolean;
+  isPaid: boolean;
+  isCollected: boolean;
+  /** Cancelled, or waiting for a check after a recovery. */
+  isVoid: boolean;
 };
 
-export type FittingMessage = { kind: 'received' | 'ready'; phone: string };
+export type FittingMessage = {
+  kind: 'received' | 'ready' | 'paid';
+  phone: string;
+};
 
 /** To send as soon as possible, and not at all once it is old news. */
 export type QueuedMessage = FittingMessage & {
@@ -23,47 +28,72 @@ const HOUR = 60 * 60_000;
 const FRESH_FOR: Record<FittingMessage['kind'], number> = {
   received: 6 * HOUR,
   ready: 20 * HOUR,
+  paid: 20 * HOUR,
 };
 
 /**
  * What the customer should know about the ticket as it is now, and at which
- * number. Null if nothing, such as while a hold keeps the laundry here.
+ * number. A hold keeps the laundry here, but a payment stays a payment.
  */
-export function fittingMessage({
-  whatsappUpdates,
-  customerPhone,
-  isReady,
-  isOnHold,
-  isClosed,
-}: MessageBasis): FittingMessage | null {
-  const phone = whatsappUpdates ? toWhatsappNumber(customerPhone) : null;
+export function fittingMessages(basis: MessageBasis): FittingMessage[] {
+  const { isReady, isOnHold, isPaid, isCollected, isVoid } = basis;
 
-  if (!phone || isClosed || (isReady && isOnHold)) {
-    return null;
+  const phone = basis.whatsappUpdates
+    ? toWhatsappNumber(basis.customerPhone)
+    : null;
+
+  if (!phone || isVoid) {
+    return [];
   }
 
-  return { kind: isReady ? 'ready' : 'received', phone };
+  const messages: FittingMessage[] = [];
+
+  if (!isCollected && !(isReady && isOnHold)) {
+    messages.push({ kind: isReady ? 'ready' : 'received', phone });
+  }
+
+  if (isPaid) {
+    messages.push({ kind: 'paid', phone });
+  }
+
+  return messages;
 }
 
-export function isSameMessage(
-  a: FittingMessage | null,
-  b: FittingMessage | null,
+/** Whether this message fits the ticket as it is now. */
+export function isFitting(
+  { kind, phone }: FittingMessage,
+  basis: MessageBasis,
 ): boolean {
-  return a?.kind === b?.kind && a?.phone === b?.phone;
+  return fittingMessages(basis).some(
+    (message) => message.kind === kind && message.phone === phone,
+  );
 }
 
-/** What to send because of a change, or null if there is no news. */
-export function newMessage(
-  before: FittingMessage | null,
-  after: FittingMessage | null,
-): FittingMessage | null {
-  if (!after || isSameMessage(before, after)) {
-    return null;
+/** What to send because of a change. `before` is null for a new ticket. */
+export function newMessages(
+  before: MessageBasis | null,
+  after: MessageBasis,
+): FittingMessage[] {
+  if (!before) {
+    return fittingMessages(after);
   }
 
-  // That an order was taken in is only news again for a corrected number. A
-  // reopened service isn't a reason to say it, and neither is a recovery.
-  return after.kind === 'ready' || before?.kind === 'received' ? after : null;
+  const wasReceived = fittingMessages(before).some(
+    ({ kind }) => kind === 'received',
+  );
+
+  const isNews: Record<FittingMessage['kind'], boolean> = {
+    // Only news again for a corrected number. A reopened service isn't a
+    // reason to say it, and neither is a recovery.
+    received: wasReceived,
+    ready: true,
+    // What a check after a recovery finds out was paid earlier.
+    paid: !before.isPaid && !before.isVoid,
+  };
+
+  return fittingMessages(after).filter(
+    (message) => isNews[message.kind] && !isFitting(message, before),
+  );
 }
 
 export function toQueued(message: FittingMessage, now: Date): QueuedMessage {
@@ -80,6 +110,7 @@ type SummaryBasis = Pick<MessageBasis, 'whatsappUpdates' | 'customerPhone'> & {
   cancelledAt: Date | null;
   openHoldCount: number;
   recoveryId: string | null;
+  payment: object | null;
 };
 
 /** For a ticket as lists have it. */
@@ -91,12 +122,15 @@ export function toSummaryBasis({
   cancelledAt,
   openHoldCount,
   recoveryId,
+  payment,
 }: SummaryBasis): MessageBasis {
   return {
     whatsappUpdates,
     customerPhone,
     isReady: readyAt !== null,
     isOnHold: openHoldCount > 0,
-    isClosed: Boolean(collectedAt ?? cancelledAt ?? recoveryId),
+    isPaid: payment !== null,
+    isCollected: collectedAt !== null,
+    isVoid: Boolean(cancelledAt ?? recoveryId),
   };
 }

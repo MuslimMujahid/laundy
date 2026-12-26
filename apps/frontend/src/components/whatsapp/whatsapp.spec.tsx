@@ -26,6 +26,7 @@ const status = (
   examples: {
     received: "Halo, sudah kami terima",
     ready: "Tiket *W-1* sudah siap",
+    paid: "Pembayaran sudah kami terima",
   },
 });
 
@@ -54,6 +55,7 @@ describe("connecting the shop's number", () => {
     screen.getByText("Customers get no messages");
     screen.getByText("Use a separate number for this.");
     screen.getByText("Halo, sudah kami terima");
+    screen.getByText("Pembayaran sudah kami terima");
     expect(screen.getByText("W-1").tagName).toBe("STRONG");
     expect(api.count(QR)).toBe(0);
 
