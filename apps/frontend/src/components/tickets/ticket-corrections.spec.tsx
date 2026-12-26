@@ -11,6 +11,13 @@ import { api } from "@/lib/services/api/api";
 import type { OperatingMode } from "@/lib/services/api/shop/shop.api";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { settle } from "@/lib/testing/settle";
+import {
+  answerTo,
+  openHistory,
+  promise,
+  serviceButton,
+  stopClock,
+} from "@/lib/testing/ticket-page";
 import { TicketView } from "./ticket-view";
 
 const UNPAID: Ticket = {
@@ -228,6 +235,9 @@ class FakeBackend {
 const originalAdapter = api.defaults.adapter;
 let backend: FakeBackend;
 
+// 17:00 at the shop.
+stopClock("2026-12-25T10:00:00.000Z");
+
 beforeEach(() => {
   backend = new FakeBackend();
   api.defaults.adapter = backend.handle;
@@ -288,13 +298,24 @@ const button = (name: string) =>
 const findButton = (name: string) => screen.queryByRole("button", { name });
 const press = (name: string) => fireEvent.click(button(name), { detail: 1 });
 const isBlocked = (name: string) => button(name).ariaDisabled === "true";
+
+const isStartBlocked = () =>
+  serviceButton("Start Bed Cover").ariaDisabled === "true";
+
 const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
 
 const type = (name: string, value: string) =>
   fireEvent.change(field(name), { target: { value } });
 
+/** What can be pressed, apart from the history. */
+const listButtons = () =>
+  screen
+    .getAllByRole("button")
+    .map(({ textContent }) => textContent)
+    .filter((name) => !name?.startsWith("History"));
+
 const region = (name: string) => screen.getByRole("region", { name });
-const section = () => region("Corrections");
+const section = () => region("What to do");
 
 async function submit(name: string) {
   button(name).focus();
@@ -336,11 +357,15 @@ describe("correcting a ticket", () => {
       [
         "Customer name",
         "Phone number (optional)",
-        "Promised for",
         WEIGHT,
         "Bed Cover (pieces)",
       ].map((name) => field(name).value),
-    ).toEqual(["Ibu Sari", "0812 3456 7890", "2099-12-28T14:00", "3", "1"]);
+    ).toEqual(["Ibu Sari", "0812 3456 7890", "3", "1"]);
+
+    expect(
+      screen.getByRole("radio", { name: "Keep 28 December 2099 14:00" })
+        .ariaChecked,
+    ).toBe("true");
 
     type(WHY_CORRECT, " Weighed again ");
     type(WEIGHT, "4");
@@ -364,15 +389,19 @@ describe("correcting a ticket", () => {
       },
     ]);
 
-    expect(section().textContent).toContain(
-      "The correction was saved. The total is Rp53,000.",
+    expect(region("Corrections").textContent).toContain(
+      "The correction was savedThe total is Rp53,000.",
     );
 
-    expect(document.activeElement).toBe(section());
-    expect(region("Payment").textContent).toContain("Rp53,000");
+    expect(document.activeElement).toBe(region("Corrections"));
+    expect(answerTo("Paid?")).toBe("Not yet. Rp53,000 to pay");
 
-    expect(within(region("History")).getByRole("listitem").textContent).toBe(
-      "CorrectedReason: Weighed againCuci Setrika: from 3 kg to 4 kgTotal: from Rp46,000 to Rp53,000Ibu Rina, 25 December 2026, 15:02",
+    openHistory();
+
+    expect(
+      within(region("History")).getAllByRole("listitem")[0]?.textContent,
+    ).toBe(
+      "CorrectedReason: Weighed againCuci Setrika: from 3 kg to 4 kgTotal: from Rp46,000 to Rp53,000Ibu Rina, today 15:02",
     );
   });
 
@@ -382,7 +411,7 @@ describe("correcting a ticket", () => {
     type(WHY_CORRECT, "Misheard");
     type("Customer name", "Ibu Santi");
     type("Phone number (optional)", " ");
-    type("Promised for", "2099-12-30T09:30");
+    promise("30 December", "9:30");
     await submit(SAVE);
 
     expect(backend.sent).toMatchObject([
@@ -405,10 +434,11 @@ describe("correcting a ticket", () => {
   });
 
   it("says what is wrong and sends nothing", async () => {
+    backend.ticket = { ...UNPAID, promisedAt: "2026-12-28T07:00:00.000Z" };
     await openTicket();
     press(CORRECT);
     type("Customer name", " ");
-    type("Promised for", "2020-01-01T09:00");
+    promise("25 December", "09:00");
     type(WEIGHT, "0");
     type("Bed Cover (pieces)", "1.5");
     await submit(SAVE);
@@ -491,7 +521,7 @@ describe("correcting a ticket", () => {
     type(WEIGHT, "9");
     button("Go back").focus();
     press("Go back");
-    expect(document.activeElement).toBe(section());
+    expect(document.activeElement).toBe(button(CORRECT));
     press(CORRECT);
     expect(field(WEIGHT).value).toBe("3");
   });
@@ -553,7 +583,7 @@ describe("a ticket that ends before the correction arrives", () => {
 
   it.each([
     ["paid", PAID, "Refused: ALREADY_PAID", "This ticket has been paid"],
-    ["cancelled", CANCELLED, "Refused: CANCELLED", "This order is cancelled"],
+    ["cancelled", CANCELLED, "Refused: CANCELLED", "This order was cancelled"],
   ])(
     "says that nothing was saved once it is %s",
     async (_, ticket, ...text) => {
@@ -565,10 +595,10 @@ describe("a ticket that ends before the correction arrives", () => {
       await submit(SAVE);
 
       for (const expected of ["The change was not saved", ...text]) {
-        expect(section().textContent).toContain(expected);
+        expect(document.body.textContent).toContain(expected);
       }
 
-      expect(document.activeElement).toBe(section());
+      expect(section().contains(document.activeElement)).toBe(true);
     },
   );
 
@@ -595,9 +625,8 @@ describe("a ticket that ends before the correction arrives", () => {
     backend.ticket = CANCELLED;
     await refresh();
 
-    expect(document.activeElement).toBe(
-      screen.getByText("This order was cancelled").closest("[role=alert]"),
-    );
+    expect(document.activeElement).toBe(section());
+    expect(section().textContent).toContain("This order was cancelled");
   });
 
   it("leaves the focus alone when it was nowhere", async () => {
@@ -637,16 +666,16 @@ describe("cancelling an order", () => {
 
     expect(screen.getByText("This order was cancelled")).toBeTruthy();
     expect(document.activeElement).toBe(section());
-    expect(section().textContent).toContain("This order is cancelled");
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(section().textContent).toContain("Changed their mind");
 
-    expect(
-      screen.getByText("Cancelled", { selector: "span" }).parentElement
-        ?.textContent,
-    ).toBe("Status: Cancelled since 25 December 2026, 16:00");
+    expect(section().textContent).toContain(
+      "Ibu Rina, 25 December 2026, 16:00",
+    );
+
+    expect(listButtons()).toEqual([]);
 
     expect(region("History").textContent).toContain(
-      "CancelledReason: Changed their mindIbu Rina, 25 December 2026, 16:00",
+      "CancelledReason: Changed their mindIbu Rina, today 16:00",
     );
   });
 
@@ -659,7 +688,7 @@ describe("cancelling an order", () => {
     await openTicket({ isOwnerAtShop: false, isCounterStaff: true });
 
     expect(screen.getByText(/Don't work on it or take a payment/)).toBeTruthy();
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(listButtons()).toEqual([]);
     expect(screen.queryByRole("region", { name: "Hold" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Collection" })).toBeNull();
   });
@@ -675,7 +704,7 @@ describe("a lost reply", () => {
     expect(section().textContent).toContain("Outcome unknown");
     expect(section().textContent).toContain("Don't work on the laundry");
     expect(isBlocked(CONFIRM_CANCEL)).toBe(true);
-    expect(isBlocked("Record payment")).toBe(true);
+    expect(findButton("Record payment")).toBeNull();
 
     backend.canLoad = true;
     act(() => onlineManager.setOnline(false));
@@ -687,13 +716,11 @@ describe("a lost reply", () => {
   });
 
   it("stops the work only while the order may be cancelled", async () => {
-    const start = "Start Bed Cover";
-
     await openTicket({ canChangeProgress: true });
     backend.losesReplies = true;
     backend.canLoad = false;
     await cancelOrder();
-    expect(isBlocked(start)).toBe(true);
+    expect(isStartBlocked()).toBe(true);
     expect(screen.getByText(/may have just been cancelled/)).toBeTruthy();
   });
 
@@ -704,9 +731,13 @@ describe("a lost reply", () => {
     await reweigh();
 
     expect(section().textContent).toContain("the total may have changed");
-    expect(region("Payment").textContent).toContain("corrected or cancelled");
-    expect(isBlocked("Start Bed Cover")).toBe(false);
-    expect(isBlocked("Record payment")).toBe(true);
+
+    expect(answerTo("Paid?")).toBe(
+      "Total not known. Check before taking money",
+    );
+
+    expect(isStartBlocked()).toBe(false);
+    expect(findButton("Record payment")).toBeNull();
 
     backend.canLoad = true;
     press("Check again");
@@ -784,20 +815,19 @@ describe("what the owner can still change", () => {
   ])("says why a %s ticket stays as it is", async (_, ticket, reason) => {
     backend.ticket = ticket;
     await openTicket();
-    expect(section().textContent).toContain(reason);
-    expect(within(section()).queryAllByRole("button")).toEqual([]);
+    expect(region("History").textContent).toContain(reason);
+    expect([findButton(CORRECT), findButton(CANCEL)]).toEqual([null, null]);
   });
 
   it("is on the designated phone in a shop with one", async () => {
     await openTicket({ operatingMode: "hybrid" });
-    expect(section().textContent).toContain("designated phone");
-    expect(within(section()).queryAllByRole("button")).toEqual([]);
+    expect(region("History").textContent).toContain("designated phone");
+    expect([findButton(CORRECT), findButton(CANCEL)]).toEqual([null, null]);
   });
 
   it("is hidden from other staff", async () => {
     await openTicket({ isOwnerAtShop: false, isCounterStaff: true });
-    expect(screen.queryByRole("region", { name: "Corrections" })).toBeNull();
-    expect(findButton(CORRECT)).toBeNull();
+    expect([findButton(CORRECT), findButton(CANCEL)]).toEqual([null, null]);
   });
 
   it("waits while disconnected and while saving", async () => {
@@ -814,7 +844,7 @@ describe("what the owner can still change", () => {
 
     await reweigh();
     expect(isBlocked(SAVE)).toBe(true);
-    expect(isBlocked("Record payment")).toBe(true);
+    expect(findButton("Record payment")).toBeNull();
     await submit(SAVE);
     expect(backend.sent).toHaveLength(1);
     release();

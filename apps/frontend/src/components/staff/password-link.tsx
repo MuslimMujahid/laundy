@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Panel } from "@/components/shop/page";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -40,9 +41,12 @@ export function PasswordLinkNotice({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border p-4">
+    <Panel role="group" aria-labelledby={`${id}-link-title`}>
+      <h3 id={`${id}-link-title`} className="text-xl font-bold">
+        Password link for {name}
+      </h3>
       <Field>
-        <FieldLabel htmlFor={`${id}-link`}>Password link for {name}</FieldLabel>
+        <FieldLabel htmlFor={`${id}-link`}>Link</FieldLabel>
         <Input
           ref={inputRef}
           autoFocus
@@ -58,19 +62,19 @@ export function PasswordLinkNotice({
           again, but you can always make a new one.
         </FieldDescription>
       </Field>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Button onClick={() => void copy()}>Copy link</Button>
         <Button variant="outline" onClick={onDone}>
           Done
         </Button>
-        <p role="status" className="text-sm">
+        <p role="status">
           {copied === "yes" ? "Copied." : null}
           {copied === "failed"
             ? "Couldn't copy it. The link is selected, so copy it yourself."
             : null}
         </p>
       </div>
-    </div>
+    </Panel>
   );
 }
 

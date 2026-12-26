@@ -20,7 +20,10 @@ export type StaffSaveState = SaveState<StaffRequest, StaffMember>;
 type OwnValues = "actionId" | "membershipId";
 
 /** Changes the staff at most once per request, even when the reply is lost. */
-export function useStaffSave(membershipId: string, onAdded: () => void) {
+export function useStaffSave(
+  membershipId: string,
+  onAdded: (member: StaffMember) => void,
+) {
   const { mutateAsync: addStaffMember } = useAddStaffMember();
   const { mutateAsync: changeAccess } = useChangeAccess();
   const { mutateAsync: resetSecondFactor } = useResetSecondFactor();
@@ -37,7 +40,7 @@ export function useStaffSave(membershipId: string, onAdded: () => void) {
 
       const { data } = await addStaffMember(request);
 
-      onAdded();
+      onAdded(data);
 
       return data;
     },

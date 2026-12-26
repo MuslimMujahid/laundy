@@ -10,6 +10,7 @@ import {
   CheckTicketService,
   ConfirmCollectionService,
   CorrectTicketService,
+  CountTicketsService,
   CreateTicketService,
   FindOverviewService,
   FindTicketService,
@@ -28,6 +29,7 @@ import { TicketsController } from './tickets.controller';
   providers: [
     { provide: TICKET_REPOSITORY, useClass: PrismaTicketRepository },
     CancelTicketService,
+    CountTicketsService,
     CreateTicketService,
     CorrectTicketService,
     ChangeLineProgressService,

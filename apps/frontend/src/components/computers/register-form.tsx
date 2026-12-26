@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { useAppForm } from "@/lib/hooks/forms";
 
+const BLOCKED_REASON_ID = "register-blocked-reason";
+
 const registerSchema = z.object({
   name: z
     .string()
@@ -15,16 +17,11 @@ const registerSchema = z.object({
 type RegisterFormProps = {
   /** Why nothing can be sent right now, or null. */
   blockedReason: string | null;
-  blockedReasonId: string;
   onSubmit: (name: string) => Promise<void>;
 };
 
 /** For the browser in which it is opened. */
-export function RegisterForm({
-  blockedReason,
-  blockedReasonId,
-  onSubmit,
-}: RegisterFormProps) {
+export function RegisterForm({ blockedReason, onSubmit }: RegisterFormProps) {
   const form = useAppForm({
     defaultValues: { name: "" },
     validators: { onSubmit: registerSchema },
@@ -44,35 +41,44 @@ export function RegisterForm({
       }}
     >
       <FieldGroup>
-        <div className="flex flex-col gap-2">
-          <h2 className="font-medium">Is this computer in the shop?</h2>
-          <p className="text-sm">
+        <div className="flex flex-col gap-4">
+          <h2 className="text-2xl font-bold">Is this computer in the shop?</h2>
+          <p>
             Only register a computer that stays there. On it, all staff can work
             with just their password. Never register your own computer or phone.
           </p>
         </div>
-        <form.Field name="name">
-          {(field) => (
-            <TextField
-              id="computer-name"
-              label="Name"
-              hint="So that you recognise it in the list, such as Counter."
-              value={field.state.value}
-              errors={field.state.meta.errors}
-              onBlur={field.handleBlur}
-              onChange={field.handleChange}
-            />
-          )}
-        </form.Field>
+        <div className="sm:max-w-100">
+          <form.Field name="name">
+            {(field) => (
+              <TextField
+                id="computer-name"
+                label="Name"
+                hint="So that you recognise it in the list, such as Counter."
+                value={field.state.value}
+                errors={field.state.meta.errors}
+                onBlur={field.handleBlur}
+                onChange={field.handleChange}
+              />
+            )}
+          </form.Field>
+        </div>
         <Button
           type="submit"
-          className="self-start"
+          className="sm:self-start"
           focusableWhenDisabled
           disabled={blockedReason !== null}
-          aria-describedby={blockedReasonId}
+          aria-describedby={BLOCKED_REASON_ID}
         >
           Register this computer
         </Button>
+        <p
+          id={BLOCKED_REASON_ID}
+          role="status"
+          className="text-muted-foreground empty:absolute"
+        >
+          {blockedReason}
+        </p>
       </FieldGroup>
     </form>
   );

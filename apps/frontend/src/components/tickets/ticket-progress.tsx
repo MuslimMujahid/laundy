@@ -1,56 +1,47 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { useLayoutEffect, useRef } from "react";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import {
   useTicketChange,
   type ChangeNotice,
-  type TicketChangeState,
 } from "@/lib/hooks/use-ticket-change";
 import type {
   LineChangeRequest,
   Ticket,
+  TicketLine,
 } from "@/lib/services/api/tickets/tickets.api";
 import { useChangeLineProgress } from "@/lib/services/api/tickets/tickets.queries";
-import { formatShopTime } from "@/lib/utils/shop-time";
-import { LineProgress } from "./line-progress";
-import { CHANGE_LABELS, STATUS_LABELS } from "./progress-labels";
+import { cn } from "@/lib/utils/cn";
+import { formatRupiah } from "@/lib/utils/pricing";
+import { getBlockedReason } from "./blocked-reason";
+import { LineProgress, SERVICE_COLUMNS } from "./line-progress";
+import { CHANGE_LABELS } from "./progress-labels";
+import { ReopenForm } from "./reopen-form";
+import { WorkPart } from "./work-card";
 
 const BLOCKED_REASON_ID = "progress-blocked-reason";
 
-type TicketProgressProps = {
+type LineWorkOptions = {
   ticket: Ticket;
   membershipId: string;
+  /** Whether this person may start, finish and reopen services here. */
   canChange: boolean;
   /** Whether this page may have just cancelled the order. */
   isCancelUncertain: boolean;
 };
 
-function getBlockedReason(
-  { step }: TicketChangeState<LineChangeRequest>,
-  isOnline: boolean,
-): string | null {
-  if (step === "saving") {
-    return "Saving…";
-  }
+export type LineWork = ReturnType<typeof useLineWork>;
 
-  if (step === "unknown") {
-    return "You can change services again once the last change has been checked.";
-  }
-
-  return isOnline
-    ? null
-    : "Disconnected. Nothing can be changed until the connection is back.";
-}
-
-/** Each service with its progress, and the next step for processing staff. */
-export function TicketProgress({
+/** Kept by the page, because the next step can also be a service. */
+export function useLineWork({
   ticket,
   membershipId,
   canChange,
   isCancelUncertain,
-}: TicketProgressProps) {
+}: LineWorkOptions) {
   const { mutateAsync: changeLineProgress } = useChangeLineProgress();
+  const isOnline = useIsOnline();
 
   const { state, save, checkAgain } = useTicketChange<LineChangeRequest>({
     ticket,
@@ -58,71 +49,153 @@ export function TicketProgress({
     send: changeLineProgress,
   });
 
-  const isOnline = useIsOnline();
+  // With the revision, so the form closes once that service has changed.
+  const [reopening, setReopening] = useState<Pick<
+    TicketLine,
+    "id" | "revision"
+  > | null>(null);
+
+  const reopenedLine = canChange
+    ? ticket.lines.find(
+        ({ id, revision, progress }) =>
+          progress === "ready" &&
+          id === reopening?.id &&
+          revision === reopening.revision,
+      )
+    : undefined;
 
   const blockedReason =
-    getBlockedReason(state, isOnline) ??
+    getBlockedReason(
+      state.step,
+      isOnline,
+      "You can change services again once the last change has been checked.",
+    ) ??
     (isCancelUncertain
       ? "This order may have just been cancelled. Don't work on it until that has been checked."
       : null);
 
-  const since =
-    ticket.cancellation?.cancelledAt ??
-    ticket.collection?.collectedAt ??
-    ticket.readyAt;
+  return {
+    state,
+    save,
+    checkAgain,
+    canChange,
+    blockedReason,
+    /** The service whose reopening is being explained. */
+    reopenedLine,
+    setReopening,
+  };
+}
 
+type LineOutcomeProps = { work: LineWork; lineId: string };
+
+/** What became of the last change of this service, unless it went through. */
+function LineOutcome({
+  work: { state, checkAgain },
+  lineId,
+}: LineOutcomeProps) {
+  if (state.step === "unknown" && state.change.lineId === lineId) {
+    return (
+      <OutcomeUnknown isChecking={state.isChecking} onCheckAgain={checkAgain} />
+    );
+  }
+
+  return state.step === "stopped" && state.change.lineId === lineId ? (
+    <ProgressNoticeAlert notice={state.notice} />
+  ) : null;
+}
+
+/** Asks why a finished service has to be done again. */
+export function ReopenPart({ work }: { work: LineWork }) {
+  const { reopenedLine: line, blockedReason, save, setReopening } = work;
+
+  return line ? (
+    <WorkPart data-outcome-area>
+      <LineOutcome work={work} lineId={line.id} />
+      <ReopenForm
+        key={line.id}
+        line={line}
+        blockedReason={blockedReason}
+        onCancel={() => setReopening(null)}
+        onSubmit={(reason) =>
+          save({
+            lineId: line.id,
+            change: "reopen",
+            expectedRevision: line.revision,
+            reason,
+          })
+        }
+      />
+    </WorkPart>
+  ) : null;
+}
+
+type TicketServicesProps = {
+  ticket: Ticket;
+  work: LineWork;
+  onReopen: (line: TicketLine) => void;
+};
+
+/** What was ordered, how far it is, and what it costs. */
+export function TicketServices({
+  ticket: { lines, totalIdr },
+  work,
+  onReopen,
+}: TicketServicesProps) {
+  const { state, save, canChange, blockedReason, reopenedLine } = work;
   const saved = state.step === "idle" ? state.saved : null;
-  const savedLine = ticket.lines.find(({ id }) => id === saved?.lineId);
+  const savedLine = lines.find(({ id }) => id === saved?.lineId);
 
   const savedMessage =
     saved && savedLine
       ? `Saved: ${CHANGE_LABELS[saved.change]} ${savedLine.label}.`
       : null;
 
-  function getStatus(lineId: string) {
-    if (state.step === "unknown" && state.change.lineId === lineId) {
-      return (
-        <OutcomeUnknown
-          isChecking={state.isChecking}
-          onCheckAgain={checkAgain}
-        />
-      );
-    }
-
-    return state.step === "stopped" && state.change.lineId === lineId ? (
-      <ProgressNoticeAlert notice={state.notice} />
-    ) : null;
-  }
-
   return (
-    <section aria-labelledby="progress-heading" className="flex flex-col gap-2">
-      <h2 id="progress-heading" className="text-lg font-medium">
-        Services
-      </h2>
-      <p>
-        <span className="text-muted-foreground">Status: </span>
-        <span className="font-medium">{STATUS_LABELS[ticket.status]}</span>
-        {since ? (
-          <span> since {formatShopTime(since, ticket.timeZone)}</span>
-        ) : null}
-      </p>
-      <ul>
-        {ticket.lines.map((line) => (
+    // Without a place for the focus, because whatever takes a button away here
+    // is explained at the top.
+    <section
+      aria-label="Services"
+      className="@container flex flex-col rounded-lg bg-card px-4 @2xl:px-6"
+    >
+      <h2 className="sr-only">Services</h2>
+      <ul className="mt-2 @2xl:mt-0">
+        {lines.map((line) => (
           <LineProgress
             key={line.id}
             line={line}
             canChange={canChange}
             blockedReasonId={blockedReason === null ? null : BLOCKED_REASON_ID}
-            status={getStatus(line.id)}
+            status={
+              reopenedLine?.id === line.id ? null : (
+                <LineOutcome work={work} lineId={line.id} />
+              )
+            }
+            onReopen={() => onReopen(line)}
             onChange={save}
           />
         ))}
       </ul>
+      <p
+        className={cn(
+          "grid min-h-16 items-center gap-x-4 py-3",
+          SERVICE_COLUMNS[canChange ? "withButton" : "plain"],
+        )}
+      >
+        <span className="text-lg font-bold @2xl:col-span-3">Total</span>
+        <span
+          className={cn(
+            "justify-self-end text-xl font-bold tabular-nums",
+            canChange && "@xs:col-span-2 @2xl:col-span-1",
+          )}
+        >
+          {formatRupiah(totalIdr)}
+        </span>
+      </p>
       {canChange ? (
         <p
           id={BLOCKED_REASON_ID}
           role="status"
-          className="text-sm text-muted-foreground"
+          className="text-sm text-muted-foreground not-empty:border-t not-empty:py-3"
         >
           {blockedReason ?? savedMessage}
         </p>
@@ -147,7 +220,7 @@ function OutcomeUnknown({ isChecking, onCheckAgain }: OutcomeUnknownProps) {
     return () => {
       if (alert?.contains(document.activeElement)) {
         alert
-          .closest("li")
+          .closest("[data-outcome-area]")
           ?.querySelector<HTMLElement>("[data-next-focus]")
           ?.focus();
       }
@@ -161,7 +234,6 @@ function OutcomeUnknown({ isChecking, onCheckAgain }: OutcomeUnknownProps) {
         <p>This change may or may not have been saved.</p>
         <Button
           variant="outline"
-          size="sm"
           focusableWhenDisabled
           disabled={isChecking}
           onClick={onCheckAgain}
@@ -176,7 +248,7 @@ function OutcomeUnknown({ isChecking, onCheckAgain }: OutcomeUnknownProps) {
 function ProgressNoticeAlert({ notice }: { notice: ChangeNotice }) {
   if (notice.kind === "not-saved") {
     return (
-      <Alert>
+      <Alert className="bg-background">
         <AlertTitle>The change was not saved</AlertTitle>
         <AlertDescription>
           Try again. If the first attempt still arrives, it won&apos;t count
@@ -188,7 +260,7 @@ function ProgressNoticeAlert({ notice }: { notice: ChangeNotice }) {
 
   if (notice.code === "LINE_CHANGED") {
     return (
-      <Alert>
+      <Alert className="bg-background">
         <AlertTitle>This service had already changed</AlertTitle>
         <AlertDescription>
           Your change was not saved. Check the service and the history before

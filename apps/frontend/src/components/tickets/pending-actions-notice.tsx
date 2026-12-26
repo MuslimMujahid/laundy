@@ -35,7 +35,7 @@ export function PendingActionsNotice({ shopId }: { shopId: string }) {
   );
 
   return pending.map(({ action, tickets }) => (
-    <Alert key={action} variant="destructive">
+    <Alert key={action} variant="destructive" className="rounded-none">
       <AlertTitle>{NOTICES[action].title}</AlertTitle>
       <AlertDescription>
         <p>{NOTICES[action].advice}</p>

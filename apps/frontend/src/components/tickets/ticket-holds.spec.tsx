@@ -22,6 +22,7 @@ import type {
   Ticket,
 } from "@/lib/services/api/tickets/tickets.api";
 import { settle } from "@/lib/testing/settle";
+import { answerTo, stopClock } from "@/lib/testing/ticket-page";
 import { TicketView } from "./ticket-view";
 
 const ON_HOLD = "Don't hand over the laundry";
@@ -178,6 +179,8 @@ function apply(ticket: Ticket, request: Sent): Ticket {
   };
 }
 
+stopClock();
+
 const originalAdapter = api.defaults.adapter;
 let backend: FakeBackend;
 
@@ -263,13 +266,15 @@ async function submit(name: string) {
   await settle();
 }
 
+const HAND_OVER = "Hand over?";
+const NOT_ON_HOLD = "Next: hand over the laundry";
 const SETTLE_LOST = "Settle: Lost ticket";
 const ACCEPT = "Accept the proof";
 
 describe("putting a ticket on hold", () => {
   it("shows the hold and takes the collection away", async () => {
     await openTicket();
-    expect(section().textContent).toContain("Not on hold");
+    expect(answerTo(HAND_OVER)).toBe("Yes. Compare the number first");
     expect(findButton(START)).not.toBeNull();
 
     await putOnHold(" Lost on the bus ");
@@ -285,12 +290,13 @@ describe("putting a ticket on hold", () => {
     ]);
 
     expect(section().textContent).toContain("Lost on the bus");
-    expect(section().textContent).toContain("Budi, 25 December 2026, 14:20");
+    expect(section().textContent).toContain("Budi, today 14:20");
     expect(section().textContent).toContain("the owner has settled this");
     expect(history().textContent).toContain("Put on hold: Lost ticket");
     expect(findButton(START)).toBeNull();
     expect(findButton(SETTLE_LOST)).toBeNull();
-    screen.getByText(/Nothing can be handed over until the owner has settled/);
+
+    expect(answerTo(HAND_OVER)).toBe("No, on hold. The owner has to settle it");
   });
 
   it("needs a kind and a reason", async () => {
@@ -314,6 +320,7 @@ describe("putting a ticket on hold", () => {
   it("isn't offered when every kind is open", async () => {
     backend.ticket = withHolds(LOST, DISPUTE);
     await openTicket();
+    expect(findButton("Add another hold")).toBeNull();
     expect(within(section()).queryAllByRole("button")).toEqual([]);
   });
 
@@ -328,7 +335,10 @@ describe("putting a ticket on hold", () => {
     button("Put on hold").focus();
     await submit("Put on hold");
     await screen.findByText(ON_HOLD);
-    expect(document.activeElement).toBe(section());
+
+    expect(document.activeElement).toBe(
+      screen.getByRole("region", { name: "What to do" }),
+    );
   });
 
   it("sends nothing while disconnected", async () => {
@@ -340,7 +350,7 @@ describe("putting a ticket on hold", () => {
     within(section()).getByText(/^Disconnected\. Nothing can be changed/);
     expect(button("Put on hold").ariaDisabled).toBe("true");
 
-    fireEvent.submit(screen.getByRole("form", { name: "Put on hold" }));
+    fireEvent.submit(screen.getByRole("form", { name: /^Put .*on hold$/ }));
     act(() => onlineManager.setOnline(true));
     await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
     expect(backend.sent).toEqual([]);
@@ -366,6 +376,7 @@ describe("putting a ticket on hold", () => {
   ])("isn't offered for %s", async (_, person, ticket) => {
     backend.ticket = ticket;
     await openTicket(person);
+    expect(findButton("Put on hold")).toBeNull();
     expect(screen.queryByRole("region", { name: "Hold" })).toBeNull();
   });
 
@@ -387,7 +398,7 @@ describe("settling a hold", () => {
     choose(/photo or copy of the ticket that shows W-0001/);
     type("What did you see or hear?", "Showed a photo with W-0001");
     await submit(ACCEPT);
-    await screen.findByText("Not on hold");
+    await screen.findByText(NOT_ON_HOLD);
 
     expect(backend.sent).toMatchObject([
       {
@@ -421,7 +432,7 @@ describe("settling a hold", () => {
     choose(/call or message to 0812 3456, the number on this ticket/);
     type("What did you see or hear?", "It rang here");
     await submit(ACCEPT);
-    await screen.findByText("Not on hold");
+    await screen.findByText(NOT_ON_HOLD);
     expect(backend.sent).toMatchObject([{ proof: "phone_check" }]);
   });
 
@@ -454,12 +465,11 @@ describe("a change without a reply", () => {
     backend.canLoad = false;
     await putOnHold();
     await screen.findByText(UNKNOWN);
-    expect(section().textContent).toContain("Not known yet");
+    expect(answerTo(HAND_OVER)).toBe("Not known yet. Check the hold first");
     expect(button("Put on hold").ariaDisabled).toBe("true");
 
     // Whether it's on hold isn't known, so nothing may be handed over.
     expect(findButton(START)).toBeNull();
-    screen.getByText(/^A hold on this ticket may have just been changed/);
 
     backend.canLoad = true;
     fireEvent.click(await screen.findByRole("button", { name: "Check again" }));
@@ -492,6 +502,7 @@ describe("a change without a reply", () => {
     backend.canLoad = true;
     act(() => onlineManager.setOnline(true));
     await screen.findByText("The change was not saved");
+    press("Cancel");
     expect(findButton(START)).not.toBeNull();
   });
 
@@ -503,7 +514,7 @@ describe("a change without a reply", () => {
     choose(/photo or copy/);
     type("What did you see or hear?", "Showed a photo");
     await submit(ACCEPT);
-    await screen.findByText("Not on hold");
+    await screen.findByText(NOT_ON_HOLD);
     expect(screen.queryByText("The change was not saved")).toBeNull();
   });
 
@@ -531,7 +542,7 @@ describe("a change without a reply", () => {
     choose(/photo or copy/);
     type("What did you see or hear?", "Showed a photo");
     await submit(ACCEPT);
-    await screen.findByText("Not on hold");
+    await screen.findByText(NOT_ON_HOLD);
     await putOnHold();
     await screen.findByText(ON_HOLD);
 
@@ -555,8 +566,10 @@ describe("a colleague's change", () => {
     // The refusal is about a hold that is gone by then.
     backend.ticket = withHolds({ ...LOST, resolution: PROVEN });
     await refresh();
-    await screen.findByText("Not on hold");
+    expect(screen.queryByText(ON_HOLD)).toBeNull();
     expect(screen.queryByText("Refused: ALREADY_HELD")).toBeNull();
+    press("Cancel");
+    screen.getByText(NOT_ON_HOLD);
   });
 
   it("keeps a refusal when the ticket couldn't be loaded", async () => {

@@ -1,17 +1,19 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useTicketSearch } from "@/lib/hooks/use-ticket-search";
+import { isRefused } from "@/lib/services/api/api";
+import type { NoticedRecovery } from "@/lib/services/api/shop/shop.api";
 import {
   TICKET_LISTS,
   type TicketList as TicketListName,
 } from "@/lib/services/api/tickets/tickets.api";
-import { ticketQueryKeys } from "@/lib/services/api/tickets/tickets.queries";
-import type { NoticedRecovery } from "@/lib/services/api/shop/shop.api";
+import { ticketCountsQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
 import { cn } from "@/lib/utils/cn";
-import { RecoveryNotice } from "@/components/shop/recovery-notice";
 import { LIST_LABELS } from "./list-labels";
 import { TicketList } from "./ticket-list";
-import { TicketSearchForm } from "./ticket-search-form";
+import { SEARCH_FIELD_ID } from "./ticket-search-form";
 import { TicketSearchResults } from "./ticket-search-results";
 
 type TicketBrowserProps = {
@@ -28,71 +30,107 @@ export function TicketBrowser({
   timeZone,
   recoveries,
 }: TicketBrowserProps) {
-  const queryClient = useQueryClient();
+  const { text, setText } = useTicketSearch(membershipId);
 
-  // Only kept here. In the address or in storage it would show whom staff
-  // looked for to the next person at this computer.
-  const [query, setQuery] = useState<string | null>(null);
+  if (text !== null) {
+    return (
+      <TicketSearchResults
+        key={text}
+        query={text}
+        membershipId={membershipId}
+        timeZone={timeZone}
+      >
+        <Button
+          variant="link"
+          size="inline"
+          onClick={() => {
+            setText(null);
+            // This button disappears, and would take the focus along.
+            document.getElementById(SEARCH_FIELD_ID)?.focus();
+          }}
+        >
+          Clear search
+        </Button>
+      </TicketSearchResults>
+    );
+  }
 
   const hasUnchecked = recoveries.some(
     ({ hasUncheckedTickets }) => hasUncheckedTickets,
   );
 
-  const lists = TICKET_LISTS.filter(
-    (name) => name !== "unchecked" || hasUnchecked || list === name,
+  return (
+    <TicketLists
+      list={list}
+      lists={TICKET_LISTS.filter(
+        (name) => name !== "unchecked" || hasUnchecked || list === name,
+      )}
+      membershipId={membershipId}
+      timeZone={timeZone}
+    />
   );
+}
+
+type TicketListsProps = Omit<TicketBrowserProps, "recoveries"> & {
+  /** The lists that can be chosen. */
+  lists: TicketListName[];
+};
+
+function TicketLists({
+  list,
+  lists,
+  membershipId,
+  timeZone,
+}: TicketListsProps) {
+  const countsQuery = useQuery(ticketCountsQueryOptions(membershipId));
+
+  // The open list knows its own number, which must not differ from the tab's.
+  const [shownTotal, setShownTotal] = useState<number | null>(null);
+
+  const counts = isRefused(countsQuery.error)
+    ? undefined
+    : countsQuery.data?.data;
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Tickets</h1>
-      <RecoveryNotice recoveries={recoveries} timeZone={timeZone} />
-      <TicketSearchForm
-        isSearching={query !== null}
-        onClear={() => setQuery(null)}
-        onSearch={(newQuery) => {
-          if (newQuery === query) {
-            void queryClient.invalidateQueries({
-              queryKey: ticketQueryKeys.search({ membershipId, query }),
-            });
-          }
+      <nav
+        aria-label="Ticket lists"
+        className={cn(
+          "flex shrink-0 [scrollbar-width:none] overflow-x-auto border-b px-4",
+          lists.length > 3 ? "gap-3.5" : "gap-4 xl:gap-6 xl:px-6",
+        )}
+      >
+        {lists.map((name) => {
+          const isCurrent = name === list;
+          const count = isCurrent ? shownTotal : (counts?.[name] ?? null);
 
-          setQuery(newQuery);
-        }}
+          return (
+            <Link
+              key={name}
+              to="."
+              search={{ list: name === "unfinished" ? undefined : name }}
+              activeOptions={{ exact: true }}
+              className={cn(
+                "flex h-13 shrink-0 items-center gap-1.5 border-b-4 border-transparent pt-1 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:h-14",
+                lists.length <= 3 && "xl:gap-2 xl:text-base",
+                isCurrent && "border-foreground font-semibold text-foreground",
+              )}
+            >
+              {LIST_LABELS[name].title}{" "}
+              {count === null ? null : (
+                <span className="font-bold tabular-nums">{count}</span>
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+      <TicketList
+        key={list}
+        list={list}
+        membershipId={membershipId}
+        timeZone={timeZone}
+        onTotalChange={setShownTotal}
       />
-      {query === null ? (
-        <>
-          <nav aria-label="Ticket lists" className="flex flex-wrap gap-2">
-            {lists.map((name) => (
-              <Link
-                key={name}
-                to="/tickets"
-                search={{ list: name === "unfinished" ? undefined : name }}
-                activeOptions={{ exact: true }}
-                className={cn(
-                  "rounded-4xl border bg-background px-3 py-1.5 text-sm font-medium outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30",
-                  name === list &&
-                    "border-primary bg-primary text-primary-foreground hover:bg-primary/80",
-                )}
-              >
-                {LIST_LABELS[name].title}
-              </Link>
-            ))}
-          </nav>
-          <TicketList
-            key={list}
-            list={list}
-            membershipId={membershipId}
-            timeZone={timeZone}
-          />
-        </>
-      ) : (
-        <TicketSearchResults
-          key={query}
-          query={query}
-          membershipId={membershipId}
-          timeZone={timeZone}
-        />
-      )}
     </>
   );
 }

@@ -7,6 +7,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { useAppForm } from "@/lib/hooks/forms";
+import { useNow } from "@/lib/hooks/use-now";
 import type { CurrentRates } from "@/lib/services/api/shop/shop.api";
 import type { CreateTicketVariables } from "@/lib/services/api/tickets/tickets.api";
 import {
@@ -14,10 +15,14 @@ import {
   parseQuantity,
   previewAmount,
 } from "@/lib/utils/pricing";
-import { shopTimeToInstant } from "@/lib/utils/shop-time";
+import { describeDayAndTime, shopTimeToInstant } from "@/lib/utils/shop-time";
 import { createIntakeSchema, type IntakeInput } from "./intake-schema";
 import { TextField } from "@/components/forms/text-field";
 import { QuantityField } from "./order-fields";
+import { OrderSummary } from "./order-summary";
+import { PromiseField } from "./promise-field";
+
+const GROUP_ERROR_ID = "quantities-error";
 
 type IntakeFormProps = {
   rates: CurrentRates;
@@ -65,6 +70,7 @@ export function IntakeForm({
   onSubmit,
 }: IntakeFormProps) {
   const schema = createIntakeSchema(rates.services, timeZone);
+  const now = useNow().wall;
 
   const form = useAppForm({
     defaultValues,
@@ -106,135 +112,149 @@ export function IntakeForm({
   return (
     <form
       noValidate
+      className="grid flex-1 content-start items-start gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,27.5rem)] lg:gap-10 lg:p-0"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
       }}
     >
-      <FieldGroup>
-        <form.Field name="customerName">
-          {(field) => (
-            <TextField
-              id="customerName"
-              label="Customer name"
-              value={field.state.value}
-              errors={field.state.meta.errors}
-              onBlur={field.handleBlur}
-              onChange={field.handleChange}
-            />
-          )}
-        </form.Field>
+      <FieldGroup className="gap-7 rounded-lg bg-card lg:p-10 lg:pt-9">
+        <h1 className="text-2xl font-bold lg:text-3xl">New ticket</h1>
+        <div className="flex flex-col gap-6 @lg/field-group:flex-row @lg/field-group:gap-5">
+          <form.Field name="customerName">
+            {(field) => (
+              <TextField
+                id="customerName"
+                label="Customer name"
+                value={field.state.value}
+                errors={field.state.meta.errors}
+                onBlur={field.handleBlur}
+                onChange={field.handleChange}
+              />
+            )}
+          </form.Field>
 
-        <form.Field name="customerPhone">
-          {(field) => (
-            <TextField
-              id="customerPhone"
-              label="Phone number (optional)"
-              type="tel"
-              value={field.state.value}
-              errors={field.state.meta.errors}
-              onBlur={field.handleBlur}
-              onChange={field.handleChange}
-            />
-          )}
-        </form.Field>
+          <form.Field name="customerPhone">
+            {(field) => (
+              <TextField
+                id="customerPhone"
+                label="Phone number (optional)"
+                type="tel"
+                value={field.state.value}
+                errors={field.state.meta.errors}
+                onBlur={field.handleBlur}
+                onChange={field.handleChange}
+              />
+            )}
+          </form.Field>
+        </div>
 
-        <form.Field name="promisedAt">
-          {(field) => (
-            <TextField
-              id="promisedAt"
-              label="Promised for"
-              type="datetime-local"
-              hint={`Shop time (${timeZone})`}
-              value={field.state.value}
-              errors={field.state.meta.errors}
-              onBlur={field.handleBlur}
-              onChange={field.handleChange}
-            />
-          )}
-        </form.Field>
-
-        <FieldSet>
-          <FieldLegend>Services</FieldLegend>
-          <FieldGroup className="gap-4">
-            {rates.services.map(({ serviceId, label, unit, amountIdr }) => (
-              <form.Field
-                key={serviceId}
-                name={`quantities.${serviceId}`}
-                listeners={{ onChange: clearMissingQuantityError }}
-              >
-                {(field) => (
-                  <QuantityField
-                    id={`quantity-${serviceId}`}
-                    label={label}
-                    unit={unit}
-                    rateIdr={amountIdr}
-                    value={field.state.value ?? ""}
-                    errors={field.state.meta.errors}
-                    onBlur={field.handleBlur}
-                    onChange={field.handleChange}
-                  />
-                )}
-              </form.Field>
-            ))}
-          </FieldGroup>
+        <FieldSet className="gap-0">
+          <FieldLegend className="mb-0">Services</FieldLegend>
           <form.Field name="quantities">
-            {(field) => <FieldError errors={field.state.meta.errors} />}
+            {(group) => {
+              const { errors } = group.state.meta;
+
+              return (
+                <>
+                  {rates.services.map(
+                    ({ serviceId, label, unit, amountIdr }) => (
+                      <form.Field
+                        key={serviceId}
+                        name={`quantities.${serviceId}`}
+                        listeners={{ onChange: clearMissingQuantityError }}
+                      >
+                        {(field) => (
+                          <QuantityField
+                            id={`quantity-${serviceId}`}
+                            label={label}
+                            unit={unit}
+                            rateIdr={amountIdr}
+                            value={field.state.value ?? ""}
+                            errors={field.state.meta.errors}
+                            groupErrorId={
+                              errors.length > 0 ? GROUP_ERROR_ID : undefined
+                            }
+                            onBlur={field.handleBlur}
+                            onChange={field.handleChange}
+                          />
+                        )}
+                      </form.Field>
+                    ),
+                  )}
+                  <FieldError id={GROUP_ERROR_ID} errors={errors} />
+                </>
+              );
+            }}
           </form.Field>
         </FieldSet>
 
-        <form.Subscribe
-          selector={(state) =>
-            [state.values.quantities, state.isSubmitting] as const
-          }
-        >
-          {([quantities, isSubmitting]) => {
-            const total = formatRupiah(
-              toLines(quantities, rates).reduce(
-                (sum, { amountIdr }) => sum + amountIdr,
-                0,
-              ),
-            );
-
-            return (
-              <>
-                <div className="flex items-baseline justify-between gap-4">
-                  <span className="font-medium">Total</span>
-                  <output className="text-2xl font-semibold tabular-nums">
-                    {total}
-                  </output>
-                </div>
-
-                {status}
-
-                <div className="flex flex-col gap-2">
-                  <Button
-                    type="submit"
-                    size="lg"
-                    disabled={isSubmitting || blockedReason !== null}
-                    aria-describedby={
-                      blockedReason === null ? undefined : "blocked-reason"
-                    }
-                  >
-                    {mustConfirmTotal
-                      ? `Confirm ${total} and save`
-                      : "Save ticket"}
-                  </Button>
-                  {blockedReason === null ? null : (
-                    <p
-                      id="blocked-reason"
-                      role="status"
-                      className="text-sm text-muted-foreground"
-                    >
-                      {blockedReason}
-                    </p>
-                  )}
-                </div>
-              </>
-            );
-          }}
-        </form.Subscribe>
+        <form.Field name="promisedAt">
+          {(field) => (
+            <PromiseField
+              id="promisedAt"
+              timeZone={timeZone}
+              value={field.state.value}
+              errors={field.state.meta.errors}
+              onBlur={field.handleBlur}
+              onChange={field.handleChange}
+            />
+          )}
+        </form.Field>
       </FieldGroup>
+
+      <form.Subscribe
+        selector={(state) => [state.values, state.isSubmitting] as const}
+      >
+        {([{ customerName, promisedAt, quantities }, isSubmitting]) => {
+          const lines = toLines(quantities, rates);
+          const totalIdr = lines.reduce((sum, line) => sum + line.amountIdr, 0);
+          const promise = shopTimeToInstant(promisedAt, timeZone);
+
+          return (
+            <div className="flex flex-col gap-5">
+              <OrderSummary
+                customerName={customerName}
+                promise={
+                  promise &&
+                  describeDayAndTime(promise.getTime(), timeZone, now)
+                }
+                lines={lines.map(({ service, ...line }) => ({
+                  ...line,
+                  id: service.serviceId,
+                  label: service.label,
+                  unit: service.unit,
+                }))}
+                totalIdr={totalIdr}
+              />
+
+              {status}
+
+              <Button
+                type="submit"
+                size="lg"
+                disabled={isSubmitting || blockedReason !== null}
+                aria-describedby={
+                  blockedReason === null ? undefined : "blocked-reason"
+                }
+              >
+                {mustConfirmTotal
+                  ? `Confirm ${formatRupiah(totalIdr)} and save`
+                  : "Save ticket"}
+              </Button>
+              {blockedReason === null ? null : (
+                <p
+                  id="blocked-reason"
+                  role="status"
+                  className="text-muted-foreground"
+                >
+                  {blockedReason}
+                </p>
+              )}
+            </div>
+          );
+        }}
+      </form.Subscribe>
     </form>
   );
 }

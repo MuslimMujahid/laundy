@@ -16,6 +16,7 @@ import type {
   SaveHoldResolutionData,
   SaveLineChangeData,
   SavePaymentData,
+  TicketCounts,
   TicketListQuery,
   TicketOverview,
   TicketOverviewQuery,
@@ -144,6 +145,7 @@ const summarySelect = {
   intakeAt: true,
   promisedAt: true,
   timeZone: true,
+  totalIdr: true,
   readyAt: true,
   collectedAt: true,
   cancelledAt: true,
@@ -153,6 +155,7 @@ const summarySelect = {
     select: { label: true, progress: true },
     orderBy: { position: 'asc' },
   },
+  payment: { select: { actionId: true } },
 } as const satisfies Prisma.TicketSelect;
 
 type TicketRow = Prisma.TicketGetPayload<{ select: typeof ticketSelect }>;
@@ -747,6 +750,27 @@ export class PrismaTicketRepository implements ITicketRepository {
       case 'unchecked':
         return this.findPage(unchecked, page);
     }
+  }
+
+  countLists(
+    { providerId, shopId }: ShopScope,
+    now: Date,
+  ): Promise<TicketCounts> {
+    const { awaitingCollection, unfinished, unchecked } = activeLists({
+      providerId,
+      shopId,
+    });
+
+    return this.prisma.$transaction(async ({ ticket }) => {
+      const count = ({ where }: TicketFilter) => ticket.count({ where });
+
+      return {
+        unfinished: await count(unfinished),
+        overdue: await count(promised(unfinished, { lt: now })),
+        'awaiting-collection': await count(awaitingCollection),
+        unchecked: await count(unchecked),
+      };
+    }, ONE_SNAPSHOT);
   }
 
   findOverview(

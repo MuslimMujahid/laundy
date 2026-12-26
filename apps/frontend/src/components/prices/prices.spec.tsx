@@ -253,6 +253,11 @@ const changes = () =>
     .getAllByRole("listitem")
     .map(({ textContent }) => textContent);
 
+const expectNoChanges = () =>
+  within(screen.getByRole("region", { name: "Changes" })).getByText(
+    "Nothing is different yet.",
+  );
+
 async function refresh() {
   await act(() => queryClient.invalidateQueries(priceListQueryOptions()));
   await settle();
@@ -276,10 +281,10 @@ describe("the prices of a shop", () => {
   it("are shown with their units and when they were set", async () => {
     await openPage();
 
-    expect(field("Cuci Setrika (rupiah per kg)").value).toBe("7000");
-    expect(field("Bed Cover (rupiah per piece)").value).toBe("25000");
+    expect(field("Cuci Setrika (rupiah per kg)").value).toBe("7,000");
+    expect(field("Bed Cover (rupiah per piece)").value).toBe("25,000");
     screen.getByText(/^Set when the shop was set up, 25 December 2026, 14:00/);
-    expect(screen.queryByRole("region", { name: "Changes" })).toBeNull();
+    expectNoChanges();
   });
 
   it("list what is new before it is saved, then who set it", async () => {
@@ -305,8 +310,8 @@ describe("the prices of a shop", () => {
     ]);
 
     expect(screen.getByRole("status").textContent).toContain("Prices saved");
-    expect(field(WASH).value).toBe("8000");
-    expect(screen.queryByRole("region", { name: "Changes" })).toBeNull();
+    expect(field(WASH).value).toBe("8,000");
+    expectNoChanges();
     screen.getByText(/^Set by Bu Ratna, 25 December 2026, 16:30/);
   });
 
@@ -328,7 +333,7 @@ describe("the prices of a shop", () => {
 
     expect(backend.sent[0]?.actionId).not.toBe(backend.sent[1]?.actionId);
     screen.getByText("Prices saved");
-    expect(field(BED).value).toBe("30000");
+    expect(field(BED).value).toBe("30,000");
   });
 
   it("can start from nothing", async () => {
@@ -346,7 +351,7 @@ describe("the prices of a shop", () => {
       },
     ]);
 
-    expect(field(/^Sprei/).value).toBe("10000");
+    expect(field(/^Sprei/).value).toBe("10,000");
     expect(screen.queryByText(/This shop has no prices yet/)).toBeNull();
   });
 });
@@ -377,7 +382,7 @@ describe("the services on offer", () => {
 
     // Saved, so the row for a new service is gone.
     expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
-    expect(field(/^Sprei/).value).toBe("9000");
+    expect(field(/^Sprei/).value).toBe("9,000");
   });
 
   it("stay if the owner thinks better of it", async () => {
@@ -387,9 +392,9 @@ describe("the services on offer", () => {
     await addService("Sprei", /piece/, "9000");
     await press("Remove this row");
     expect(document.activeElement).toBe(button("Add a service"));
-    expect(screen.queryByRole("region", { name: "Changes" })).toBeNull();
+    expectNoChanges();
     await press("Save prices");
-    screen.getByText(/Nothing is different yet/);
+    screen.getByText(/Change at least one price/);
     expect(backend.sent).toEqual([]);
   });
 
@@ -410,6 +415,7 @@ describe("what can't be saved", () => {
 
       screen.getByText("Enter whole rupiah from 1 to 10,000,000");
       expect(field(WASH).getAttribute("aria-invalid")).toBe("true");
+      expect(changes()).toEqual(["Cuci Setrika: Fix this price first"]);
       expect(backend.sent).toEqual([]);
 
       type(WASH, "8000");
@@ -532,7 +538,7 @@ describe("prices that someone else changed", () => {
     backend.change("bed", 30_000);
     await refresh();
 
-    expect(field(BED).value).toBe("30000");
+    expect(field(BED).value).toBe("30,000");
     screen.getByText(/Pak Hadi set new prices/);
     await press("I have checked the new prices");
     await press("Save prices");
@@ -600,7 +606,7 @@ describe("a save without a reply", () => {
 
     await press("Check again");
     screen.getByText("Prices saved");
-    expect(field(/^Sprei/).value).toBe("9000");
+    expect(field(/^Sprei/).value).toBe("9,000");
     expect(screen.queryByText("The prices have changed")).toBeNull();
   });
 
@@ -628,7 +634,7 @@ describe("a save without a reply", () => {
 
     screen.getByText("Your prices were saved, but no longer count");
     expect(screen.queryByText("Prices saved")).toBeNull();
-    expect(field(WASH).value).toBe("9000");
+    expect(field(WASH).value).toBe("9,000");
   });
 
   it("is not sent again by itself once the connection is back", async () => {
@@ -708,7 +714,7 @@ describe("a page that may not show prices", () => {
     backend.loadFailure = null;
     open();
     await settle();
-    expect(field(WASH).value).toBe("7000");
+    expect(field(WASH).value).toBe("7,000");
 
     expect(document.activeElement).toBe(
       screen.getByRole("region", { name: "Prices" }),
@@ -724,7 +730,7 @@ describe("a page that may not show prices", () => {
     screen.getByText(/Disconnected. This loads once the connection is back/);
     act(() => onlineManager.setOnline(true));
     await settle();
-    expect(field(WASH).value).toBe("7000");
+    expect(field(WASH).value).toBe("7,000");
   });
 
   it("leaves without loading anything for whoever signed in since", async () => {

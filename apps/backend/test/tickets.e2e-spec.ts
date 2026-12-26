@@ -352,6 +352,11 @@ describe('Ticket intake (e2e)', () => {
       const shop = await createShop();
       const { browser, membership } = await signInStaff(shop);
 
+      const { user } = await context.prisma.membership.findUniqueOrThrow({
+        where: { id: membership.id },
+        include: { user: true },
+      });
+
       const session = await browser.get('/shop-session').expect(200);
       const rates = await browser.get('/rates/current').expect(200);
 
@@ -364,6 +369,7 @@ describe('Ticket intake (e2e)', () => {
             operatingMode: 'web',
           },
           membershipId: membership.id,
+          staffName: user.name,
           roles: ['counter'],
           context: 'shop',
           computerName: 'Counter',

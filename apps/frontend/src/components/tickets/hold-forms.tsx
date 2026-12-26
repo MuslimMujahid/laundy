@@ -9,6 +9,7 @@ import type {
   Ticket,
 } from "@/lib/services/api/tickets/tickets.api";
 import { FormFrame, type FormFrameProps } from "@/components/forms/form-frame";
+import { HOLD_LABELS } from "./hold-labels";
 import { ReasonField, reasonSchema } from "./reason-field";
 
 const HOLD_QUESTIONS: Record<HoldKind, string> = {
@@ -29,12 +30,14 @@ type PutOnHoldInput = z.infer<HoldSchema>;
 const emptyHold: z.input<HoldSchema> = { kind: null, reason: "" };
 
 type PutOnHoldFormProps = FormFrameProps & {
+  reference: string;
   /** The kinds of hold that aren't open yet. */
   kinds: HoldKind[];
   onSubmit: (values: PutOnHoldInput) => Promise<void>;
 };
 
 export function PutOnHoldForm({
+  reference,
   kinds,
   onSubmit,
   ...frame
@@ -50,7 +53,7 @@ export function PutOnHoldForm({
 
   return (
     <FormFrame
-      label="Put on hold"
+      title={`Put ${reference} on hold`}
       submitLabel="Put on hold"
       onSubmit={() => void form.handleSubmit()}
       {...frame}
@@ -104,6 +107,8 @@ const emptyProof: z.input<typeof lostTicketSchema> = { proof: null, note: "" };
 export type SettleHoldInput = { note: string; proof?: HoldProof };
 
 type SettleHoldFormProps = FormFrameProps & {
+  /** What was written down when the ticket was put on hold. */
+  description: string;
   onSubmit: (values: SettleHoldInput) => Promise<void>;
 };
 
@@ -140,7 +145,7 @@ function LostTicketForm({
 
   return (
     <FormFrame
-      label="Settle the lost ticket"
+      title="Settle the lost ticket"
       submitLabel="Accept the proof"
       onSubmit={() => void form.handleSubmit()}
       {...frame}
@@ -185,7 +190,7 @@ function DisputeForm({ onSubmit, ...frame }: SettleHoldFormProps) {
 
   return (
     <FormFrame
-      label="Settle the dispute"
+      title="Settle the dispute"
       submitLabel="Settle the dispute"
       onSubmit={() => void form.handleSubmit()}
       {...frame}
@@ -209,17 +214,20 @@ function DisputeForm({ onSubmit, ...frame }: SettleHoldFormProps) {
 
 /** What the owner has to record before the laundry may leave again. */
 export function SettleHoldForm({
-  hold: { kind },
+  hold: { kind, reason },
   ticket: { reference, customerPhone },
   ...form
-}: SettleHoldFormProps & { hold: Hold; ticket: Ticket }) {
+}: Omit<SettleHoldFormProps, "description"> & { hold: Hold; ticket: Ticket }) {
+  const description = `${HOLD_LABELS[kind]}: ${reason}`;
+
   return kind === "lost_ticket" ? (
     <LostTicketForm
       reference={reference}
       customerPhone={customerPhone}
+      description={description}
       {...form}
     />
   ) : (
-    <DisputeForm {...form} />
+    <DisputeForm description={description} {...form} />
   );
 }

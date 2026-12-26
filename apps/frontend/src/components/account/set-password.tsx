@@ -1,8 +1,10 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { buttonVariants } from "@/components/ui/button";
 import { usePasswordLinkToken } from "@/lib/hooks/use-password-link-token";
 import { getErrorStatus } from "@/lib/services/api/api";
 import { useChoosePassword } from "@/lib/services/api/auth/auth.queries";
+import { cn } from "@/lib/utils/cn";
 import { SetPasswordForm } from "./set-password-form";
 
 /** Where someone who got a link from the owner chooses their password. */
@@ -36,9 +38,8 @@ function ChoosePassword({ token }: { token: string }) {
 
   if (choosePassword.isSuccess) {
     return (
-      <Outcome title="Your password was saved">
-        From now on, sign in with your email address and this password.{" "}
-        <a href="/sign-in">Sign in</a>
+      <Outcome title="Your password was saved" variant="success">
+        From now on, sign in with your email address and this password.
       </Outcome>
     );
   }
@@ -47,8 +48,8 @@ function ChoosePassword({ token }: { token: string }) {
     return (
       <Outcome title="This link doesn't work any more">
         It works once, for 24 hours, and only until a newer link is made. If you
-        have already chosen a password, <a href="/sign-in">sign in</a>.
-        Otherwise, ask the owner for a new link.
+        have already chosen a password, sign in. Otherwise, ask the owner for a
+        new link.
       </Outcome>
     );
   }
@@ -66,8 +67,14 @@ function ChoosePassword({ token }: { token: string }) {
   );
 }
 
+type OutcomeProps = {
+  title: string;
+  variant?: "success";
+  children: ReactNode;
+};
+
 /** Takes the place of the form, and so also the keyboard focus. */
-function Outcome({ title, children }: { title: string; children: ReactNode }) {
+function Outcome({ title, variant, children }: OutcomeProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => ref.current?.focus(), []);
@@ -76,11 +83,21 @@ function Outcome({ title, children }: { title: string; children: ReactNode }) {
     <Alert
       ref={ref}
       role="status"
+      variant={variant}
       tabIndex={-1}
-      className="outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+      className="outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>{children}</AlertDescription>
+      <AlertDescription className="flex flex-col items-start gap-3">
+        <p>{children}</p>
+        <a
+          href="/sign-in"
+          data-slot="button"
+          className={cn(buttonVariants({ variant: "outline" }))}
+        >
+          Sign in
+        </a>
+      </AlertDescription>
     </Alert>
   );
 }

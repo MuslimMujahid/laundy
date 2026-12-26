@@ -11,12 +11,15 @@ import { describedBy, type FieldProps } from "./field-props";
 type TextFieldProps = FieldProps & {
   label: string;
   hint?: ReactNode;
-  type?: "text" | "tel" | "datetime-local" | "email" | "password";
+  type?: "text" | "tel" | "email" | "password";
   inputMode?: "numeric";
   /** What the browser may fill in. By default nothing, on a shared computer. */
   autoComplete?: "off" | "new-password" | "current-password" | "one-time-code";
   autoFocus?: boolean;
   readOnly?: boolean;
+  /** For an error that is shown elsewhere, because other fields share it. */
+  isInvalid?: boolean;
+  errorId?: string;
 };
 
 /** One line of text with its label, hint and errors. */
@@ -31,6 +34,8 @@ export function TextField({
   errors,
   autoFocus,
   readOnly,
+  isInvalid = false,
+  errorId: sharedErrorId,
   onBlur,
   onChange,
 }: TextFieldProps) {
@@ -49,10 +54,11 @@ export function TextField({
         autoFocus={autoFocus}
         readOnly={readOnly}
         value={value}
-        aria-invalid={hasError}
+        aria-invalid={hasError || isInvalid}
         aria-describedby={describedBy(
           hint !== undefined && hintId,
           hasError && errorId,
+          isInvalid && sharedErrorId !== undefined && sharedErrorId,
         )}
         onBlur={onBlur}
         onChange={(event) => onChange(event.target.value)}

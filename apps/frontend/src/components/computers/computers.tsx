@@ -2,9 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
+import { Page, Panel } from "@/components/shop/page";
 import { StaleNotice } from "@/components/shop/stale-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import {
   useComputerSave,
   type ComputerSaveState,
@@ -17,15 +18,15 @@ import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { ComputerItem } from "./computer-item";
 import { RegisterForm } from "./register-form";
 
-const BLOCKED_REASON_ID = "computers-blocked-reason";
-
 type ComputersProps = {
   session: ShopSession;
+  onSignOut: () => void;
 };
 
 /** Where the owner decides which computers stand in the shop. */
 export function Computers({
   session: { membershipId, computerName, shop },
+  onSignOut,
 }: ComputersProps) {
   const query = useQuery(computersQueryOptions());
   const isOnline = useIsOnline();
@@ -48,106 +49,92 @@ export function Computers({
       : null;
 
   const isRegistered = state.step === "saved" && removedId === null;
-  const outcome = <Outcome state={state} onCheckAgain={checkAgain} />;
+
+  const outcome = (
+    <Outcome state={state} onCheckAgain={checkAgain} onSignOut={onSignOut} />
+  );
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h1 className="text-2xl">Computers</h1>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <section
-          ref={contentRef}
-          aria-label="Computers"
-          tabIndex={-1}
-          className="flex flex-col gap-6 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-offset-8"
-          {...focusHandlers}
-        >
-          <p
-            id={BLOCKED_REASON_ID}
-            role="status"
-            className="text-sm text-muted-foreground empty:hidden"
-          >
-            {blockedReason}
+    <section
+      ref={contentRef}
+      aria-label="Computers"
+      tabIndex={-1}
+      className="outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      {...focusHandlers}
+    >
+      <Page>
+        <h1 className="text-2xl font-bold lg:text-3xl">Computers</h1>
+
+        {removedId === null ? outcome : null}
+
+        {computerName === null && !isRegistered ? (
+          <Panel className="lg:p-8">
+            <RegisterForm blockedReason={blockedReason} onSubmit={register} />
+          </Panel>
+        ) : null}
+
+        {!computers && !hasFailed && isOnline ? (
+          <p aria-busy="true">Loading computers…</p>
+        ) : null}
+
+        {computers && (!isOnline || query.isError) ? (
+          <StaleNotice
+            confirmedAt={query.dataUpdatedAt}
+            timeZone={shop.timeZone}
+          />
+        ) : null}
+
+        {hasFailed || (!computers && !isOnline) ? (
+          <LoadFailure
+            title="Couldn't load the computers"
+            error={query.error}
+            isRetrying={query.isFetching}
+            onRetry={() => void query.refetch()}
+          />
+        ) : null}
+
+        {computers?.length === 0 ? (
+          <p>No computer is registered yet, so nobody can work in the shop.</p>
+        ) : null}
+
+        {computers && computers.length > 0 ? (
+          <ul className="divide-y rounded-lg bg-card px-4 py-2 lg:px-8 lg:py-3">
+            {computers.map((computer) => (
+              <ComputerItem
+                key={computer.id}
+                computer={computer}
+                timeZone={shop.timeZone}
+                isConfirming={confirmingId === computer.id}
+                blockedReason={blockedReason}
+                outcome={removedId === computer.id ? outcome : null}
+                onConfirm={(isConfirming) => {
+                  clear();
+                  setConfirmingId(isConfirming ? computer.id : null);
+                }}
+                onRemove={() => void remove(computer.id)}
+              />
+            ))}
+          </ul>
+        ) : null}
+
+        {computerName !== null ? (
+          <p className="text-muted-foreground">
+            You are using {computerName}. To add another computer, sign in on it
+            with your password and a code, and open this page there.
           </p>
-
-          {computerName !== null ? (
-            <p>
-              You are using {computerName}. To add another computer, sign in on
-              it with your password and a code, and open this page there.
-            </p>
-          ) : null}
-
-          {computerName === null && !isRegistered ? (
-            <RegisterForm
-              blockedReason={blockedReason}
-              blockedReasonId={BLOCKED_REASON_ID}
-              onSubmit={register}
-            />
-          ) : null}
-
-          {removedId === null ? outcome : null}
-
-          {!computers && !hasFailed && isOnline ? (
-            <p aria-busy="true">Loading computers…</p>
-          ) : null}
-
-          {computers && (!isOnline || query.isError) ? (
-            <StaleNotice
-              confirmedAt={query.dataUpdatedAt}
-              timeZone={shop.timeZone}
-            />
-          ) : null}
-
-          {hasFailed || (!computers && !isOnline) ? (
-            <LoadFailure
-              title="Couldn't load the computers"
-              error={query.error}
-              isRetrying={query.isFetching}
-              onRetry={() => void query.refetch()}
-            />
-          ) : null}
-
-          {computers?.length === 0 ? (
-            <p>
-              No computer is registered yet, so nobody can work in the shop.
-            </p>
-          ) : null}
-
-          {computers && computers.length > 0 ? (
-            <ul className="flex flex-col divide-y">
-              {computers.map((computer) => (
-                <ComputerItem
-                  key={computer.id}
-                  computer={computer}
-                  timeZone={shop.timeZone}
-                  isConfirming={confirmingId === computer.id}
-                  blockedReason={blockedReason}
-                  blockedReasonId={BLOCKED_REASON_ID}
-                  outcome={removedId === computer.id ? outcome : null}
-                  onConfirm={(isConfirming) => {
-                    clear();
-                    setConfirmingId(isConfirming ? computer.id : null);
-                  }}
-                  onRemove={() => void remove(computer.id)}
-                />
-              ))}
-            </ul>
-          ) : null}
-        </section>
-      </CardContent>
-    </Card>
+        ) : null}
+      </Page>
+    </section>
   );
 }
 
 type OutcomeProps = {
   state: ComputerSaveState;
   onCheckAgain: () => void;
+  onSignOut: () => void;
 };
 
-function Outcome({ state, onCheckAgain }: OutcomeProps) {
+function Outcome({ state, onCheckAgain, onSignOut }: OutcomeProps) {
   switch (state.step) {
     case "unknown":
       return (
@@ -169,16 +156,21 @@ function Outcome({ state, onCheckAgain }: OutcomeProps) {
       );
     case "saved":
       return state.result.removedAt ? (
-        <Alert role="status">
+        <Alert role="status" variant="success">
           <AlertTitle>{state.result.name} was removed</AlertTitle>
           <AlertDescription>Nobody can work on it any more.</AlertDescription>
         </Alert>
       ) : (
-        <Alert role="status">
+        <Alert role="status" variant="success">
           <AlertTitle>{state.result.name} is registered</AlertTitle>
-          <AlertDescription>
-            Sign out now. Whoever signs in on this computer from now on works at
-            the shop.
+          <AlertDescription className="flex flex-col items-start gap-3">
+            <p>
+              Sign out now. Whoever signs in on this computer from now on works
+              at the shop.
+            </p>
+            <Button variant="outline" onClick={onSignOut}>
+              Sign out
+            </Button>
           </AlertDescription>
         </Alert>
       );

@@ -1,38 +1,43 @@
-import type { ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 export type FormFrameProps = {
   /** Why nothing can be sent right now, or null. */
   blockedReason: string | null;
-  /** The element that shows this reason. */
-  blockedReasonId: string;
   onCancel: () => void;
 };
 
 type FrameProps = FormFrameProps & {
-  label: string;
+  title: string;
+  description?: ReactNode;
   submitLabel: string;
+  submitVariant?: ComponentProps<typeof Button>["variant"];
   cancelLabel?: string;
   onSubmit: () => void;
   children: ReactNode;
 };
 
-/** A form that opens inside a section of a ticket. */
+/** A form that opens inside a page, with a way back. */
 export function FormFrame({
-  label,
+  title,
+  description,
   submitLabel,
+  submitVariant,
   cancelLabel = "Cancel",
   blockedReason,
-  blockedReasonId,
   onSubmit,
   onCancel,
   children,
 }: FrameProps) {
+  const id = useId();
+  const titleId = `${id}-title`;
+  const reasonId = `${id}-reason`;
+
   return (
     <form
       noValidate
-      aria-label={label}
-      className="flex flex-col gap-5"
+      aria-labelledby={titleId}
+      className="flex flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
 
@@ -42,19 +47,39 @@ export function FormFrame({
         }
       }}
     >
+      <div>
+        <h3 id={titleId} className="text-xl font-bold">
+          {title}
+        </h3>
+        {description ? (
+          <div className="mt-1 break-words text-muted-foreground">
+            {description}
+          </div>
+        ) : null}
+      </div>
       {children}
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" onClick={onCancel}>
-          {cancelLabel}
-        </Button>
-        <Button
-          type="submit"
-          focusableWhenDisabled
-          disabled={blockedReason !== null}
-          aria-describedby={blockedReasonId}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
+          <Button type="button" variant="outline" onClick={onCancel}>
+            {cancelLabel}
+          </Button>
+          <Button
+            type="submit"
+            variant={submitVariant}
+            focusableWhenDisabled
+            disabled={blockedReason !== null}
+            aria-describedby={reasonId}
+          >
+            {submitLabel}
+          </Button>
+        </div>
+        <p
+          id={reasonId}
+          role="status"
+          className="text-muted-foreground sm:pl-2"
         >
-          {submitLabel}
-        </Button>
+          {blockedReason}
+        </p>
       </div>
     </form>
   );

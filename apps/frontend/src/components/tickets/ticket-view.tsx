@@ -1,42 +1,29 @@
-import { useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
-import { useIsOnline } from "@/lib/hooks/use-is-online";
-import { getErrorStatus, isRefused, toApiError } from "@/lib/services/api/api";
-import type { ShopSession } from "@/lib/services/api/shop/shop.api";
-import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
-import { ticketQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { StaleNotice } from "@/components/shop/stale-notice";
-import { TicketCollection } from "./ticket-collection";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useIsOnline } from "@/lib/hooks/use-is-online";
+import { useNow } from "@/lib/hooks/use-now";
+import { getErrorStatus, isRefused, toApiError } from "@/lib/services/api/api";
 import {
-  CancelledNotice,
-  TicketCorrections,
-  useOrderChange,
-} from "./ticket-corrections";
-import { TicketCheck, useCheckChange } from "./ticket-check";
-import { TicketDetails } from "./ticket-details";
-import { TicketHistory } from "./ticket-history";
-import { TicketHolds, useHoldChange } from "./ticket-holds";
-import { TicketPayment } from "./ticket-payment";
-import { TicketProgress } from "./ticket-progress";
+  lastChangeTime,
+  refreshTicketLists,
+  ticketQueryOptions,
+} from "@/lib/services/api/tickets/tickets.queries";
+import { BagTag } from "./bag-tag";
+import { TicketWork, type TicketPerson } from "./ticket-work";
 
-type TicketViewProps = {
-  reference: string;
-  membershipId: string;
-  /** Whether this person may start, finish and reopen services here. */
-  canChangeProgress: boolean;
-  /** Whether this person takes payments here. */
-  isCounterStaff: boolean;
-  /** Whether this is the owner, in a session at the shop. */
-  isOwnerAtShop: boolean;
-  shop: Pick<ShopSession["shop"], "id" | "operatingMode">;
-};
+type TicketViewProps = TicketPerson & { reference: string };
 
+/** One ticket, and what this person can do with it. */
 export function TicketView({ reference, ...person }: TicketViewProps) {
   const ticketQuery = useQuery(ticketQueryOptions(reference));
   const isOnline = useIsOnline();
+  const now = useNow().wall;
+
+  useListsInStep(
+    ticketQuery.data ? lastChangeTime(ticketQuery.data.data) : null,
+  );
 
   // An answer such as 404 or 403 replaces the ticket shown before. Without an
   // answer, the last confirmed ticket is still the best information.
@@ -44,24 +31,16 @@ export function TicketView({ reference, ...person }: TicketViewProps) {
     const ticket = ticketQuery.data.data;
 
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h1 className="text-2xl">Ticket {ticket.reference}</h1>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          {!isOnline || ticketQuery.isError ? (
-            <StaleNotice
-              confirmedAt={ticketQuery.dataUpdatedAt}
-              timeZone={ticket.timeZone}
-            />
-          ) : null}
-          <TicketWork ticket={ticket} {...person} />
-          <TicketDetails ticket={ticket} />
-          <TicketHistory ticket={ticket} />
-        </CardContent>
-      </Card>
+      <>
+        <BagTag ticket={ticket} now={now} />
+        {!isOnline || ticketQuery.isError ? (
+          <StaleNotice
+            confirmedAt={ticketQuery.dataUpdatedAt}
+            timeZone={ticket.timeZone}
+          />
+        ) : null}
+        <TicketWork ticket={ticket} {...person} />
+      </>
     );
   }
 
@@ -91,81 +70,21 @@ export function TicketView({ reference, ...person }: TicketViewProps) {
   );
 }
 
-/** Whether a change was sent, but not yet known to be saved or refused. */
-function isUncertain({ step }: { step: string }): boolean {
-  return step === "saving" || step === "unknown";
-}
+/**
+ * Loads the lists beside the ticket again once it has changed, so that both say
+ * the same. The change can also be a colleague's, or one whose reply was lost.
+ */
+function useListsInStep(changedAt: number | null) {
+  const queryClient = useQueryClient();
+  const lastChangedAt = useRef(changedAt);
 
-type TicketWorkProps = Omit<TicketViewProps, "reference"> & { ticket: Ticket };
+  useEffect(() => {
+    const before = lastChangedAt.current;
 
-/** What people do with the ticket. */
-function TicketWork({
-  ticket,
-  membershipId,
-  canChangeProgress,
-  isCounterStaff,
-  isOwnerAtShop,
-  shop,
-}: TicketWorkProps) {
-  const holdChange = useHoldChange(ticket, membershipId);
-  const orderChange = useOrderChange(ticket, membershipId);
-  const checkChange = useCheckChange(ticket, membershipId);
+    lastChangedAt.current = changedAt;
 
-  const orderState = orderChange.state;
-  const isOrderUncertain = isUncertain(orderState);
-
-  const isCancelUncertain =
-    isOrderUncertain &&
-    "change" in orderState &&
-    orderState.change.lines === undefined;
-
-  const noticeRef = useRef<HTMLDivElement>(null);
-  const focusHandlers = useFocusRecovery(noticeRef);
-
-  // In any other shop, these changes go through the designated phone.
-  const isWebOnly = shop.operatingMode === "web";
-  const counterWork = { ticket, isCounterStaff, shop, membershipId };
-
-  return (
-    <div className="flex flex-col gap-6" {...focusHandlers}>
-      <CancelledNotice ref={noticeRef} ticket={ticket} />
-      <TicketCheck
-        ticket={ticket}
-        change={checkChange}
-        canCheck={isWebOnly && isOwnerAtShop}
-        isWebOnly={isWebOnly}
-      />
-      <TicketProgress
-        ticket={ticket}
-        membershipId={membershipId}
-        canChange={
-          canChangeProgress &&
-          !ticket.collection &&
-          !ticket.cancellation &&
-          !ticket.recovery
-        }
-        isCancelUncertain={isCancelUncertain}
-      />
-      <TicketPayment {...counterWork} isTotalUncertain={isOrderUncertain} />
-      <TicketHolds
-        ticket={ticket}
-        change={holdChange}
-        canHold={isWebOnly && (isCounterStaff || isOwnerAtShop)}
-        canSettle={isWebOnly && isOwnerAtShop}
-      />
-      {ticket.cancellation ? null : (
-        <TicketCollection
-          {...counterWork}
-          isHoldUncertain={isUncertain(holdChange.state)}
-        />
-      )}
-      {isOwnerAtShop ? (
-        <TicketCorrections
-          ticket={ticket}
-          change={orderChange}
-          isWebOnly={isWebOnly}
-        />
-      ) : null}
-    </div>
-  );
+    if (before !== null && before !== changedAt) {
+      void refreshTicketLists(queryClient);
+    }
+  }, [changedAt, queryClient]);
 }

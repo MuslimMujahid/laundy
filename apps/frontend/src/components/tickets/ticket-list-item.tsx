@@ -1,49 +1,111 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { CheckIcon, TriangleAlertIcon } from "lucide-react";
 import type {
   FoundTicket,
   ListedTicket,
 } from "@/lib/services/api/tickets/tickets.api";
-import { formatShopTime } from "@/lib/utils/shop-time";
-import { TicketCard, TicketFact } from "./ticket-card";
+import { cn } from "@/lib/utils/cn";
+import { formatRupiah } from "@/lib/utils/pricing";
+import {
+  describeLateness,
+  describeDayAndTime,
+  describeShopDay,
+  formatShopClock,
+} from "@/lib/utils/shop-time";
+import { describeWarnings, describeWork } from "./describe-work";
 
 type TicketListItemProps = {
   ticket: ListedTicket;
-  /** More details about the ticket, as `TicketFact`s. */
-  children?: ReactNode;
+  now: number;
+  /** For a search result, what tells it apart from a namesake's. */
+  found?: Pick<FoundTicket, "customerPhone">;
 };
 
-export function TicketListItem({ ticket, children }: TicketListItemProps) {
+/** A ticket in a list. All of it leads to the ticket. */
+export function TicketListItem({ ticket, now, found }: TicketListItemProps) {
+  const { reference, customerName, totalIdr, isPaid, timeZone } = ticket;
+  const warnings = describeWarnings(ticket);
+
   return (
-    <TicketCard
-      title={
-        <Link
-          to="/tickets/$reference"
-          params={{ reference: ticket.reference }}
-          className="font-medium underline underline-offset-4"
-        >
-          {ticket.reference} · {ticket.customerName}
-        </Link>
-      }
-      ticket={ticket}
-      isOverdue={ticket.isOverdue}
-      since={ticket.cancelledAt ?? ticket.collectedAt ?? ticket.readyAt}
-    >
-      {children}
-    </TicketCard>
+    <li className="border-b">
+      <Link
+        to="/tickets/$reference"
+        params={{ reference }}
+        search={true}
+        className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-4 py-4 outline-none hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[status=active]:bg-tag-open sm:px-6"
+      >
+        <span className="min-w-0 break-words">
+          <span className="font-bold whitespace-nowrap">{reference}</span>{" "}
+          <span className="ml-1 font-medium">{customerName}</span>{" "}
+        </span>
+        <Promise ticket={ticket} now={now} />
+        <span className="min-w-0 text-sm break-words text-muted-foreground">
+          {warnings.length > 0 ? (
+            <span className="mr-2 font-semibold text-destructive">
+              <TriangleAlertIcon
+                aria-hidden="true"
+                className="mr-1 inline size-4 align-[-0.2em]"
+              />
+              {warnings.join(", ")}{" "}
+            </span>
+          ) : null}
+          {describeWork(ticket, now)}{" "}
+          {found ? (
+            <span className="block">
+              {found.customerPhone
+                ? `${found.customerPhone}, taken in`
+                : "Taken in"}{" "}
+              {describeDayAndTime(ticket.intakeAt, timeZone, now)}
+            </span>
+          ) : null}
+        </span>
+        <span className="text-right text-sm whitespace-nowrap text-muted-foreground">
+          {formatRupiah(totalIdr)}{" "}
+          {isPaid ? (
+            <span className="font-semibold text-success">
+              <CheckIcon
+                aria-hidden="true"
+                className="mr-0.5 inline size-4 stroke-3 align-[-0.2em]"
+              />
+              Paid
+            </span>
+          ) : (
+            <span className="font-semibold text-foreground">Not paid</span>
+          )}
+        </span>
+      </Link>
+    </li>
   );
 }
 
-/** A found ticket, with what tells it apart from a namesake's. */
-export function FoundTicketItem({ ticket }: { ticket: FoundTicket }) {
+/** When the customer comes, or how late the shop is. */
+function Promise({ ticket, now }: { ticket: ListedTicket; now: number }) {
+  const { promisedAt, timeZone, isOverdue } = ticket;
+  const promisedMs = Date.parse(promisedAt);
+
+  if (isOverdue) {
+    return (
+      <span className="text-right font-semibold whitespace-nowrap text-destructive">
+        <TriangleAlertIcon
+          aria-hidden="true"
+          className="mr-1 inline size-4 align-[-0.15em]"
+        />
+        {describeLateness(now - promisedMs)}{" "}
+      </span>
+    );
+  }
+
+  const day = describeShopDay(promisedAt, timeZone, now);
+  const hasPassed = promisedMs <= now;
+  const isToday = day === "Today";
+
   return (
-    <TicketListItem ticket={ticket}>
-      {ticket.customerPhone ? (
-        <TicketFact name="Phone">{ticket.customerPhone}</TicketFact>
-      ) : null}
-      <TicketFact name="Taken in">
-        {formatShopTime(ticket.intakeAt, ticket.timeZone)}
-      </TicketFact>
-    </TicketListItem>
+    <span
+      className={cn("text-right font-semibold", isToday && "whitespace-nowrap")}
+    >
+      {hasPassed ? "Promised " : null}
+      {hasPassed && isToday ? null : `${day} `}
+      {formatShopClock(promisedAt, timeZone)}{" "}
+    </span>
   );
 }

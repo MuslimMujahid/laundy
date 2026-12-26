@@ -30,7 +30,6 @@ export function LoadFailure({
         </p>
         <Button
           variant="outline"
-          size="sm"
           focusableWhenDisabled
           disabled={isRetrying}
           onClick={onRetry}

@@ -12,11 +12,17 @@ type OpenForm = {
  */
 export function useOpenForm(saved: object | null) {
   const [form, setForm] = useState<OpenForm | null>(null);
+  const [closedForm, setClosedForm] = useState<string | null>(null);
   const isDone = saved !== null && saved !== form?.after;
+  const openForm = isDone ? null : (form?.id ?? null);
 
   return {
-    openForm: isDone ? null : (form?.id ?? null),
-    setOpenForm: (id: string | null) =>
-      setForm(id === null ? null : { id, after: saved }),
+    openForm,
+    /** The form that was left without saving. Its button gets the focus back. */
+    closedForm,
+    setOpenForm: (id: string | null) => {
+      setClosedForm(id === null ? openForm : null);
+      setForm(id === null ? null : { id, after: saved });
+    },
   };
 }

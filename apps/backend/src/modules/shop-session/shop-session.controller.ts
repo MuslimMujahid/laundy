@@ -22,6 +22,7 @@ export class ShopSessionController {
         operatingMode: access.operatingMode,
       },
       membershipId: access.membershipId,
+      staffName: session.user.name,
       roles: access.roles,
       context: access.computer ? 'shop' : 'remote',
       computerName: access.computer?.name ?? null,

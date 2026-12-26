@@ -1,0 +1,197 @@
+import { useRef } from "react";
+import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
+import { useIsOnline } from "@/lib/hooks/use-is-online";
+import { useNow } from "@/lib/hooks/use-now";
+import type { ShopSession } from "@/lib/services/api/shop/shop.api";
+import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
+import { getNextStep } from "./next-step";
+import { NextStepBand } from "./next-step-band";
+import { TicketActions } from "./ticket-actions";
+import { getAnswers } from "./ticket-answers";
+import { TicketCheck, useCheckWork } from "./ticket-check";
+import { TicketCollection, useCollection } from "./ticket-collection";
+import {
+  CancelledNotice,
+  TicketCorrections,
+  useOrderWork,
+} from "./ticket-corrections";
+import { TicketHistory } from "./ticket-history";
+import { TicketHolds, useHoldWork } from "./ticket-holds";
+import { TicketPayment, usePayment } from "./ticket-payment";
+import { ReopenPart, TicketServices, useLineWork } from "./ticket-progress";
+import { Answers } from "./work-card";
+
+export type TicketPerson = {
+  membershipId: string;
+  /** Whether this person may start, finish and reopen services here. */
+  canChangeProgress: boolean;
+  /** Whether this person takes payments here. */
+  isCounterStaff: boolean;
+  /** Whether this is the owner, in a session at the shop. */
+  isOwnerAtShop: boolean;
+  shop: Pick<ShopSession["shop"], "id" | "operatingMode">;
+};
+
+type TicketWorkProps = TicketPerson & { ticket: Ticket };
+
+/** What people do with the ticket: one next step, and everything around it. */
+export function TicketWork({
+  ticket,
+  membershipId,
+  canChangeProgress,
+  isCounterStaff,
+  isOwnerAtShop,
+  shop,
+}: TicketWorkProps) {
+  const isOnline = useIsOnline();
+  const now = useNow().wall;
+
+  // In any other shop, these changes go through the designated phone.
+  const isWebOnly = shop.operatingMode === "web";
+
+  const checkWork = useCheckWork(
+    ticket,
+    membershipId,
+    isWebOnly && isOwnerAtShop,
+  );
+
+  const holdWork = useHoldWork({
+    ticket,
+    membershipId,
+    canHold: isWebOnly && (isCounterStaff || isOwnerAtShop),
+    canSettle: isWebOnly && isOwnerAtShop,
+  });
+
+  const orderWork = useOrderWork({
+    ticket,
+    membershipId,
+    isOwnerAtShop,
+    isWebOnly,
+  });
+
+  const lineWork = useLineWork({
+    ticket,
+    membershipId,
+    canChange:
+      canChangeProgress &&
+      !ticket.collection &&
+      !ticket.cancellation &&
+      !ticket.recovery,
+    isCancelUncertain: orderWork.isCancelUncertain,
+  });
+
+  const counterWork = {
+    ticket,
+    shopId: shop.id,
+    membershipId,
+    isActive: isCounterStaff && isWebOnly,
+  };
+
+  const payment = usePayment(counterWork);
+  const collection = useCollection(counterWork, holdWork.isUncertain);
+
+  const cardRef = useRef<HTMLElement>(null);
+  const focusHandlers = useFocusRecovery(cardRef);
+
+  const isFormOpen =
+    checkWork.isFormOpen ||
+    holdWork.isAdding ||
+    holdWork.settling !== undefined ||
+    orderWork.openForm !== null;
+
+  // Whatever asks for an answer first takes the place of the next step.
+  const isStepShown =
+    !isFormOpen &&
+    !lineWork.reopenedLine &&
+    !payment.isAsking &&
+    !payment.isUncertain &&
+    !collection.isAsking &&
+    !collection.isUnknown &&
+    !holdWork.isUncertain &&
+    !orderWork.isUncertain &&
+    lineWork.state.step !== "unknown";
+
+  const step = isStepShown
+    ? getNextStep(ticket, { now, isOnline, isWebOnly })
+    : null;
+
+  const answers = getAnswers(ticket, {
+    now,
+    canSettle: holdWork.canSettle,
+    doubts: {
+      isOnline,
+      payment: payment.isUncertain,
+      collection: collection.isUnknown,
+      isCollectedByOthers: collection.outcome?.kind === "someone-else",
+      line: lineWork.state.step === "unknown",
+      hold: holdWork.state.step === "unknown",
+      order: orderWork.state.step === "unknown",
+    },
+  });
+
+  const closeQuestions = () => {
+    payment.close();
+    collection.close();
+  };
+
+  /** Also forgets which form was left last, so its button keeps still. */
+  const closeEverything = () => {
+    closeQuestions();
+    checkWork.setOpenForm(null);
+    holdWork.setOpenForm(null);
+    orderWork.close();
+  };
+
+  return (
+    <div className="flex flex-col gap-4 lg:gap-5" {...focusHandlers}>
+      <section
+        ref={cardRef}
+        aria-label="What to do"
+        tabIndex={-1}
+        className="@container overflow-hidden rounded-lg bg-card outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        {ticket.cancellation ? (
+          <CancelledNotice ticket={ticket} />
+        ) : (
+          <Answers answers={answers} />
+        )}
+        <TicketCheck ticket={ticket} work={checkWork} isWebOnly={isWebOnly} />
+        <TicketHolds ticket={ticket} work={holdWork} now={now} />
+        <TicketCorrections ticket={ticket} work={orderWork} />
+        <ReopenPart work={lineWork} />
+        <TicketPayment
+          ticket={ticket}
+          payment={payment}
+          isTotalUncertain={orderWork.isUncertain}
+        />
+        <TicketCollection ticket={ticket} collection={collection} />
+        {step ? (
+          <NextStepBand
+            step={step}
+            isOnline={isOnline}
+            lineWork={lineWork}
+            payment={payment}
+            collection={collection}
+          />
+        ) : null}
+      </section>
+      <TicketServices
+        ticket={ticket}
+        work={lineWork}
+        onReopen={(line) => {
+          closeQuestions();
+          lineWork.setReopening(line);
+        }}
+      />
+      <TicketHistory ticket={ticket} now={now}>
+        {isFormOpen ? null : (
+          <TicketActions
+            holdWork={holdWork}
+            orderWork={orderWork}
+            onOpen={closeEverything}
+          />
+        )}
+      </TicketHistory>
+    </div>
+  );
+}

@@ -15,7 +15,7 @@ export function StaleNotice({
   isUnreachable = true,
 }: StaleNoticeProps) {
   return (
-    <Alert>
+    <Alert variant="destructive">
       <AlertTitle>This may be out of date</AlertTitle>
       <AlertDescription>
         {isUnreachable ? "Can't reach the server. " : null}Last confirmed{" "}

@@ -15,8 +15,16 @@ export function useFocusRecovery(target: RefObject<HTMLElement | null>) {
 
   useLayoutEffect(() => {
     if (focusedRef.current && !focusedRef.current.isConnected) {
-      focusedRef.current = null;
-      target.current?.focus();
+      const { activeElement, body } = document;
+      const isLost = activeElement === null || activeElement === body;
+
+      // What disappeared may have passed the focus on by itself, and React
+      // sends no events while it updates the page.
+      focusedRef.current = isLost ? null : activeElement;
+
+      if (isLost) {
+        target.current?.focus();
+      }
     }
   });
 

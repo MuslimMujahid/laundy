@@ -22,6 +22,7 @@ import {
 } from "@/lib/testing/fake-api";
 import { button, press, renderPage } from "@/lib/testing/render-page";
 import { settle } from "@/lib/testing/settle";
+import { answerTo, openHistory, stopClock } from "@/lib/testing/ticket-page";
 import { TicketView } from "./ticket-view";
 
 const TICKET = "GET /tickets/by-reference/W-0001";
@@ -127,6 +128,9 @@ function applyCheck(body: Record<string, unknown>): Ticket {
   };
 }
 
+// The morning after the restore.
+stopClock("2026-12-26T03:30:00.000Z");
+
 beforeEach(() => {
   ticket = RESTORED;
 
@@ -158,8 +162,6 @@ const openTicket = (
     />
   ));
 
-const section = (name: string) => within(screen.getByRole("region", { name }));
-
 const choices = () =>
   [...document.querySelectorAll("form label")].map(
     ({ textContent }) => textContent,
@@ -185,24 +187,24 @@ it("A15: stops staff until an owner has checked the order", async () => {
   await openTicket(["counter", "processing"]);
 
   expect(shows(STOP)).toBe(true);
-  expect(shows(/backup of 25 December 2026, 23:00/)).toBe(true);
-  expect(shows("An owner has to check it at the shop first.")).toBe(true);
+
+  expect(
+    shows(
+      /backup of 25 December 2026, 23:00.*An owner has to check it at the shop first/,
+    ),
+  ).toBe(true);
 
   // A hold can only stop a handover.
   expect(
     screen.getAllByRole("button").map(({ textContent }) => textContent),
-  ).toEqual(["Put on hold"]);
+  ).toEqual(["History Nothing since intake", "Put on hold"]);
 
-  const payment = section("Payment");
+  expect(answerTo("Ready?")).toBe("Not known yet. Not done in the backup");
+  expect(answerTo("Paid?")).toBe("Not known yet. Not paid in the backup");
 
-  expect(payment.queryByText("Not known yet")).not.toBeNull();
-  expect(payment.queryByText("Unpaid")).toBeNull();
-  expect(payment.queryByText(/may have paid since/)).not.toBeNull();
-
-  const collection = section("Collection");
-
-  expect(collection.queryByText("Not known yet")).not.toBeNull();
-  expect(collection.queryByText(/may have the laundry already/)).not.toBeNull();
+  expect(answerTo("Hand over?")).toBe(
+    "No, wait. An owner has to check it first",
+  );
 });
 
 it("A15: lets the owner say what happened, but not by accident", async () => {
@@ -210,17 +212,16 @@ it("A15: lets the owner say what happened, but not by accident", async () => {
   const { queryKey } = shopSessionQueryOptions();
 
   queryClient.setQueryData(queryKey, { data: shopSession() });
+
+  // The amount can't change before anyone knows if it was paid.
+  expect(shows(/^Check this order first/)).toBe(true);
+  expect(screen.queryByRole("button", { name: /Correct|Cancel/ })).toBeNull();
+
   await press(OPEN);
 
   expect(choices()).toEqual([HERE, PAID, GONE]);
   expect(shows(/put on hold since the backup, cancel/)).toBe(true);
   expect(shows(/corrected or cancelled since the backup, choose/)).toBe(true);
-
-  // The amount can't change before anyone knows if it was paid.
-  const corrections = section("Corrections");
-
-  expect(corrections.queryByText(/^Check this order first/)).not.toBeNull();
-  expect(corrections.queryAllByRole("button")).toEqual([]);
 
   expect(document.activeElement).toBe(screen.getAllByRole("radio")[0]);
 
@@ -245,11 +246,9 @@ it("A15: lets the owner say what happened, but not by accident", async () => {
   // It may have been the last one, and the lists have to know that.
   expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
 
-  expect(
-    shows(
-      "Already picked up, and paid. Checked by Bu Ratna, 26 December 2026, 10:00.",
-    ),
-  ).toBe(true);
+  expect(shows("Already picked up, and paid")).toBe(true);
+
+  expect(shows("Checked by Bu Ratna at 10:00.")).toBe(true);
 
   // Keyboard users stay where they were.
   expect(document.activeElement).toBe(
@@ -257,21 +256,28 @@ it("A15: lets the owner say what happened, but not by accident", async () => {
   );
 
   // The payment and the pickup happened before that, nobody knows when.
+  openHistory();
   const history = screen.getByRole("region", { name: "History" });
 
   expect(
     within(history)
       .getAllByRole("listitem")
-      .map((item) => item.firstElementChild?.textContent),
-  ).toEqual(["Checked after the backup: Already picked up, and paid"]);
+      .map((item) => item.querySelector("p")?.textContent),
+  ).toEqual([
+    "Checked after the backup: Already picked up, and paid",
+    "Taken in",
+  ]);
 
-  expect(section("Payment").queryByText("Paid")).not.toBeNull();
-  expect(section("Collection").queryByText("Collected")).not.toBeNull();
+  expect(answerTo("Paid?")).toBe("Yes. Recorded by Bu Ratna's check");
+  expect(answerTo("Collected?")).toBe("Yes. Recorded by Bu Ratna's check");
 });
 
 it("A15: only offers what is possible", async () => {
   ticket = { ...RESTORED, payment: PAYMENT };
   const queryClient = await openTicket();
+
+  // A paid order can't be corrected, whether it is checked or not.
+  expect(shows(/^This ticket has been paid, so it can't be/)).toBe(true);
 
   await press(OPEN);
 
@@ -280,9 +286,7 @@ it("A15: only offers what is possible", async () => {
     "The customer has the laundry already",
   ]);
 
-  // A paid order can't be corrected, whether it is checked or not.
   expect(shows(/corrected or cancelled since the backup/)).toBe(false);
-  expect(shows(/^This ticket has been paid, so it can't be/)).toBe(true);
 
   choose("The customer has the laundry already");
 
@@ -304,7 +308,7 @@ it("can't be checked where a phone decides about payments", async () => {
 
   expect(shows(STOP)).toBe(true);
 
-  expect(shows("Orders are checked on this shop's designated phone.")).toBe(
+  expect(shows(/Orders are checked on this shop's designated phone/)).toBe(
     true,
   );
 
@@ -324,7 +328,7 @@ it("A16: finds out whether a check was saved when the reply is lost", async () =
   await press(SAVE);
 
   await waitFor(() =>
-    expect(shows(/Paid since, laundry still here. Checked by/)).toBe(true),
+    expect(shows("Paid since, laundry still here")).toBe(true),
   );
 
   expect(api.sent).toHaveLength(1);
@@ -376,7 +380,7 @@ it("A16: shows what another owner has found out meanwhile", async () => {
   await press(SAVE);
 
   expect(shows("The change was not saved")).toBe(true);
-  expect(shows(/^Nothing had changed. Checked by Bu Ratna/)).toBe(true);
+  expect(shows("Nothing had changed")).toBe(true);
   expect(screen.queryByRole("button", { name: SAVE })).toBeNull();
 });
 

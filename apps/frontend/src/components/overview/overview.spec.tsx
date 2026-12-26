@@ -186,14 +186,13 @@ describe("the overview of an owner elsewhere", () => {
       .getAllByRole("listitem")
       .map((item) => item.textContent);
 
-    expect(late).toContain("28 December 2026, 09:00");
+    expect(late).toContain("4 h 50 min late");
     expect(late).toContain("Cuci Setrika, Setrika Saja");
     expect(late).not.toContain("On hold");
     expect(held).toContain("On hold");
 
-    part("Awaiting collection").getByText(
-      "Ready since 28 December 2026, 08:30",
-    );
+    part("Awaiting collection").getByText("Since today, 08:30");
+    part("Not due yet").getByText("Due today, 18:00");
 
     // Tickets can only be opened at the shop.
     expect(screen.queryByRole("link")).toBeNull();
@@ -267,7 +266,7 @@ describe("the overview of an owner elsewhere", () => {
     expect(shownIn("Overdue")).toEqual([]);
     expect(shownIn("Not verified")).toEqual(["T-1"]);
     expect(shownIn("Not due yet")).toEqual(["T-2"]);
-    part("Not due yet").getByText("Showing 1 of 1");
+    part("Not due yet").getByText("Not due yet: 1");
     part("Overdue").getByText("No overdue tickets at the last check");
     screen.getByText(/Last confirmed 28 December 2026, 13:50/);
 
@@ -379,6 +378,8 @@ describe("the overview of an owner elsewhere", () => {
     expect(isStale()).toBe(true);
     expect(shownIn("Not due yet")).toEqual([]);
     expect(shownIn("Not verified")).toEqual(["T-1"]);
+    // Without a clock to go by, "today" could be wrong.
+    part("Not verified").getByText("Due 28 December 2026, 14:00");
 
     await press("Refresh now");
     expect(isStale()).toBe(false);

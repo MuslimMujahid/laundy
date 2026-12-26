@@ -48,7 +48,7 @@ export function IntakeNotice({ notice, onStartNewTicket }: IntakeNoticeProps) {
               What you just entered is different and was not saved. Open that
               ticket to compare. Only continue if this is another order.
             </p>
-            <Button variant="outline" size="sm" onClick={onStartNewTicket}>
+            <Button variant="outline" onClick={onStartNewTicket}>
               This is another order
             </Button>
           </AlertDescription>

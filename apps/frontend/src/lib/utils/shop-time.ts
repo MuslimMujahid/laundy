@@ -73,3 +73,185 @@ export function formatShopTime(
 
   return `${day}, ${time}`;
 }
+
+const DAY_MS = 24 * 60 * 60_000;
+
+/** The number of the day on the shop's calendar, counted from 1970. */
+function getShopDay(instantMs: number, timeZone: string): number {
+  return Math.floor((instantMs + getOffsetMs(instantMs, timeZone)) / DAY_MS);
+}
+
+/** How many days on the shop's calendar an instant is from now. */
+export function shopDaysFromNow(
+  instant: string | number,
+  timeZone: string,
+  now: number,
+): number {
+  return (
+    getShopDay(new Date(instant).getTime(), timeZone) -
+    getShopDay(now, timeZone)
+  );
+}
+
+/** A day on the shop's calendar for a date input, such as "2026-12-28". */
+export function shopDateFromNow(
+  days: number,
+  timeZone: string,
+  now: number,
+): string {
+  return new Date((getShopDay(now, timeZone) + days) * DAY_MS)
+    .toISOString()
+    .slice(0, "2026-12-28".length);
+}
+
+function getShopYear(instant: string | number, timeZone: string): string {
+  return new Date(instant).toLocaleDateString("en-GB", {
+    timeZone,
+    year: "numeric",
+  });
+}
+
+/** For example "14:00". */
+export function formatShopClock(
+  instant: string | number,
+  timeZone: string,
+): string {
+  return new Date(instant).toLocaleTimeString("en-GB", {
+    timeZone,
+    timeStyle: "short",
+  });
+}
+
+/** For example "Monday 28 December", or with the year "Monday 28 December 2026". */
+export function formatShopDate(
+  instant: string | number,
+  timeZone: string,
+  { withYear = false }: { withYear?: boolean } = {},
+): string {
+  return new Date(instant)
+    .toLocaleDateString("en-GB", {
+      timeZone,
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: withYear ? "numeric" : undefined,
+    })
+    .replace(",", "");
+}
+
+/**
+ * The day as people at the counter say it: "Today", "Tomorrow", or a weekday
+ * in the coming week. Any other day is a date, with its year if that differs.
+ */
+export function describeShopDay(
+  instant: string | number,
+  timeZone: string,
+  now: number,
+): string {
+  const days = shopDaysFromNow(instant, timeZone, now);
+
+  if (days === 0) {
+    return "Today";
+  }
+
+  if (days === 1) {
+    return "Tomorrow";
+  }
+
+  if (days === -1) {
+    return "Yesterday";
+  }
+
+  const date = new Date(instant);
+
+  if (days > 1 && days < 7) {
+    return date.toLocaleDateString("en-GB", { timeZone, weekday: "long" });
+  }
+
+  const isSameYear =
+    getShopYear(instant, timeZone) === getShopYear(now, timeZone);
+
+  return date.toLocaleDateString("en-GB", {
+    timeZone,
+    day: "numeric",
+    month: "long",
+    year: isSameYear ? undefined : "numeric",
+  });
+}
+
+/** A day and time inside a sentence, such as "tomorrow, 17:00". */
+export function describeDayAndTime(
+  instant: string | number,
+  timeZone: string,
+  now: number,
+): string {
+  const days = shopDaysFromNow(instant, timeZone, now);
+  const time = formatShopClock(instant, timeZone);
+
+  if (Math.abs(days) <= 1) {
+    return `${describeShopDay(instant, timeZone, now).toLowerCase()}, ${time}`;
+  }
+
+  return `${formatShopDate(instant, timeZone, {
+    withYear: getShopYear(instant, timeZone) !== getShopYear(now, timeZone),
+  })}, ${time}`;
+}
+
+/** When something happened: "at 14:00" today, or else the day and the time. */
+export function describePast(
+  instant: string | number,
+  timeZone: string,
+  now: number,
+): string {
+  const time = formatShopClock(instant, timeZone);
+
+  return shopDaysFromNow(instant, timeZone, now) === 0
+    ? `at ${time}`
+    : `on ${formatShopTime(instant, timeZone)}`;
+}
+
+/** Who did something and when, such as "Budi, today 11:48". */
+export function describeStaffMoment(
+  staffName: string,
+  instant: string | number,
+  timeZone: string,
+  now: number,
+): string {
+  const days = shopDaysFromNow(instant, timeZone, now);
+
+  const moment =
+    days === 0 || days === -1
+      ? `${days === 0 ? "today" : "yesterday"} ${formatShopClock(instant, timeZone)}`
+      : formatShopTime(instant, timeZone);
+
+  return `${staffName}, ${moment}`;
+}
+
+/** How late something is. "Late" if this device's clock can't tell. */
+export function describeLateness(lateMs: number): string {
+  const minutes = Math.floor(lateMs / 60_000);
+  const hours = Math.floor(minutes / 60);
+
+  if (!Number.isFinite(lateMs) || minutes < 1) {
+    return "Late";
+  }
+
+  if (hours < 1) {
+    return `${minutes} min late`;
+  }
+
+  if (hours < 24) {
+    return minutes % 60 === 0
+      ? `${hours} h late`
+      : `${hours} h ${minutes % 60} min late`;
+  }
+
+  const days = Math.floor(hours / 24);
+
+  return days === 1 ? "1 day late" : `${days} days late`;
+}
+
+/** The place that a time zone is named after, such as "Jakarta". */
+export function getZonePlace(timeZone: string): string {
+  return timeZone.split("/").at(-1)?.replaceAll("_", " ") ?? timeZone;
+}

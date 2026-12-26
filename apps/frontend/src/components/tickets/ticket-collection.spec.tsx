@@ -27,6 +27,12 @@ import type {
   Ticket,
 } from "@/lib/services/api/tickets/tickets.api";
 import { PendingActionsNotice } from "./pending-actions-notice";
+import {
+  answerTo,
+  inRouter,
+  serviceButton,
+  stopClock,
+} from "@/lib/testing/ticket-page";
 import { TicketView } from "./ticket-view";
 
 const PENDING_KEY = "laundy.pending-collection.ticket-1";
@@ -181,6 +187,8 @@ class FakeBackend {
 const originalAdapter = api.defaults.adapter;
 let backend: FakeBackend;
 
+stopClock();
+
 beforeEach(() => {
   backend = new FakeBackend();
   api.defaults.adapter = backend.handle;
@@ -211,14 +219,16 @@ async function openTicket({
 
   const page = render(
     <QueryClientProvider client={queryClient}>
-      <TicketView
-        reference="W-0001"
-        membershipId="ada"
-        canChangeProgress={canChangeProgress}
-        isCounterStaff={isCounterStaff}
-        isOwnerAtShop={false}
-        shop={{ id: "shop-a", operatingMode }}
-      />
+      {inRouter(
+        <TicketView
+          reference="W-0001"
+          membershipId="ada"
+          canChangeProgress={canChangeProgress}
+          isCounterStaff={isCounterStaff}
+          isOwnerAtShop={false}
+          shop={{ id: "shop-a", operatingMode }}
+        />,
+      )}
     </QueryClientProvider>,
   );
 
@@ -230,7 +240,15 @@ async function openTicket({
 const button = (name: string) => screen.getByRole("button", { name });
 const isDisabled = (name: string) => button(name).ariaDisabled === "true";
 const press = (name: string) => fireEvent.click(button(name), { detail: 1 });
-const collection = () => screen.getByRole("region", { name: "Collection" });
+const work = () => screen.getByRole("region", { name: "What to do" });
+
+/** What can be pressed, apart from the history. */
+const listButtons = () =>
+  screen
+    .getAllByRole("button")
+    .map(({ textContent }) => textContent)
+    .filter((name) => !name?.startsWith("History"));
+
 const box = () => screen.getByRole("checkbox", { name: /W-0001 is on/ });
 
 const settle = () =>
@@ -252,17 +270,16 @@ function compareAndConfirm() {
 describe("confirming a collection", () => {
   it("says to hand over the laundry once the server accepted it", async () => {
     await openTicket();
-    expect(collection().textContent).toContain("Status: Not collected");
+    expect(answerTo("Hand over?")).toBe("Yes. Compare the number first");
     compareAndConfirm();
     expect(screen.queryByText(HAND_OVER)).toBeNull();
     await screen.findByText(HAND_OVER);
 
-    expect(collection().textContent).toMatch(
-      /Status: CollectedConfirmed by Ada, 25 December 2026/,
-    );
+    expect(answerTo("Collected?")).toMatch(/^Yes. Confirmed by Ada at 14:/);
+    expect(screen.getByRole("link", { name: "New ticket" })).toBeTruthy();
 
     expect(screen.getByText("Collected by the customer")).toBeTruthy();
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(listButtons()).toEqual([]);
 
     expect(backend.sent).toEqual([
       {
@@ -309,7 +326,7 @@ describe("confirming a collection", () => {
     backend.ticket = UNFINISHED;
     await openTicket({ canChangeProgress: true });
     backend.hold = new Promise((resolve) => (answer = resolve));
-    press("Finish Bed Cover");
+    fireEvent.click(serviceButton("Finish Bed Cover"), { detail: 1 });
     backend.ticket = READY;
     returnToTab();
     await screen.findByRole("button", { name: "Start collection" });
@@ -323,7 +340,7 @@ describe("confirming a collection", () => {
     await finishing;
     await settle();
 
-    expect(collection().textContent).toContain("Status: Collected");
+    expect(answerTo("Collected?")).toMatch(/^Yes/);
   });
 
   it("can't be cancelled or sent twice while it is being sent", async () => {
@@ -355,18 +372,15 @@ describe("confirming a collection", () => {
     backend.ticket = collectedBy("Budi", OTHER_ID);
     await openTicket();
 
-    expect(
-      screen.getByText("since 25 December 2026, 14:15", { exact: false }),
-    ).toBeTruthy();
+    expect(answerTo("Collected?")).toBe("Yes. Confirmed by Budi at 14:15");
   });
 
   it("names what is unfinished, whether or not it is paid", async () => {
     backend.ticket = { ...UNFINISHED, payment: null };
     await openTicket();
 
-    expect(collection().textContent).toContain(
-      "Not ready yet. Unfinished: Bed Cover.",
-    );
+    expect(answerTo("Ready?")).toMatch(/^Not yet\. 1 of \d left: Bed Cover$/);
+    expect(answerTo("Hand over?")).toBe("No, wait. Finish the Bed Cover first");
 
     expect(screen.queryByRole("button", { name: /collection/ })).toBeNull();
   });
@@ -375,9 +389,8 @@ describe("confirming a collection", () => {
     backend.ticket = { ...READY, payment: null };
     await openTicket();
 
-    expect(collection().textContent).toContain(
-      "only once the payment of Rp54,000 shows as Paid",
-    );
+    expect(answerTo("Paid?")).toBe("Not yet. Rp54,000 to pay");
+    expect(answerTo("Hand over?")).toBe("No, wait. Take the payment first");
 
     expect(screen.queryByRole("button", { name: /collection/ })).toBeNull();
 
@@ -396,8 +409,8 @@ describe("confirming a collection", () => {
   it("only shows the state to staff who don't hand over laundry", async () => {
     await openTicket({ isCounterStaff: false });
 
-    expect(collection().textContent).toContain("Not collected");
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(answerTo("Hand over?")).toBe("Yes. Compare the number first");
+    expect(listButtons()).toEqual([]);
   });
 
   it.each<OperatingMode>(["mobile", "hybrid"])(
@@ -405,8 +418,8 @@ describe("confirming a collection", () => {
     async (operatingMode) => {
       await openTicket({ operatingMode });
 
-      expect(collection().textContent).toContain("designated phone");
-      expect(screen.queryAllByRole("button")).toEqual([]);
+      expect(work().textContent).toContain("designated phone");
+      expect(listButtons()).toEqual([]);
     },
   );
 });
@@ -416,8 +429,8 @@ describe("a ticket that was already collected", () => {
     backend.ticket = collectedBy("Budi", OTHER_ID);
     await openTicket({ canChangeProgress: true });
 
-    expect(collection().textContent).toContain("Confirmed by Budi");
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(answerTo("Collected?")).toBe("Yes. Confirmed by Budi at 14:15");
+    expect(listButtons()).toEqual([]);
     expect(screen.queryByText(/hand/i)).toBeNull();
   });
 
@@ -428,9 +441,9 @@ describe("a ticket that was already collected", () => {
     compareAndConfirm();
     await screen.findByText("Don't hand anything over");
 
-    expect(collection().textContent).toContain("Confirmed by Budi");
+    expect(answerTo("Hand over?")).toBe("No. Collected already, at 14:15");
     expect(screen.queryByText(HAND_OVER)).toBeNull();
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(listButtons()).toEqual([]);
   });
 
   it("warns them even if the ticket can't be loaded again", async () => {
@@ -440,8 +453,8 @@ describe("a ticket that was already collected", () => {
     compareAndConfirm();
     await screen.findByText("Don't hand anything over");
 
-    expect(collection().textContent).toContain("Status: Not known yet");
-    expect(within(collection()).queryAllByRole("button")).toEqual([]);
+    expect(work().textContent).toContain("Collected already");
+    expect(within(work()).queryAllByRole("button")).toEqual([]);
   });
 
   it("takes no more work, also from a page that is still open", async () => {
@@ -456,8 +469,8 @@ describe("a ticket that was already collected", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: /Reopen Bed/ })[0]!);
     await screen.findByText("Refused: ALREADY_COLLECTED");
-    expect(collection().textContent).toContain("Collected");
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(answerTo("Collected?")).toMatch(/^Yes/);
+    expect(listButtons()).toEqual([]);
   });
 });
 
@@ -466,10 +479,10 @@ it("shows the ticket as it is now when a service was reopened", async () => {
   backend.ticket = UNFINISHED;
   backend.refusal = "NOT_READY";
   compareAndConfirm();
-  await screen.findByText(/Unfinished: Bed Cover/);
+  await screen.findByText(/left: Bed Cover/);
 
-  expect(collection().textContent).toContain("Don't hand over the laundry yet");
-  expect(collection().textContent).toContain("Refused: NOT_READY");
+  expect(work().textContent).toContain("Don't hand over the laundry yet");
+  expect(work().textContent).toContain("Refused: NOT_READY");
 });
 
 it("drops a refusal once its reason is gone", async () => {
@@ -492,9 +505,9 @@ describe("a collection without a reply", () => {
     compareAndConfirm();
     await screen.findByText("This collection had been recorded");
 
-    expect(collection().textContent).toContain("Confirmed by Ada");
+    expect(answerTo("Collected?")).toMatch(/^Yes. Confirmed by Ada/);
 
-    expect(collection().textContent).toContain(
+    expect(work().textContent).toContain(
       "If the laundry is still here, hand it over now. If the customer already has it, there is nothing left to do.",
     );
 
@@ -510,7 +523,7 @@ describe("a collection without a reply", () => {
     compareAndConfirm();
     await screen.findByRole("button", { name: "Check again" });
     expect(screen.getByText(KEEP)).toBeTruthy();
-    expect(within(collection()).queryAllByRole("button")).toHaveLength(1);
+    expect(within(work()).queryAllByRole("button")).toHaveLength(1);
     expect(Object.keys(sessionStorage)).toEqual([PENDING_KEY]);
 
     page.unmount();
@@ -562,16 +575,12 @@ describe("a collection without a reply", () => {
     compareAndConfirm();
     await screen.findByText(/The collection was not recorded/);
 
-    expect(collection().textContent).toContain(
-      "Don't hand over the laundry yet",
-    );
+    expect(work().textContent).toContain("Don't hand over the laundry yet");
 
     backend.arrives = true;
     press("Start collection");
 
-    expect(collection().textContent).toContain(
-      "Don't hand over the laundry yet",
-    );
+    expect(work().textContent).toContain("Don't hand over the laundry yet");
 
     fireEvent.click(box());
     press("Confirm collection");
@@ -632,16 +641,19 @@ it("neither sends nor queues a collection while disconnected", async () => {
   expect(isDisabled("Start collection")).toBe(false);
 });
 
-it("keeps the keyboard focus inside the collection section", async () => {
+it("keeps the keyboard focus beside the collection", async () => {
   await openTicket();
   press("Start collection");
   button("Cancel").focus();
   press("Cancel");
-  expect(document.activeElement).toBe(collection());
+  expect(document.activeElement).toBe(button("Start collection"));
   press("Start collection");
   fireEvent.click(box());
   button("Confirm collection").focus();
   press("Confirm collection");
   await screen.findByText(HAND_OVER);
-  await waitFor(() => expect(document.activeElement).toBe(collection()));
+
+  await waitFor(() =>
+    expect(work().contains(document.activeElement)).toBe(true),
+  );
 });

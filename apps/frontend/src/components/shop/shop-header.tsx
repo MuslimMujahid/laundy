@@ -1,0 +1,304 @@
+import { Link } from "@tanstack/react-router";
+import { ChevronDownIcon, MenuIcon, XIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Wordmark } from "@/components/brand/wordmark";
+import { TicketSearchForm } from "@/components/tickets/ticket-search-form";
+import { buttonVariants } from "@/components/ui/button";
+import { useTicketSearch } from "@/lib/hooks/use-ticket-search";
+import type { ShopSession } from "@/lib/services/api/shop/shop.api";
+import { cn } from "@/lib/utils/cn";
+
+const FOCUS =
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+
+/** A row of the menu on a phone, and a word in the header elsewhere. */
+const MENU_ITEM = `${FOCUS} flex min-h-14 w-full cursor-pointer items-center rounded-sm border-b border-primary-light text-xl font-medium lg:min-h-0 lg:w-auto lg:border-b-4 lg:border-transparent lg:pt-1 lg:text-base lg:whitespace-nowrap`;
+
+type ShopHeaderProps = {
+  /** Unknown while it loads, and for someone without access. */
+  session: ShopSession | undefined;
+  isSigningOut: boolean;
+  onSignOut: () => void;
+  /** Whether phones show the search field, which only fits above a list. */
+  hasSearchRow: boolean;
+};
+
+export function ShopHeader({
+  session,
+  isSigningOut,
+  onSignOut,
+  hasSearchRow,
+}: ShopHeaderProps) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  const isAtShop = session?.context === "shop" && session.roles.length > 0;
+  const isCounterStaff = isAtShop && session.roles.includes("counter");
+  const isOwner = session?.roles.includes("owner") === true;
+
+  const signOut = (
+    <button
+      type="button"
+      className={cn(MENU_ITEM, "disabled:opacity-60", isOwner && "lg:py-1")}
+      disabled={isSigningOut}
+      onClick={onSignOut}
+    >
+      {isSigningOut ? "Signing out…" : "Sign out"}
+    </button>
+  );
+
+  return (
+    <header
+      className="surface-primary relative z-20 flex lg:sticky lg:top-0 flex-wrap items-center gap-x-6 px-4 lg:min-h-18 lg:flex-nowrap lg:px-8"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && isMenuOpen) {
+          setIsMenuOpen(false);
+          menuButtonRef.current?.focus();
+        }
+      }}
+    >
+      <Link
+        to={isAtShop && !isCounterStaff ? "/tickets" : "/"}
+        aria-label="Laundy, start page"
+        className={cn(FOCUS, "rounded-sm py-4")}
+      >
+        <Wordmark />
+      </Link>
+      {session ? (
+        <p className="hidden min-w-0 truncate font-medium text-on-primary-muted xl:block">
+          {session.shop.name}
+        </p>
+      ) : null}
+
+      <button
+        ref={menuButtonRef}
+        type="button"
+        aria-expanded={isMenuOpen}
+        aria-controls="shop-menu"
+        className={cn(
+          FOCUS,
+          "ml-auto flex h-11 cursor-pointer items-center gap-2 rounded-sm font-semibold lg:hidden",
+        )}
+        onClick={() => setIsMenuOpen(!isMenuOpen)}
+      >
+        {isMenuOpen ? "Close" : "Menu"}
+        {isMenuOpen ? (
+          <XIcon aria-hidden="true" className="size-5" />
+        ) : (
+          <MenuIcon aria-hidden="true" className="size-5" />
+        )}
+      </button>
+
+      {isAtShop ? (
+        <div
+          className={cn(
+            "-mx-4 basis-[calc(100%+2rem)] items-start gap-3 bg-card p-4 text-foreground [--ring:var(--primary)] lg:mx-0 lg:ml-auto lg:flex lg:max-w-75 lg:min-w-40 lg:flex-1 lg:basis-auto lg:bg-transparent lg:p-0 lg:[--ring:#fff]",
+            hasSearchRow ? "flex" : "hidden",
+          )}
+        >
+          <TicketSearchForm
+            membershipId={session.membershipId}
+            className="min-w-0 flex-1"
+          />
+          {isCounterStaff ? (
+            <Link
+              to="/"
+              className={cn(buttonVariants({ variant: "tag" }), "lg:hidden")}
+            >
+              New ticket
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div
+        id="shop-menu"
+        className={cn(
+          "surface-primary absolute inset-x-0 top-full min-h-[calc(100dvh-3.75rem)] flex-col px-4 pt-6 pb-8 lg:static lg:flex lg:min-h-0 lg:flex-row lg:items-center lg:gap-6 lg:p-0",
+          isMenuOpen ? "flex" : "hidden",
+          !isAtShop && "lg:ml-auto",
+        )}
+      >
+        {session ? (
+          <>
+            <MenuLabel>{session.shop.name}</MenuLabel>
+            <nav
+              aria-label="Pages"
+              className="flex flex-col lg:flex-row lg:items-center lg:gap-6"
+              onClick={() => setIsMenuOpen(false)}
+            >
+              {isAtShop ? (
+                <TicketsLink membershipId={session.membershipId} />
+              ) : null}
+              {session.context === "remote" ? (
+                <PageLink to="/">Overview</PageLink>
+              ) : null}
+              {isOwner ? (
+                <>
+                  <PageLink to="/prices">Prices</PageLink>
+                  <PageLink to="/staff">Staff</PageLink>
+                  <PageLink to="/computers">Computers</PageLink>
+                </>
+              ) : null}
+              {isCounterStaff ? (
+                <Link
+                  to="/"
+                  className={cn(
+                    MENU_ITEM,
+                    "lg:h-11 lg:rounded-lg lg:border-0 lg:bg-tag lg:px-5 lg:pt-0 lg:font-semibold lg:text-foreground lg:hover:bg-tag-open",
+                  )}
+                >
+                  New ticket
+                </Link>
+              ) : null}
+            </nav>
+          </>
+        ) : null}
+
+        {session && isOwner ? (
+          <AccountMenu session={session} onChoose={() => setIsMenuOpen(false)}>
+            {signOut}
+          </AccountMenu>
+        ) : (
+          <div className="mt-8 lg:mt-0 lg:flex lg:items-center lg:gap-6">
+            {session ? (
+              <p className="py-2 text-on-primary-muted lg:py-0">
+                {session.staffName}
+              </p>
+            ) : null}
+            {signOut}
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}
+
+function MenuLabel({ children }: { children: ReactNode }) {
+  return <p className="py-2 text-on-primary-muted lg:hidden">{children}</p>;
+}
+
+const CURRENT_PAGE =
+  "data-[status=active]:font-bold data-[status=active]:text-tag lg:data-[status=active]:border-tag lg:data-[status=active]:font-semibold lg:data-[status=active]:text-current";
+
+type PageLinkProps = {
+  to: "/" | "/prices" | "/staff" | "/computers" | "/two-step";
+  children: ReactNode;
+};
+
+function PageLink({ to, children }: PageLinkProps) {
+  return (
+    <Link
+      to={to}
+      activeOptions={{ exact: true }}
+      className={cn(MENU_ITEM, CURRENT_PAGE)}
+    >
+      {children}
+    </Link>
+  );
+}
+
+/** Goes to the lists themselves, not back to earlier search results. */
+function TicketsLink({ membershipId }: { membershipId: string }) {
+  const { setText } = useTicketSearch(membershipId);
+
+  return (
+    <Link
+      to="/tickets"
+      activeOptions={{ includeSearch: false }}
+      className={cn(MENU_ITEM, CURRENT_PAGE)}
+      onClick={() => setText(null)}
+    >
+      Tickets
+    </Link>
+  );
+}
+
+type AccountMenuProps = {
+  session: ShopSession;
+  onChoose: () => void;
+  /** The button to sign out. */
+  children: ReactNode;
+};
+
+/** What an owner does for their own account. Always open in a phone's menu. */
+function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return undefined;
+    }
+
+    function handlePointerDown({ target }: PointerEvent) {
+      if (!containerRef.current?.contains(target as Node)) {
+        setIsOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [isOpen]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative mt-8 lg:mt-0"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && isOpen) {
+          setIsOpen(false);
+          buttonRef.current?.focus();
+        }
+      }}
+      onBlur={({ currentTarget, relatedTarget }) => {
+        if (relatedTarget && !currentTarget.contains(relatedTarget)) {
+          setIsOpen(false);
+        }
+      }}
+    >
+      <MenuLabel>{session.staffName}, owner</MenuLabel>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls="account-menu"
+        className={cn(
+          FOCUS,
+          "hidden h-11 max-w-40 cursor-pointer items-center gap-1 rounded-sm font-semibold lg:flex",
+        )}
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        <span className="truncate">{session.staffName}</span>
+        <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0" />
+      </button>
+      <div
+        id="account-menu"
+        className={cn(
+          "lg:absolute lg:top-full lg:right-0 lg:w-58 lg:flex-col lg:gap-3 lg:rounded-lg lg:border-[1.5px] lg:border-input lg:bg-card lg:px-6 lg:py-5 lg:text-foreground lg:[--ring:var(--primary)]",
+          isOpen ? "lg:flex" : "lg:hidden",
+        )}
+      >
+        <div className="hidden border-b pb-3 lg:block">
+          <p className="text-lg font-bold break-words">{session.staffName}</p>
+          <p className="text-sm text-muted-foreground">Owner</p>
+        </div>
+        <Link
+          to="/two-step"
+          className={cn(MENU_ITEM, "lg:py-1 lg:font-semibold")}
+          onClick={() => {
+            setIsOpen(false);
+            onChoose();
+          }}
+        >
+          {session.secondFactor
+            ? "Two-step sign-in"
+            : "Set up two-step sign-in"}
+        </Link>
+        {children}
+      </div>
+    </div>
+  );
+}

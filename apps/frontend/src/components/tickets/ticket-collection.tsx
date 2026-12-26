@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Link } from "@tanstack/react-router";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
@@ -10,93 +11,13 @@ import {
 } from "@/lib/hooks/use-one-time-action";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { useConfirmCollection } from "@/lib/services/api/tickets/tickets.queries";
-import { formatRupiah } from "@/lib/utils/pricing";
-import { formatShopTime } from "@/lib/utils/shop-time";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
 import { singlePress } from "@/components/forms/single-press";
-import type { CounterWorkProps } from "./ticket-payment";
+import type { CounterWork } from "./ticket-payment";
 import { TicketSection } from "./ticket-section";
+import { BandButtons, StepBand } from "./work-card";
 
-type TicketCollectionProps = CounterWorkProps & {
-  /** Whether this page sent a change to a hold that may or may not be saved. */
-  isHoldUncertain: boolean;
-};
-
-/** Whether the customer has picked everything up, and how staff confirm it. */
-export function TicketCollection({
-  ticket,
-  isCounterStaff,
-  shop,
-  membershipId,
-  isHoldUncertain,
-}: TicketCollectionProps) {
-  if (ticket.recovery) {
-    return (
-      <TicketSection title="Collection">
-        <CollectionStatus ticket={ticket} isUncertain />
-        <p>
-          The customer may have the laundry already. Nothing can be handed over
-          before an owner has checked the order.
-        </p>
-      </TicketSection>
-    );
-  }
-
-  if (isCounterStaff && shop.operatingMode === "web") {
-    return (
-      <CollectionConfirmer
-        ticket={ticket}
-        shopId={shop.id}
-        membershipId={membershipId}
-        isHoldUncertain={isHoldUncertain}
-      />
-    );
-  }
-
-  return (
-    <TicketSection title="Collection">
-      <CollectionStatus ticket={ticket} />
-      {isCounterStaff && !ticket.collection ? (
-        <p>Collections are confirmed on this shop&apos;s designated phone.</p>
-      ) : null}
-    </TicketSection>
-  );
-}
-
-type CollectionStatusProps = {
-  ticket: Ticket;
-  /** Whether a collection may exist that the ticket doesn't show. */
-  isUncertain?: boolean;
-};
-
-function CollectionStatus({
-  ticket: { collection, timeZone },
-  isUncertain = false,
-}: CollectionStatusProps) {
-  const waitingLabel = isUncertain ? "Not known yet" : "Not collected";
-
-  return (
-    <div>
-      <p aria-live="polite">
-        <span className="text-muted-foreground">Status: </span>
-        <span className="font-medium">
-          {collection ? "Collected" : waitingLabel}
-        </span>
-      </p>
-      {collection ? (
-        <p className="text-sm text-muted-foreground">
-          Confirmed by {collection.staffName},{" "}
-          {formatShopTime(collection.collectedAt, timeZone)}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-type CollectionConfirmerProps = Pick<
-  TicketCollectionProps,
-  "ticket" | "membershipId" | "isHoldUncertain"
-> & { shopId: string };
+const BLOCKED_REASON_ID = "collection-blocked-reason";
 
 /** Changes whenever a hold is opened or settled. */
 function toHoldState({ holds }: Ticket): string {
@@ -105,27 +26,27 @@ function toHoldState({ holds }: Ticket): string {
     .join();
 }
 
-function CollectionConfirmer({
-  ticket,
-  shopId,
-  membershipId,
-  isHoldUncertain,
-}: CollectionConfirmerProps) {
-  const { id: ticketId, collection } = ticket;
+export type CollectionWork = ReturnType<typeof useCollection>;
+
+/** Kept by the page, because a collection also decides what comes next. */
+export function useCollection(
+  { ticket, shopId, membershipId, isActive }: CounterWork,
+  /** Whether this page sent a change to a hold that may or may not be saved. */
+  isHoldUncertain: boolean,
+) {
+  const { id: ticketId, collection, lines, payment, holds } = ticket;
   const { mutateAsync: confirmCollection } = useConfirmCollection();
 
-  // Kept here, above the section, so the section notices when Cancel goes away.
   // Staff compare again after any hold, which can change what to compare.
   const holdState = toHoldState(ticket);
   const [confirmingFor, setConfirmingFor] = useState<string | null>(null);
-
-  const setIsConfirming = (isConfirming: boolean) =>
-    setConfirmingFor(isConfirming ? holdState : null);
+  const [wasCancelled, setWasCancelled] = useState(false);
 
   const { state, run, checkAgain } = useOneTimeAction({
     action: "collection",
     shopId,
     ticket,
+    isActive,
     recordedId: collection?.actionId ?? null,
     send: (actionId) => confirmCollection({ ticketId, actionId, membershipId }),
   });
@@ -135,59 +56,127 @@ function CollectionConfirmer({
   // Also true if the ticket couldn't be loaded again to show the collection.
   const isCollected = collection !== null || outcome?.kind === "someone-else";
 
-  if (isCollected || state.step === "unknown") {
-    return (
-      <TicketSection title="Collection">
-        <CollectionStatus ticket={ticket} isUncertain />
-        {isCollected ? <CollectedNotice outcome={outcome} /> : null}
-        {state.step === "unknown" && !isCollected ? (
-          <OutcomeUnknown
-            title="Outcome unknown. Don't hand over the laundry yet"
-            isChecking={state.isChecking}
-            onCheckAgain={checkAgain}
-          >
-            This collection may or may not have been recorded.
-          </OutcomeUnknown>
-        ) : null}
-      </TicketSection>
-    );
+  const isOnHold = holds.some(({ resolution }) => !resolution);
+
+  const isAllowed =
+    isActive &&
+    !isCollected &&
+    !ticket.cancellation &&
+    !ticket.recovery &&
+    !isOnHold &&
+    !isHoldUncertain &&
+    payment !== null &&
+    lines.every(({ progress }) => progress === "ready");
+
+  return {
+    outcome,
+    state,
+    checkAgain,
+    isCollected,
+    isUnknown: !isCollected && state.step === "unknown",
+    isStopped: isOnHold || isHoldUncertain,
+    /** Whether everything that comes before a collection is done. */
+    isAllowed,
+    isAsking:
+      isAllowed && confirmingFor === holdState && state.step !== "unknown",
+    /** Whether staff left the comparison. Its button gets the focus back. */
+    wasCancelled,
+    ask: () => {
+      setWasCancelled(false);
+      setConfirmingFor(holdState);
+    },
+    cancel: () => {
+      setWasCancelled(true);
+      setConfirmingFor(null);
+    },
+    /** Closes the comparison for something else, unless it was confirmed. */
+    close: () => {
+      if (state.step !== "sending") {
+        setWasCancelled(false);
+        setConfirmingFor(null);
+      }
+    },
+    confirm: () => void run().then(() => setConfirmingFor(null)),
+  };
+}
+
+type TicketCollectionProps = {
+  ticket: Ticket;
+  collection: CollectionWork;
+};
+
+/** The comparison before a collection, and what became of it. */
+export function TicketCollection({
+  ticket,
+  collection,
+}: TicketCollectionProps) {
+  const { outcome, state, isCollected, isUnknown, isAsking } = collection;
+
+  if (ticket.cancellation || ticket.recovery) {
+    return null;
   }
 
-  return (
-    <TicketSection title="Collection">
-      <CollectionStatus ticket={ticket} />
-      <CollectionSteps
-        ticket={ticket}
+  const content = () => {
+    if (isCollected) {
+      return outcome ? <CollectedNotice outcome={outcome} /> : null;
+    }
+
+    if (isUnknown) {
+      return (
+        <OutcomeUnknown
+          title="Outcome unknown. Don't hand over the laundry yet"
+          isChecking={state.step === "unknown" && state.isChecking}
+          onCheckAgain={collection.checkAgain}
+        >
+          This collection may or may not have been recorded.
+        </OutcomeUnknown>
+      );
+    }
+
+    const notice = outcome ? (
+      <NotCollectedNotice
         outcome={outcome}
-        isSending={state.step === "sending"}
-        isConfirming={confirmingFor === holdState}
-        isHoldUncertain={isHoldUncertain}
-        onConfirmingChange={setIsConfirming}
-        onConfirm={() => void run().then(() => setIsConfirming(false))}
+        canTryAgain={!collection.isStopped}
       />
+    ) : null;
+
+    return notice || isAsking ? (
+      <>
+        {notice}
+        {isAsking ? (
+          <CollectionCheck ticket={ticket} collection={collection} />
+        ) : null}
+      </>
+    ) : null;
+  };
+
+  const shown = content();
+
+  return shown ? (
+    <TicketSection title="Collection" isTitleHidden>
+      {shown}
     </TicketSection>
-  );
+  ) : null;
 }
 
 /** What to do with the laundry, depending on whose request was recorded. */
-function CollectedNotice({
-  outcome,
-}: {
-  outcome: OneTimeActionOutcome | null;
-}) {
-  switch (outcome?.kind) {
+function CollectedNotice({ outcome }: { outcome: OneTimeActionOutcome }) {
+  switch (outcome.kind) {
     case "accepted":
       return (
-        <Alert>
-          <AlertTitle>Hand over the laundry now</AlertTitle>
-          <AlertDescription>
-            Give the customer everything on this ticket.
-          </AlertDescription>
-        </Alert>
+        <StepBand
+          role="alert"
+          title="Hand over the laundry now"
+          detail="Give the customer everything on this ticket."
+        >
+          <Link to="/" className={buttonVariants({ variant: "tag" })}>
+            New ticket
+          </Link>
+        </StepBand>
       );
     case "found":
       return (
-        <Alert>
+        <Alert className="rounded-none border-t">
           <AlertTitle>This collection had been recorded</AlertTitle>
           <AlertDescription>
             If the laundry is still here, hand it over now. If the customer
@@ -197,7 +186,7 @@ function CollectedNotice({
       );
     case "someone-else":
       return (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="rounded-none">
           <AlertTitle>Don&apos;t hand anything over</AlertTitle>
           <AlertDescription>
             This ticket had already been collected. Your confirmation was not
@@ -210,138 +199,12 @@ function CollectedNotice({
   }
 }
 
-type CollectionStepsProps = {
-  ticket: Ticket;
-  outcome: OneTimeActionOutcome | null;
-  isSending: boolean;
-  isConfirming: boolean;
-  isHoldUncertain: boolean;
-  onConfirmingChange: (isConfirming: boolean) => void;
-  onConfirm: () => void;
-};
-
-/** What is still missing before a collection, then the confirmation itself. */
-function CollectionSteps({
-  ticket,
-  outcome,
-  isSending,
-  isConfirming,
-  isHoldUncertain,
-  onConfirmingChange,
-  onConfirm,
-}: CollectionStepsProps) {
-  const { lines, payment, totalIdr, holds } = ticket;
-  const isOnline = useIsOnline();
-
-  const unfinished = lines
-    .filter(({ progress }) => progress !== "ready")
-    .map(({ label }) => label);
-
-  const isOnHold = holds.some(({ resolution }) => !resolution);
-
-  const notice = outcome ? (
-    <NotCollectedNotice
-      outcome={outcome}
-      canTryAgain={!isOnHold && !isHoldUncertain}
-    />
-  ) : null;
-
-  if (isHoldUncertain && !isOnHold) {
-    return (
-      <>
-        {notice}
-        <p>
-          A hold on this ticket may have just been changed. Don&apos;t hand over
-          the laundry until that has been checked.
-        </p>
-      </>
-    );
-  }
-
-  if (isOnHold) {
-    return (
-      <>
-        {notice}
-        <p>
-          This ticket is on hold. Nothing can be handed over until the owner has
-          settled it at the shop.
-        </p>
-      </>
-    );
-  }
-
-  if (unfinished.length > 0) {
-    return (
-      <>
-        {notice}
-        <p>Not ready yet. Unfinished: {unfinished.join(", ")}.</p>
-      </>
-    );
-  }
-
-  if (!payment) {
-    return (
-      <>
-        {notice}
-        <p>
-          Hand over the laundry only once the payment of{" "}
-          {formatRupiah(totalIdr)} shows as Paid above.
-        </p>
-      </>
-    );
-  }
-
-  const disconnected = isOnline
-    ? null
-    : "Disconnected. No collection can be confirmed until the connection is back. Don't hand over the laundry yet.";
-
-  if (!isConfirming) {
-    return (
-      <>
-        {notice}
-        <Button
-          className="self-start"
-          focusableWhenDisabled
-          disabled={disconnected !== null}
-          aria-describedby="collection-blocked-reason"
-          {...singlePress(() => onConfirmingChange(true))}
-        >
-          Start collection
-        </Button>
-        <BlockedReason>{disconnected}</BlockedReason>
-      </>
-    );
-  }
-
-  return (
-    <>
-      {notice}
-      <CollectionCheck
-        ticket={ticket}
-        isSending={isSending}
-        disconnected={disconnected}
-        onCancel={() => onConfirmingChange(false)}
-        onConfirm={onConfirm}
-      />
-    </>
-  );
-}
-
-type CollectionCheckProps = {
-  ticket: Ticket;
-  isSending: boolean;
-  disconnected: string | null;
-  onCancel: () => void;
-  onConfirm: () => void;
-};
-
 function CollectionCheck({
   ticket: { reference, holds },
-  isSending,
-  disconnected,
-  onCancel,
-  onConfirm,
-}: CollectionCheckProps) {
+  collection: { state, cancel, confirm },
+}: TicketCollectionProps) {
+  const isOnline = useIsOnline();
+  const isSending = state.step === "sending";
   const checkboxRef = useRef<HTMLElement>(null);
   const [hasCompared, setHasCompared] = useState(false);
 
@@ -351,7 +214,10 @@ function CollectionCheck({
   )?.resolution;
 
   const missingCheck = hasCompared ? null : "Tick the box to continue.";
-  const blockedReason = disconnected ?? missingCheck;
+
+  const blockedReason = isOnline
+    ? missingCheck
+    : "Disconnected. No collection can be confirmed until the connection is back. Don't hand over the laundry yet.";
 
   // The checkbox ignores `autoFocus`.
   useLayoutEffect(() => checkboxRef.current?.focus(), []);
@@ -360,29 +226,32 @@ function CollectionCheck({
     <div
       role="group"
       aria-labelledby="collection-question"
-      className="flex flex-col items-start gap-3"
+      className="surface-primary flex flex-col gap-5 px-4 py-5 @2xl:px-6 @2xl:py-6"
     >
-      <p id="collection-question" className="font-medium">
-        Is this the right laundry?
-      </p>
-      <p id="collection-warning" className="text-sm text-muted-foreground">
-        A confirmed collection can&apos;t be undone.{" "}
-        {acceptedProof
-          ? null
-          : "If the customer has lost their ticket, cancel and put it on hold instead."}
-      </p>
+      <div>
+        <p id="collection-question" className="text-xl font-bold @2xl:text-2xl">
+          Is this the right laundry?
+        </p>
+        <p id="collection-warning" className="mt-2 text-on-primary-soft">
+          A confirmed collection can&apos;t be undone.{" "}
+          {acceptedProof
+            ? null
+            : "If the customer has lost their ticket, cancel and put it on hold instead."}
+        </p>
+      </div>
       {acceptedProof ? (
-        <div>
-          <p>
+        <div className="rounded-lg bg-primary-light p-4">
+          <p className="font-semibold">
             The customer has lost their ticket. {acceptedProof.staffName}{" "}
             accepted this proof:
           </p>
-          <p className="break-words">{acceptedProof.note}</p>
+          <p className="mt-1 break-words">{acceptedProof.note}</p>
         </div>
       ) : null}
       <Field orientation="horizontal">
         <Checkbox
           id="collection-compared"
+          className="border-white bg-transparent data-checked:border-tag data-checked:bg-tag data-checked:text-foreground"
           aria-describedby="collection-warning"
           ref={checkboxRef}
           checked={hasCompared}
@@ -395,38 +264,35 @@ function CollectionCheck({
             : `${reference} is on the customer's ticket and on the label of every bag`}
         </FieldLabel>
       </Field>
-      <div className="flex gap-2">
-        <Button
-          variant="outline"
-          focusableWhenDisabled
-          disabled={isSending}
-          {...singlePress(onCancel)}
+      <div className="flex flex-col gap-4 @2xl:flex-row @2xl:items-center @2xl:gap-5">
+        <BandButtons>
+          <Button
+            variant="on-primary"
+            focusableWhenDisabled
+            disabled={isSending}
+            {...singlePress(cancel)}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="tag"
+            focusableWhenDisabled
+            disabled={isSending || blockedReason !== null}
+            aria-describedby={BLOCKED_REASON_ID}
+            {...singlePress(confirm)}
+          >
+            Confirm collection
+          </Button>
+        </BandButtons>
+        <p
+          id={BLOCKED_REASON_ID}
+          role="status"
+          className="text-on-primary-soft"
         >
-          Cancel
-        </Button>
-        <Button
-          focusableWhenDisabled
-          disabled={isSending || blockedReason !== null}
-          aria-describedby="collection-blocked-reason"
-          {...singlePress(onConfirm)}
-        >
-          Confirm collection
-        </Button>
+          {isSending ? "Saving…" : blockedReason}
+        </p>
       </div>
-      <BlockedReason>{isSending ? "Saving…" : blockedReason}</BlockedReason>
     </div>
-  );
-}
-
-function BlockedReason({ children }: { children: string | null }) {
-  return (
-    <p
-      id="collection-blocked-reason"
-      role="status"
-      className="text-sm text-muted-foreground"
-    >
-      {children}
-    </p>
   );
 }
 
@@ -441,7 +307,7 @@ function NotCollectedNotice({ outcome, canTryAgain }: NotCollectedNoticeProps) {
     : null;
 
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" className="rounded-none">
       <AlertTitle>
         The collection was not recorded. Don&apos;t hand over the laundry yet
       </AlertTitle>

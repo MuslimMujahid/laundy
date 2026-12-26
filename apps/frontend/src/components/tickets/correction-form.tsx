@@ -22,6 +22,7 @@ import { FormFrame, type FormFrameProps } from "@/components/forms/form-frame";
 import { addPromiseIssue, addQuantityIssue } from "./intake-schema";
 import { TextField } from "@/components/forms/text-field";
 import { QuantityField } from "./order-fields";
+import { PromiseField } from "./promise-field";
 import { ReasonField, reasonSchema } from "./reason-field";
 
 export type CorrectionValues = Pick<
@@ -33,7 +34,7 @@ type CorrectionInput = {
   reason: string;
   customerName: string;
   customerPhone: string;
-  /** The value of a `datetime-local` input, on the shop's clock. */
+  /** Such as "2026-12-27T17:00", on the shop's clock. */
   promisedAt: string;
   /** What the owner typed for each line. */
   quantities: Record<string, string>;
@@ -179,7 +180,7 @@ export function CorrectionForm({
 
   return (
     <FormFrame
-      label="Correct this ticket"
+      title="Correct this ticket"
       submitLabel="Save the correction"
       cancelLabel="Go back"
       onSubmit={() => void form.handleSubmit()}
@@ -199,42 +200,44 @@ export function CorrectionForm({
             />
           )}
         </form.Field>
-        <form.Field name="customerName">
-          {(field) => (
-            <TextField
-              id="correction-name"
-              label="Customer name"
-              hint={customerHint}
-              readOnly={isCustomerFixed}
-              value={field.state.value}
-              errors={field.state.meta.errors}
-              onBlur={field.handleBlur}
-              onChange={field.handleChange}
-            />
-          )}
-        </form.Field>
-        <form.Field name="customerPhone">
-          {(field) => (
-            <TextField
-              id="correction-phone"
-              label="Phone number (optional)"
-              type="tel"
-              hint={customerHint}
-              readOnly={isCustomerFixed}
-              value={field.state.value}
-              errors={field.state.meta.errors}
-              onBlur={field.handleBlur}
-              onChange={field.handleChange}
-            />
-          )}
-        </form.Field>
+        <div className="flex flex-col gap-6 @lg/field-group:flex-row @lg/field-group:gap-5">
+          <form.Field name="customerName">
+            {(field) => (
+              <TextField
+                id="correction-name"
+                label="Customer name"
+                hint={customerHint}
+                readOnly={isCustomerFixed}
+                value={field.state.value}
+                errors={field.state.meta.errors}
+                onBlur={field.handleBlur}
+                onChange={field.handleChange}
+              />
+            )}
+          </form.Field>
+          <form.Field name="customerPhone">
+            {(field) => (
+              <TextField
+                id="correction-phone"
+                label="Phone number (optional)"
+                type="tel"
+                hint={customerHint}
+                readOnly={isCustomerFixed}
+                value={field.state.value}
+                errors={field.state.meta.errors}
+                onBlur={field.handleBlur}
+                onChange={field.handleChange}
+              />
+            )}
+          </form.Field>
+        </div>
         <form.Field name="promisedAt">
           {(field) => (
-            <TextField
+            <PromiseField
               id="correction-promise"
-              label="Promised for"
-              type="datetime-local"
-              hint={`Shop time (${ticket.timeZone})`}
+              timeZone={ticket.timeZone}
+              current={toInput(ticket).promisedAt}
+              legendVariant="label"
               value={field.state.value}
               errors={field.state.meta.errors}
               onBlur={field.handleBlur}
@@ -242,30 +245,30 @@ export function CorrectionForm({
             />
           )}
         </form.Field>
-        <FieldSet>
-          <FieldLegend>Services</FieldLegend>
-          <p className="text-sm text-muted-foreground">
+        <FieldSet className="gap-0">
+          <FieldLegend variant="label" className="mb-1">
+            Services
+          </FieldLegend>
+          <p className="text-muted-foreground">
             At the rates from intake. To add or remove a service, cancel the
             order and take it in again.
           </p>
-          <FieldGroup className="gap-4">
-            {ticket.lines.map(({ id, label, unit, unitPriceIdr }) => (
-              <form.Field key={id} name={`quantities.${id}`}>
-                {(field) => (
-                  <QuantityField
-                    id={`correction-${id}`}
-                    label={label}
-                    unit={unit}
-                    rateIdr={unitPriceIdr}
-                    value={field.state.value ?? ""}
-                    errors={field.state.meta.errors}
-                    onBlur={field.handleBlur}
-                    onChange={field.handleChange}
-                  />
-                )}
-              </form.Field>
-            ))}
-          </FieldGroup>
+          {ticket.lines.map(({ id, label, unit, unitPriceIdr }) => (
+            <form.Field key={id} name={`quantities.${id}`}>
+              {(field) => (
+                <QuantityField
+                  id={`correction-${id}`}
+                  label={label}
+                  unit={unit}
+                  rateIdr={unitPriceIdr}
+                  value={field.state.value ?? ""}
+                  errors={field.state.meta.errors}
+                  onBlur={field.handleBlur}
+                  onChange={field.handleChange}
+                />
+              )}
+            </form.Field>
+          ))}
         </FieldSet>
         <form.Subscribe selector={({ values }) => values}>
           {(values) => {
@@ -276,11 +279,19 @@ export function CorrectionForm({
 
             return (
               <>
-                <div className="flex items-baseline justify-between gap-4">
-                  <span className="font-medium">New total</span>
-                  <output className="text-2xl font-semibold tabular-nums">
-                    {total === null ? "–" : formatRupiah(total)}
-                  </output>
+                <div className="flex flex-wrap items-center justify-between gap-x-4 border-t pt-5">
+                  <span className="text-lg font-semibold">New total</span>
+                  <span className="flex flex-wrap items-center gap-x-4">
+                    {total === ticket.totalIdr ? null : (
+                      <del className="text-lg text-muted-foreground tabular-nums">
+                        <span className="sr-only">Was </span>
+                        {formatRupiah(ticket.totalIdr)}
+                      </del>
+                    )}
+                    <output className="text-2xl font-bold tabular-nums">
+                      {total === null ? "–" : formatRupiah(total)}
+                    </output>
+                  </span>
                 </div>
                 {isStillSame ? (
                   <FieldError>

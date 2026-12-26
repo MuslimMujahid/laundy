@@ -4,25 +4,24 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import {
-  createMemoryHistory,
-  createRootRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
-import {
   act,
   fireEvent,
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import { AxiosError, type InternalAxiosRequestConfig } from "axios";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/lib/query-client";
 import { api } from "@/lib/services/api/api";
 import type { OperatingMode } from "@/lib/services/api/shop/shop.api";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
+import {
+  answerTo,
+  inRouter,
+  serviceButton,
+  stopClock,
+} from "@/lib/testing/ticket-page";
 import { Intake } from "./intake";
 import { TicketView } from "./ticket-view";
 
@@ -235,6 +234,8 @@ class FakeBackend {
 const originalAdapter = api.defaults.adapter;
 let backend: FakeBackend;
 
+stopClock();
+
 beforeEach(() => {
   backend = new FakeBackend();
   api.defaults.adapter = backend.handle;
@@ -253,14 +254,9 @@ function open(page: React.ReactNode) {
   // Retries are tested with the query client. Here they would only add delay.
   queryClient.setDefaultOptions({ queries: { retry: false } });
 
-  const router = createRouter({
-    routeTree: createRootRoute({ component: () => page }),
-    history: createMemoryHistory(),
-  });
-
   return render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router as never} />
+      {inRouter(page)}
     </QueryClientProvider>,
   );
 }
@@ -301,14 +297,21 @@ async function openTicketDuring(prepare: () => void) {
   await openTicket();
 }
 
-const payment = () => screen.getByRole("region", { name: "Payment" });
+const PAID = "Paid?";
+const work = () => screen.getByRole("region", { name: "What to do" });
+
+/** What can be pressed, apart from the history. */
+const listButtons = () =>
+  screen
+    .getAllByRole("button")
+    .map(({ textContent }) => textContent)
+    .filter((name) => !name?.startsWith("History"));
 
 const button = (name: string) =>
   screen.getByRole<HTMLButtonElement>("button", { name });
 
 const press = (name: string) => fireEvent.click(button(name), { detail: 1 });
 const isDisabled = (name: string) => button(name).ariaDisabled === "true";
-const paymentText = () => screen.getByRole("region", { name: "Payment" });
 
 function askAndConfirm() {
   press("Record payment");
@@ -333,7 +336,7 @@ const settle = () =>
 describe("recording a payment", () => {
   it("asks first, then shows who recorded it and when", async () => {
     await openTicket();
-    expect(paymentText().textContent).toContain("Status: Unpaid, Rp54,000");
+    expect(answerTo(PAID)).toBe("Not yet. Rp54,000 to pay");
     press("Record payment");
 
     expect(
@@ -346,11 +349,9 @@ describe("recording a payment", () => {
     press("Yes, record payment");
     await screen.findByText("Paid Rp54,000");
 
-    expect(paymentText().textContent).toMatch(
-      /Status: Paid, Rp54,000Recorded by Ada, 25 December 2026/,
-    );
+    expect(answerTo(PAID)).toMatch(/^Yes. Rp54,000 to Ada at 14:/);
 
-    expect(within(payment()).queryAllByRole("button")).toEqual([]);
+    expect(screen.queryByRole("button", { name: /payment/ })).toBeNull();
 
     expect(backend.sent).toEqual([
       {
@@ -378,15 +379,15 @@ describe("recording a payment", () => {
     backend.ticket = paidBy("Budi", "a");
     await openTicket();
 
-    expect(paymentText().textContent).toContain("Recorded by Budi");
-    expect(within(payment()).queryAllByRole("button")).toEqual([]);
+    expect(answerTo(PAID)).toMatch(/^Yes. Rp54,000 to Budi/);
+    expect(screen.queryByRole("button", { name: /payment/ })).toBeNull();
   });
 
   it("shows only the status to staff who don't take payments", async () => {
     await openTicket(false);
 
-    expect(paymentText().textContent).toContain("Unpaid");
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(answerTo(PAID)).toBe("Not yet. Rp54,000 to pay");
+    expect(listButtons()).toEqual([]);
   });
 
   it.each<OperatingMode>(["mobile", "hybrid"])(
@@ -394,8 +395,8 @@ describe("recording a payment", () => {
     async (operatingMode) => {
       await openTicket(true, operatingMode);
 
-      expect(paymentText().textContent).toContain("designated phone");
-      expect(screen.queryAllByRole("button")).toEqual([]);
+      expect(work().textContent).toContain("designated phone");
+      expect(listButtons()).toEqual([]);
     },
   );
 
@@ -411,7 +412,7 @@ describe("recording a payment", () => {
     answer();
     await settle();
 
-    expect(paymentText().textContent).toContain("Status: Paid");
+    expect(answerTo(PAID)).toMatch(/^Yes/);
   });
 
   it("isn't undone by the late reply to an earlier change", async () => {
@@ -419,13 +420,13 @@ describe("recording a payment", () => {
 
     backend.holdProgress = new Promise((resolve) => (answer = resolve));
     await openTicket(true, "web", true);
-    press("Start Bed Cover");
+    fireEvent.click(serviceButton("Start Bed Cover"), { detail: 1 });
     askAndConfirm();
     await screen.findByText("Paid Rp54,000");
     answer();
     await screen.findByText("Saved: Started Bed Cover.");
 
-    expect(paymentText().textContent).toContain("Status: Paid");
+    expect(answerTo(PAID)).toMatch(/^Yes/);
   });
 });
 
@@ -439,7 +440,7 @@ describe("right after a ticket is saved", () => {
 
     const page = openIntake();
 
-    await screen.findByText("Saved as W-0001");
+    await screen.findByRole("heading", { name: "Ticket saved" });
 
     return page;
   }
@@ -448,9 +449,7 @@ describe("right after a ticket is saved", () => {
     await openSavedTicket();
     askAndConfirm();
 
-    await waitFor(() =>
-      expect(paymentText().textContent).toContain("Recorded by Ada"),
-    );
+    await waitFor(() => screen.getByText(/^Paid to Ada at 14:/));
 
     expect(backend.sent).toHaveLength(1);
   });
@@ -461,9 +460,7 @@ describe("right after a ticket is saved", () => {
     backend.ticket = paidBy("Budi", "a");
     returnToTab();
 
-    await waitFor(() =>
-      expect(paymentText().textContent).toContain("Recorded by Budi"),
-    );
+    await waitFor(() => screen.getByText(/^Paid to Budi at 14:/));
   });
 
   it("says when the ticket can't be loaded again", async () => {
@@ -666,7 +663,7 @@ describe("a payment without a reply", () => {
       backend.slowRead = new Promise((resolve) => (answer = resolve));
     });
 
-    expect(paymentText().textContent).toContain("Status: Not known yet");
+    expect(answerTo(PAID)).toBe("Not known yet. Check before asking again");
     expect(isDisabled("Checking…")).toBe(true);
     expect(screen.queryByRole("button", { name: /record/i })).toBeNull();
     answer();
@@ -689,7 +686,7 @@ describe("a payment without a reply", () => {
     askAndConfirm();
 
     await waitFor(() =>
-      expect(paymentText().textContent).toContain("Recorded by Budi"),
+      expect(answerTo(PAID)).toMatch(/^Yes. Rp54,000 to Budi/),
     );
   });
 
@@ -731,8 +728,8 @@ describe("a refused payment", () => {
     askAndConfirm();
     await screen.findByText("This ticket had already been paid");
 
-    expect(paymentText().textContent).toContain("Recorded by Budi");
-    expect(within(payment()).queryAllByRole("button")).toEqual([]);
+    expect(answerTo(PAID)).toMatch(/^Yes. Rp54,000 to Budi/);
+    expect(screen.queryByRole("button", { name: /payment/ })).toBeNull();
     expect(sessionStorage.length).toBe(0);
   });
 
@@ -743,8 +740,8 @@ describe("a refused payment", () => {
     askAndConfirm();
     await screen.findByText("This ticket had already been paid");
 
-    expect(paymentText().textContent).toContain("Status: Not known yet");
-    expect(within(payment()).queryAllByRole("button")).toEqual([]);
+    expect(answerTo(PAID)).toBe("Not known yet. Check before asking again");
+    expect(screen.queryByRole("button", { name: /payment/ })).toBeNull();
   });
 
   it("says why and can be tried again", async () => {
@@ -763,7 +760,12 @@ it("neither sends nor queues a payment while disconnected", async () => {
   await openTicket();
   act(() => onlineManager.setOnline(false));
   expect(isDisabled("Record payment")).toBe(true);
-  expect(screen.getByText(/No payment can be recorded/)).toBeTruthy();
+
+  expect(
+    screen.getAllByText(/^(Disconnected. )?Nothing can be changed until/)
+      .length,
+  ).toBeGreaterThan(0);
+
   fireEvent.click(button("Record payment"));
   expect(screen.queryByRole("group")).toBeNull();
 
@@ -777,7 +779,7 @@ it("neither sends nor queues a payment while disconnected", async () => {
   expect(backend.sent).toEqual([]);
 });
 
-it("keeps the keyboard focus inside the payment section", async () => {
+it("keeps the keyboard focus beside the payment", async () => {
   await openTicket();
   button("Record payment").focus();
   press("Record payment");
@@ -785,7 +787,7 @@ it("keeps the keyboard focus inside the payment section", async () => {
   button("Yes, record payment").focus();
   press("Yes, record payment");
   await screen.findByText("Paid Rp54,000");
-  expect(document.activeElement).toBe(paymentText());
+  expect(document.activeElement).toBe(work());
 });
 
 describe("a ticket that the owner changes meanwhile", () => {
@@ -798,11 +800,13 @@ describe("a ticket that the owner changes meanwhile", () => {
     backend.ticket = CORRECTED;
     returnToTab();
 
-    await within(payment()).findByText(/Rp61,000/);
+    await vi.waitFor(() =>
+      expect(answerTo(PAID)).toBe("Not yet. Rp61,000 to pay"),
+    );
 
     // Nobody may agree to an amount that changed under their finger.
     expect(screen.queryByRole("group", { name: QUESTION })).toBeNull();
-    expect(document.activeElement).toBe(payment());
+    expect(document.activeElement).toBe(work());
 
     askAndConfirm();
     await settle();
@@ -817,7 +821,7 @@ describe("a ticket that the owner changes meanwhile", () => {
 
     await screen.findByText("Refused: BAD_REQUEST");
 
-    expect(payment().textContent).toContain("Status: Unpaid, Rp61,000");
+    expect(answerTo(PAID)).toBe("Not yet. Rp61,000 to pay");
     expect(backend.sent).toMatchObject([{ amountIdr: 54_000 }]);
     expect(backend.ticket.payment).toBeNull();
   });
@@ -827,7 +831,10 @@ describe("a ticket that the owner changes meanwhile", () => {
     press("Record payment");
     backend.ticket = CORRECTED;
     returnToTab();
-    await within(payment()).findByText(/Rp61,000/);
+
+    await vi.waitFor(() =>
+      expect(answerTo(PAID)).toBe("Not yet. Rp61,000 to pay"),
+    );
 
     backend.ticket = {
       ...CORRECTED,
@@ -840,7 +847,11 @@ describe("a ticket that the owner changes meanwhile", () => {
     };
 
     returnToTab();
-    await within(payment()).findByText(/Rp54,000/);
+
+    await vi.waitFor(() =>
+      expect(answerTo(PAID)).toBe("Not yet. Rp54,000 to pay"),
+    );
+
     expect(screen.queryByRole("group", { name: QUESTION })).toBeNull();
   });
 
@@ -850,16 +861,15 @@ describe("a ticket that the owner changes meanwhile", () => {
     backend.ticket = CANCELLED;
     press("Yes, record payment");
     await screen.findByText("Your payment was not recorded");
-    expect(payment().textContent).toContain("give it back");
+    expect(work().textContent).toContain("give it back");
   });
 
   it("offers no payment once the order is cancelled", async () => {
     backend.ticket = CANCELLED;
     await openTicket();
 
-    expect(payment().textContent).toBe(
-      "PaymentNothing to pay, because the order was cancelled.",
-    );
+    screen.getByText(/^Don't work on it or take a payment/);
+    expect(screen.queryByRole("button", { name: /payment/ })).toBeNull();
   });
 
   it("stops asking to check a payment that can no longer count", async () => {
@@ -871,9 +881,9 @@ describe("a ticket that the owner changes meanwhile", () => {
 
     backend.ticket = CANCELLED;
     returnToTab();
-    await screen.findByText(/Nothing to pay/);
+    await screen.findByText("This order was cancelled");
 
-    expect(payment().textContent).toContain("give it back");
+    expect(work().textContent).toContain("give it back");
     expect(pendingPayments()).toEqual([]);
   });
 });

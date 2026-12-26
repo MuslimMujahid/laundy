@@ -188,6 +188,9 @@ export type TicketSearchQuery = PaginationInput & {
 /** One page of tickets, with how many there are on all pages. */
 export type TicketPage = { tickets: TicketSummary[]; total: number };
 
+/** How many tickets are in each list. */
+export type TicketCounts = Record<TicketList, number>;
+
 export type TicketOverviewQuery = Pick<PaginationInput, 'limit'> & {
   now: Date;
 };
@@ -206,6 +209,9 @@ export interface ITicketRepository {
   findAction(scope: ShopScope, actionId: string): Promise<TicketAction | null>;
 
   findList(scope: ShopScope, query: TicketListQuery): Promise<TicketPage>;
+
+  /** All counts come from one moment, so they agree with each other. */
+  countLists(scope: ShopScope, now: Date): Promise<TicketCounts>;
 
   findOverview(
     scope: ShopScope,

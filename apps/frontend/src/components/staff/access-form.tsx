@@ -35,7 +35,7 @@ export function AccessForm({
 
   return (
     <FormFrame
-      label={`Change access of ${name}`}
+      title={`Change access of ${name}`}
       submitLabel="Save access"
       onSubmit={() => void form.handleSubmit()}
       {...frame}

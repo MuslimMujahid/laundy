@@ -163,7 +163,9 @@ export type ListedTicket = Pick<
   | "timeZone"
   | "status"
   | "readyAt"
+  | "totalIdr"
 > & {
+  isPaid: boolean;
   collectedAt: string | null;
   cancelledAt: string | null;
   /** The laundry must not be handed over until the owner has settled it. */
@@ -387,6 +389,19 @@ export async function getTicketList(
 ): Promise<ApiListResponse<ListedTicket>> {
   const response = await api.get<ApiListResponse<ListedTicket>>("/tickets", {
     params: { ...variables, offset },
+  });
+
+  return response.data;
+}
+
+/** How many tickets each list has, all counted at the same moment. */
+export type TicketCounts = Record<TicketList, number>;
+
+export async function getTicketCounts(
+  variables: OpenedBy,
+): Promise<ApiResponse<TicketCounts>> {
+  const response = await api.get<ApiResponse<TicketCounts>>("/tickets/counts", {
+    params: variables,
   });
 
   return response.data;

@@ -5,7 +5,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TicketView } from "@/components/tickets/ticket-view";
@@ -15,7 +15,11 @@ import { ShopLayout } from "./shop-layout";
 
 type Reply = { status: number; data: unknown } | "no reply";
 
-function sessionOf(membershipId: string, shopId = "shop-a"): Reply {
+function sessionOf(
+  membershipId: string,
+  shopId = "shop-a",
+  roles = ["counter"],
+): Reply {
   return {
     status: 200,
     data: {
@@ -27,7 +31,8 @@ function sessionOf(membershipId: string, shopId = "shop-a"): Reply {
           operatingMode: "web",
         },
         membershipId,
-        roles: ["counter"],
+        staffName: "Bu Ratna",
+        roles,
         context: "shop",
         computerName: "Counter",
         idleMinutes: null,
@@ -208,7 +213,12 @@ describe("returning to a tab", () => {
       data: { error: { code: "SESSION_CHANGED", message: "", details: {} } },
     };
 
-    fireEvent.click(screen.getByRole("button", { name: "Start Bed Cover" }));
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "Services" })).getByRole(
+        "button",
+        { name: "Start Bed Cover" },
+      ),
+    );
 
     await vi.waitFor(() =>
       expect(document.body.textContent).not.toContain("Ibu Sari"),
@@ -310,5 +320,43 @@ describe("signing out", () => {
     replies["/shop-session"] = "no reply";
     pressSignOut();
     await screen.findByText("You may still be signed in");
+  });
+});
+
+describe("the header", () => {
+  const link = (name: string) =>
+    screen.queryAllByRole("link", { name }).length > 0;
+
+  it("014 A9: opens an owner's menu, and closes it with Escape", async () => {
+    replies["/shop-session"] = sessionOf("ada", "shop-a", ["owner", "counter"]);
+    await openTicket();
+
+    const name = screen.getByRole("button", { name: "Bu Ratna" });
+    const menu = document.getElementById("account-menu") as HTMLElement;
+
+    expect(name.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(name);
+    expect(name.getAttribute("aria-expanded")).toBe("true");
+    within(menu).getByRole("link", { name: "Set up two-step sign-in" });
+
+    const signOut = within(menu).getByRole("button", { name: "Sign out" });
+
+    signOut.focus();
+    fireEvent.keyDown(signOut, { key: "Escape" });
+    expect(name.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(name);
+
+    fireEvent.click(name);
+    fireEvent.pointerDown(document.body);
+    expect(name.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("leads each person only to the pages they may use", async () => {
+    await openTicket();
+    expect(link("Tickets")).toBe(true);
+    expect(link("New ticket")).toBe(true);
+    expect(link("Prices")).toBe(false);
+    expect(link("Staff")).toBe(false);
+    expect(link("Computers")).toBe(false);
   });
 });

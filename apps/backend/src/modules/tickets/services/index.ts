@@ -4,6 +4,7 @@ export * from './change-ticket.service';
 export * from './check-ticket.service';
 export * from './confirm-collection.service';
 export * from './correct-ticket.service';
+export * from './count-tickets.service';
 export * from './create-ticket.service';
 export * from './find-overview.service';
 export * from './find-ticket.service';

@@ -1,9 +1,16 @@
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import type {
   Correction,
   Ticket,
 } from "@/lib/services/api/tickets/tickets.api";
 import { formatQuantity, formatRupiah } from "@/lib/utils/pricing";
-import { formatShopTime } from "@/lib/utils/shop-time";
+import {
+  describePast,
+  describeStaffMoment,
+  formatShopTime,
+} from "@/lib/utils/shop-time";
 import { HOLD_LABELS, PROOF_LABELS } from "./hold-labels";
 import { CHECK_LABELS } from "./check-labels";
 import { CHANGE_LABELS } from "./progress-labels";
@@ -151,39 +158,100 @@ function toHistory(ticket: Ticket): HistoryEntry[] {
   return entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
-/** Who did what to the ticket, and when. */
-export function TicketHistory({ ticket }: { ticket: Ticket }) {
+type TicketHistoryProps = {
+  ticket: Ticket;
+  now: number;
+  /** What else can be done with the ticket, beside the title. */
+  children?: ReactNode;
+};
+
+/** Who did what to the ticket, and when. Closed until someone asks. */
+export function TicketHistory({ ticket, now, children }: TicketHistoryProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const panelId = useId();
+  const { intakeAt, timeZone } = ticket;
   const history = toHistory(ticket);
+  const [last] = history;
 
   return (
     <section
-      aria-labelledby="history-heading"
-      className="flex flex-col gap-3 border-t pt-6"
+      aria-label="History"
+      className="@container flex flex-col gap-4 @2xl:gap-5"
     >
-      <h2 id="history-heading" className="text-lg font-medium">
-        History
-      </h2>
-      {history.length === 0 ? (
-        <p className="text-muted-foreground">
-          Nothing has happened since intake.
-        </p>
-      ) : (
-        <ol className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 @2xl:flex-row @2xl:flex-wrap @2xl:items-center @2xl:gap-x-6">
+        <h2 className="min-w-0">
+          <Button
+            variant="link"
+            size="inline"
+            className="min-h-11 max-w-full text-left whitespace-normal"
+            aria-expanded={isOpen}
+            aria-controls={panelId}
+            onClick={() => setIsOpen((open) => !open)}
+          >
+            <span>
+              History{" "}
+              <span className="ml-1 font-normal text-muted-foreground">
+                {last ? (
+                  <>
+                    {history.length === 1
+                      ? "1 entry"
+                      : `${history.length} entries`}
+                    {isOpen ? null : (
+                      <>
+                        , last{" "}
+                        <span className="hidden @2xl:inline">
+                          by {last.staffName}{" "}
+                        </span>
+                        {describePast(last.at, timeZone, now)}
+                      </>
+                    )}
+                  </>
+                ) : (
+                  "Nothing since intake"
+                )}
+              </span>
+            </span>
+            {isOpen ? (
+              <ChevronUpIcon aria-hidden="true" />
+            ) : (
+              <ChevronDownIcon aria-hidden="true" />
+            )}
+          </Button>
+        </h2>
+        {children}
+      </div>
+      <div
+        id={panelId}
+        hidden={!isOpen}
+        className="rounded-lg bg-card px-4 @2xl:px-6"
+      >
+        <ol className="divide-y">
           {history.map(({ actionId, title, details, staffName, at }) => (
-            <li key={actionId}>
-              <p>{title}</p>
-              {details.map((detail) => (
-                <p key={detail} className="break-words">
-                  {detail}
-                </p>
-              ))}
-              <p className="text-sm text-muted-foreground">
-                {staffName}, {formatShopTime(at, ticket.timeZone)}
+            <li
+              key={actionId}
+              className="flex flex-col gap-1 py-3 @2xl:flex-row @2xl:items-baseline @2xl:justify-between @2xl:gap-6"
+            >
+              <div className="min-w-0">
+                <p className="font-semibold">{title}</p>
+                {details.map((detail) => (
+                  <p key={detail} className="break-words">
+                    {detail}
+                  </p>
+                ))}
+              </div>
+              <p className="shrink-0 text-muted-foreground">
+                {describeStaffMoment(staffName, at, timeZone, now)}
               </p>
             </li>
           ))}
+          <li className="flex flex-col gap-1 py-3 @2xl:flex-row @2xl:items-baseline @2xl:justify-between @2xl:gap-6">
+            <p className="font-semibold">Taken in</p>
+            <p className="text-muted-foreground">
+              {formatShopTime(intakeAt, timeZone)}
+            </p>
+          </li>
         </ol>
-      )}
+      </div>
     </section>
   );
 }

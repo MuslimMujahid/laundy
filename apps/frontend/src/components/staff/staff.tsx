@@ -1,21 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { ChevronLeftIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { LoadFailure } from "@/components/shop/load-failure";
+import { Page, Panel } from "@/components/shop/page";
 import { StaleNotice } from "@/components/shop/stale-notice";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useStaffSave, type StaffSaveState } from "@/lib/hooks/use-staff-save";
 import { isRefused } from "@/lib/services/api/api";
-import type { StaffMember } from "@/lib/services/api/staff/staff.api";
 import { staffQueryOptions } from "@/lib/services/api/staff/staff.queries";
+import { cn } from "@/lib/utils/cn";
 import { AddStaffForm } from "./add-staff-form";
-import { StaffItem, type OpenPanel } from "./staff-item";
+import { StaffList } from "./staff-list";
 import { StaffOutcome } from "./staff-outcome";
-
-const BLOCKED_REASON_ID = "staff-blocked-reason";
+import { StaffPerson, type OpenPanel } from "./staff-person";
 
 type StaffProps = {
   membershipId: string;
@@ -26,7 +26,13 @@ type StaffProps = {
 
 /** One at a time, so it is always clear what a result is about. */
 type Opened =
-  { panel: "add" } | { panel: OpenPanel; staffId: string; revision: number };
+  | { kind: "add" }
+  | {
+      kind: "person";
+      staffId: string;
+      /** Started from this revision of the person. */
+      panel: { name: OpenPanel; revision: number } | null;
+    };
 
 /** Where the owner decides who gets access, and to what. */
 export function Staff({ membershipId, hasSecondFactor, timeZone }: StaffProps) {
@@ -35,149 +41,185 @@ export function Staff({ membershipId, hasSecondFactor, timeZone }: StaffProps) {
   const contentRef = useRef<HTMLElement>(null);
   const focusHandlers = useFocusRecovery(contentRef);
   const [opened, setOpened] = useState<Opened | null>(null);
+  /** Who or what was open before, which gets the keyboard focus back. */
+  const [lastOpened, setLastOpened] = useState<Opened | null>(null);
 
   const { state, add, changeAccess, resetSecondFactor, checkAgain, clear } =
-    useStaffSave(membershipId, () => setOpened(null));
+    useStaffSave(membershipId, (added) =>
+      setOpened({ kind: "person", staffId: added.membershipId, panel: null }),
+    );
 
   // An answer such as 403 replaces the list shown before.
   const staff = isRefused(staffQuery.error) ? undefined : staffQuery.data?.data;
   // While a first load is retried, the query forgets that it ever failed.
   const hasFailed = !staff && staffQuery.errorUpdateCount > 0;
   const blockedReason = getBlockedReason(state, isOnline);
-  const isAdding = opened?.panel === "add";
-
-  const changedId =
-    state.step !== "idle" && "staffId" in state.request
-      ? state.request.staffId
-      : null;
-
-  const outcome = <StaffOutcome state={state} onCheckAgain={checkAgain} />;
+  const isAdding = opened?.kind === "add";
+  const openId = opened?.kind === "person" ? opened.staffId : null;
+  const member = staff?.find((one) => one.membershipId === openId);
 
   function open(next: Opened | null) {
     clear();
+    setLastOpened(opened);
     setOpened(next);
   }
 
   /** Closed once another owner changed what the form started from. */
-  function getOpenPanel({ membershipId: id, revision }: StaffMember) {
-    return opened !== null &&
-      opened.panel !== "add" &&
-      opened.staffId === id &&
-      opened.revision === revision
-      ? opened.panel
+  const openPanel =
+    opened?.kind === "person" && opened.panel?.revision === member?.revision
+      ? (opened.panel?.name ?? null)
       : null;
+
+  if (!staff) {
+    return (
+      <Page>
+        <h1 className="text-2xl font-bold lg:text-3xl">Staff</h1>
+        {hasFailed || !isOnline ? (
+          <LoadFailure
+            title="Couldn't load the staff"
+            error={staffQuery.error}
+            isRetrying={staffQuery.isFetching}
+            onRetry={() => void staffQuery.refetch()}
+          />
+        ) : (
+          <p aria-busy="true">Loading staff…</p>
+        )}
+      </Page>
+    );
   }
 
+  const isListOnly = !isAdding && !member;
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h1 className="text-2xl">Staff</h1>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <section
-          ref={contentRef}
-          aria-label="Staff"
-          tabIndex={-1}
-          className="flex flex-col gap-6 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-offset-8"
-          {...focusHandlers}
-        >
-          {!staff && !hasFailed && isOnline ? (
-            <p aria-busy="true">Loading staff…</p>
-          ) : null}
+    <section
+      ref={contentRef}
+      aria-label="Staff"
+      tabIndex={-1}
+      className="flex flex-1 flex-col outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:flex-row"
+      {...focusHandlers}
+    >
+      <div
+        className={cn(
+          "flex-col lg:flex lg:w-[35%] lg:max-w-125 lg:min-w-88 lg:shrink-0 lg:bg-card",
+          // There is no room for both on a phone.
+          isListOnly ? "flex" : "hidden",
+        )}
+      >
+        <div className="flex items-center justify-between gap-4 p-4 pt-6 lg:border-b lg:px-6 lg:py-5">
+          <h1 className="text-2xl font-bold">Staff</h1>
+          <Button
+            // The form is gone, and the keyboard focus with it.
+            key={lastOpened?.kind === "add" && isListOnly ? "return" : "start"}
+            autoFocus={lastOpened?.kind === "add" && isListOnly}
+            onClick={() => open({ kind: "add" })}
+          >
+            Add someone
+          </Button>
+        </div>
+        <StaffList
+          staff={staff}
+          ownMembershipId={membershipId}
+          openId={openId}
+          returnToId={
+            isListOnly && lastOpened?.kind === "person"
+              ? lastOpened.staffId
+              : null
+          }
+          onOpen={(staffId) => open({ kind: "person", staffId, panel: null })}
+        />
+      </div>
 
-          {staff && (!isOnline || staffQuery.isError) ? (
-            <StaleNotice
-              confirmedAt={staffQuery.dataUpdatedAt}
-              timeZone={timeZone}
+      <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 pt-2 pb-8 lg:gap-5 lg:px-8 lg:pt-8">
+        {isListOnly ? null : (
+          <Button
+            variant="link"
+            size="inline"
+            className="min-h-11 self-start lg:hidden"
+            onClick={() => open(null)}
+          >
+            <ChevronLeftIcon aria-hidden="true" />
+            All staff
+          </Button>
+        )}
+
+        {!isOnline || staffQuery.isError ? (
+          <StaleNotice
+            confirmedAt={staffQuery.dataUpdatedAt}
+            timeZone={timeZone}
+          />
+        ) : null}
+
+        <StaffOutcome state={state} onCheckAgain={checkAgain} />
+
+        {isAdding ? (
+          <Panel>
+            <AddStaffForm
+              blockedReason={blockedReason}
+              onCancel={() => open(null)}
+              onSubmit={add}
             />
-          ) : null}
+          </Panel>
+        ) : null}
 
-          {hasFailed || (!staff && !isOnline) ? (
-            <LoadFailure
-              title="Couldn't load the staff"
-              error={staffQuery.error}
-              isRetrying={staffQuery.isFetching}
-              onRetry={() => void staffQuery.refetch()}
-            />
-          ) : null}
+        {member ? (
+          <StaffPerson
+            key={member.membershipId}
+            member={member}
+            ownMembershipId={membershipId}
+            canLetOwnersIn={hasSecondFactor}
+            timeZone={timeZone}
+            openPanel={openPanel}
+            blockedReason={blockedReason}
+            onOpen={(name) =>
+              open({
+                kind: "person",
+                staffId: member.membershipId,
+                panel: name && { name, revision: member.revision },
+              })
+            }
+            onChange={(access) =>
+              changeAccess({
+                staffId: member.membershipId,
+                expectedRevision: member.revision,
+                ...access,
+              })
+            }
+            onResetSecondFactor={async () => {
+              await resetSecondFactor(member.membershipId);
 
-          {staff ? (
-            <>
-              <p
-                id={BLOCKED_REASON_ID}
-                role="status"
-                className="text-sm text-muted-foreground empty:hidden"
-              >
-                {blockedReason}
-              </p>
+              setOpened({
+                kind: "person",
+                staffId: member.membershipId,
+                panel: null,
+              });
+            }}
+          />
+        ) : null}
 
-              {hasSecondFactor ? null : (
-                <p className="text-sm text-muted-foreground">
-                  To give someone the owner role, or an owner a password link,
-                  you need <Link to="/two-step">two-step sign-in</Link>.
-                </p>
-              )}
+        {isListOnly ? (
+          <div className="hidden max-w-120 flex-col gap-2 p-8 lg:m-auto lg:flex">
+            <h2 className="text-2xl font-bold">Choose someone</h2>
+            <p className="text-lg text-muted-foreground">
+              Then you can change what they do, or give them a password link.
+            </p>
+          </div>
+        ) : null}
 
-              {isAdding ? (
-                <AddStaffForm
-                  blockedReason={blockedReason}
-                  blockedReasonId={BLOCKED_REASON_ID}
-                  onCancel={() => open(null)}
-                  onSubmit={add}
-                />
-              ) : (
-                <Button
-                  className="self-start"
-                  onClick={() => open({ panel: "add" })}
-                >
-                  Add someone
-                </Button>
-              )}
-
-              {changedId === null ? outcome : null}
-
-              <ul className="flex flex-col divide-y">
-                {staff.map((member) => (
-                  <StaffItem
-                    key={member.membershipId}
-                    member={member}
-                    ownMembershipId={membershipId}
-                    canLetOwnersIn={hasSecondFactor}
-                    timeZone={timeZone}
-                    openPanel={getOpenPanel(member)}
-                    blockedReason={blockedReason}
-                    blockedReasonId={BLOCKED_REASON_ID}
-                    outcome={changedId === member.membershipId ? outcome : null}
-                    onOpen={(panel) =>
-                      open(
-                        panel && {
-                          panel,
-                          staffId: member.membershipId,
-                          revision: member.revision,
-                        },
-                      )
-                    }
-                    onChange={(access) =>
-                      changeAccess({
-                        staffId: member.membershipId,
-                        expectedRevision: member.revision,
-                        ...access,
-                      })
-                    }
-                    onResetSecondFactor={async () => {
-                      await resetSecondFactor(member.membershipId);
-                      setOpened(null);
-                    }}
-                  />
-                ))}
-              </ul>
-            </>
-          ) : null}
-        </section>
-      </CardContent>
-    </Card>
+        {hasSecondFactor ? null : (
+          <p className="text-muted-foreground">
+            To give someone the owner role, or an owner a password link, you
+            need{" "}
+            <Link
+              to="/two-step"
+              className="font-semibold underline underline-offset-4"
+            >
+              two-step sign-in
+            </Link>
+            .
+          </p>
+        )}
+      </div>
+    </section>
   );
 }
 

@@ -1,6 +1,5 @@
-import { useState, type Ref } from "react";
+import { useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useOpenForm } from "@/lib/hooks/use-open-form";
 import { useTicketChange } from "@/lib/hooks/use-ticket-change";
@@ -14,65 +13,18 @@ import {
 } from "@/lib/services/api/tickets/tickets.queries";
 import { formatRupiah } from "@/lib/utils/pricing";
 import { formatShopTime } from "@/lib/utils/shop-time";
+import { getBlockedReason } from "./blocked-reason";
 import { CancellationForm } from "./cancellation-form";
 import { ChangeOutcome } from "./change-outcome";
 import { CorrectionForm, type CorrectionValues } from "./correction-form";
-import { singlePress } from "@/components/forms/single-press";
 import { TicketSection } from "./ticket-section";
+import { WorkPart } from "./work-card";
 
-const BLOCKED_REASON_ID = "correction-blocked-reason";
-
-type OrderForm = "correct" | "cancel";
+export type OrderForm = "correct" | "cancel";
 
 /** With `lines` this corrects the ticket, and without them it is cancelled. */
 export type OrderChange = Pick<CancelTicketVariables, "expectedRevision"> &
   (CorrectionValues | { reason: string; lines?: undefined });
-
-type OrderChanger = ReturnType<typeof useOrderChange>;
-
-/** Kept by the page, because an unknown total also stops the payment. */
-export function useOrderChange(ticket: Ticket, membershipId: string) {
-  const { mutateAsync: correctTicket } = useCorrectTicket();
-  const { mutateAsync: cancelTicket } = useCancelTicket();
-
-  return useTicketChange<OrderChange>({
-    ticket,
-    membershipId,
-    send: (change) =>
-      change.lines === undefined ? cancelTicket(change) : correctTicket(change),
-  });
-}
-
-/** Tells everyone that nothing is left to do for this order. */
-export function CancelledNotice({
-  ticket: { cancellation, timeZone },
-  ref,
-}: {
-  ticket: Ticket;
-  ref: Ref<HTMLDivElement>;
-}) {
-  return cancellation ? (
-    <Alert
-      ref={ref}
-      tabIndex={-1}
-      variant="destructive"
-      className="outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
-    >
-      <AlertTitle>This order was cancelled</AlertTitle>
-      <AlertDescription>
-        <p>
-          Don&apos;t work on it or take a payment. Laundy no longer tracks this
-          laundry, and the owner gives it back to the customer.
-        </p>
-        <p className="break-words">Reason: {cancellation.reason}</p>
-        <p>
-          {cancellation.staffName},{" "}
-          {formatShopTime(cancellation.cancelledAt, timeZone)}
-        </p>
-      </AlertDescription>
-    </Alert>
-  ) : null;
-}
 
 /** Why the owner can't correct or cancel this ticket any more, or null. */
 function getClosedReason({
@@ -98,151 +50,177 @@ function getClosedReason({
     : null;
 }
 
-type TicketCorrectionsProps = {
+type OrderWorkOptions = {
   ticket: Ticket;
-  change: OrderChanger;
+  membershipId: string;
+  /** Whether this is the owner, in a session at the shop. */
+  isOwnerAtShop: boolean;
   /** Whether this shop's corrections go through this app. */
   isWebOnly: boolean;
 };
 
-/** How the owner puts an unpaid ticket right, or calls the order off. */
-export function TicketCorrections({
+export type OrderWork = ReturnType<typeof useOrderWork>;
+
+/** Kept by the page, because an unknown total also stops the payment. */
+export function useOrderWork({
   ticket,
-  change: { state, save, checkAgain },
+  membershipId,
+  isOwnerAtShop,
   isWebOnly,
-}: TicketCorrectionsProps) {
+}: OrderWorkOptions) {
+  const { mutateAsync: correctTicket } = useCorrectTicket();
+  const { mutateAsync: cancelTicket } = useCancelTicket();
   const isOnline = useIsOnline();
+
+  const { state, save, checkAgain } = useTicketChange<OrderChange>({
+    ticket,
+    membershipId,
+    send: (change) =>
+      change.lines === undefined ? cancelTicket(change) : correctTicket(change),
+  });
+
   const saved = state.step === "idle" ? state.saved : null;
 
   // What was typed since an attempt that arrived late isn't part of it.
   const isLate = state.step === "idle" && state.isLate;
-  const { openForm, setOpenForm } = useOpenForm(isLate ? null : saved);
+  const forms = useOpenForm(isLate ? null : saved);
 
   // What the owner bases the change on, even if the ticket changes meanwhile.
   const [openedOn, setOpenedOn] = useState(ticket);
 
   const closedReason = getClosedReason(ticket);
-
-  const outcome = (
-    <ChangeOutcome
-      state={state}
-      unknown={{
-        title: "Outcome unknown",
-        advice:
-          state.step === "unknown" && state.change.lines === undefined
-            ? "This cancellation may or may not have been saved. Don't work on the laundry or take a payment until this has been checked."
-            : "This correction may or may not have been saved. Don't take a payment until this has been checked, because the total may have changed.",
-      }}
-      onCheckAgain={checkAgain}
-      canTryAgain={closedReason === null}
-    />
-  );
-
-  if (!isWebOnly || closedReason) {
-    return (
-      <TicketSection title="Corrections">
-        {outcome}
-        <p>
-          {closedReason ??
-            "Corrections are made on this shop's designated phone."}
-        </p>
-      </TicketSection>
-    );
-  }
-
-  const open = (form: OrderForm) => {
-    setOpenedOn(ticket);
-    setOpenForm(form);
-  };
+  const canChange = isOwnerAtShop && isWebOnly && closedReason === null;
+  const openForm = canChange ? (forms.openForm as OrderForm | null) : null;
 
   const isOutdated = openForm !== null && openedOn.revision !== ticket.revision;
+  const isUncertain = state.step === "saving" || state.step === "unknown";
 
-  const blockedReason =
-    getBlockedReason(state.step, isOnline) ??
-    (isOutdated
-      ? "This ticket was corrected after you opened this. Go back, then start again from the new values."
-      : null);
-
-  const frame = {
-    blockedReason,
-    blockedReasonId: BLOCKED_REASON_ID,
-    onCancel: () => setOpenForm(null),
+  return {
+    state,
+    save,
+    checkAgain,
+    isOwnerAtShop,
+    canChange,
+    /** Why an owner here can't change the order, or null. */
+    closedNote:
+      isOwnerAtShop && !canChange
+        ? (closedReason ??
+          "Corrections are made on this shop's designated phone.")
+        : null,
+    openForm,
+    closedForm: forms.closedForm,
+    openedOn,
+    open: (form: OrderForm) => {
+      setOpenedOn(ticket);
+      forms.setOpenForm(form);
+    },
+    close: () => forms.setOpenForm(null),
+    /** Whether a change was sent, but not yet known to be saved or refused. */
+    isUncertain,
+    isCancelUncertain:
+      isUncertain && "change" in state && state.change.lines === undefined,
+    /** Whether this page has just corrected the ticket. */
+    isCorrected: Boolean(saved?.lines) && openForm === null,
+    blockedReason:
+      getBlockedReason(
+        state.step,
+        isOnline,
+        "You can go on once the last change has been checked.",
+      ) ??
+      (isOutdated
+        ? "This ticket was corrected after you opened this. Go back, then start again from the new values."
+        : null),
   };
+}
+
+/** Tells everyone that nothing is left to do for this order. */
+export function CancelledNotice({
+  ticket: { cancellation, timeZone },
+}: {
+  ticket: Ticket;
+}) {
+  return cancellation ? (
+    <Alert variant="destructive" className="rounded-none">
+      <AlertTitle>This order was cancelled</AlertTitle>
+      <AlertDescription>
+        <p>
+          Don&apos;t work on it or take a payment. Laundy no longer tracks this
+          laundry, and the owner gives it back to the customer.
+        </p>
+        <p>Reason: {cancellation.reason}</p>
+        <p>
+          {cancellation.staffName},{" "}
+          {formatShopTime(cancellation.cancelledAt, timeZone)}
+        </p>
+      </AlertDescription>
+    </Alert>
+  ) : null;
+}
+
+type TicketCorrectionsProps = { ticket: Ticket; work: OrderWork };
+
+/** How the owner puts an unpaid ticket right, or calls the order off. */
+export function TicketCorrections({ ticket, work }: TicketCorrectionsProps) {
+  const { state, save, openForm, openedOn, blockedReason, isCorrected } = work;
+
+  if (
+    !work.isOwnerAtShop ||
+    (openForm === null && !isCorrected && state.step === "idle")
+  ) {
+    return null;
+  }
 
   const isLost = ticket.holds.some(
     ({ kind, resolution }) => kind === "lost_ticket" && !resolution,
   );
 
-  const savedMessage =
-    saved?.lines && openForm === null
-      ? `The correction was saved. The total is ${formatRupiah(ticket.totalIdr)}.`
-      : null;
+  const frame = { blockedReason, onCancel: work.close };
 
   return (
-    <TicketSection title="Corrections">
-      {outcome}
+    <TicketSection title="Corrections" isTitleHidden>
+      <ChangeOutcome
+        state={state}
+        unknown={{
+          title: "Outcome unknown",
+          advice:
+            state.step === "unknown" && state.change.lines === undefined
+              ? "This cancellation may or may not have been saved. Don't work on the laundry or take a payment until this has been checked."
+              : "This correction may or may not have been saved. Don't take a payment until this has been checked, because the total may have changed.",
+        }}
+        onCheckAgain={work.checkAgain}
+        canTryAgain={work.canChange}
+      />
+      {isCorrected ? (
+        <Alert variant="success" role="status" className="rounded-none">
+          <AlertTitle>The correction was saved</AlertTitle>
+          <AlertDescription>
+            The total is {formatRupiah(ticket.totalIdr)}.
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {openForm === "correct" ? (
-        <CorrectionForm
-          ticket={openedOn}
-          isCustomerFixed={isLost}
-          onSubmit={(values) =>
-            save({ ...values, expectedRevision: openedOn.revision })
-          }
-          {...frame}
-        />
+        <WorkPart>
+          <CorrectionForm
+            ticket={openedOn}
+            isCustomerFixed={isLost}
+            onSubmit={(values) =>
+              save({ ...values, expectedRevision: openedOn.revision })
+            }
+            {...frame}
+          />
+        </WorkPart>
       ) : null}
       {openForm === "cancel" ? (
-        <CancellationForm
-          reference={ticket.reference}
-          onSubmit={(values) =>
-            save({ ...values, expectedRevision: openedOn.revision })
-          }
-          {...frame}
-        />
+        <WorkPart>
+          <CancellationForm
+            reference={ticket.reference}
+            onSubmit={(values) =>
+              save({ ...values, expectedRevision: openedOn.revision })
+            }
+            {...frame}
+          />
+        </WorkPart>
       ) : null}
-      {openForm === null ? (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            focusableWhenDisabled
-            disabled={blockedReason !== null}
-            aria-describedby={BLOCKED_REASON_ID}
-            {...singlePress(() => open("correct"))}
-          >
-            Correct this ticket
-          </Button>
-          <Button
-            variant="outline"
-            focusableWhenDisabled
-            disabled={blockedReason !== null}
-            aria-describedby={BLOCKED_REASON_ID}
-            {...singlePress(() => open("cancel"))}
-          >
-            Cancel this order
-          </Button>
-        </div>
-      ) : null}
-      <p
-        id={BLOCKED_REASON_ID}
-        role="status"
-        className="text-sm text-muted-foreground"
-      >
-        {blockedReason ?? savedMessage}
-      </p>
     </TicketSection>
   );
-}
-
-function getBlockedReason(step: string, isOnline: boolean): string | null {
-  if (step === "saving") {
-    return "Saving…";
-  }
-
-  if (step === "unknown") {
-    return "You can go on once the last change has been checked.";
-  }
-
-  return isOnline
-    ? null
-    : "Disconnected. Nothing can be changed until the connection is back.";
 }

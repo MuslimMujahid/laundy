@@ -12,6 +12,8 @@ export function toListedTicket(ticket: TicketSummary, now: Date) {
     intakeAt: ticket.intakeAt,
     promisedAt: ticket.promisedAt,
     timeZone: ticket.timeZone,
+    totalIdr: ticket.totalIdr,
+    isPaid: ticket.payment !== null,
     readyAt: ticket.readyAt,
     collectedAt: ticket.collectedAt,
     cancelledAt: ticket.cancelledAt,

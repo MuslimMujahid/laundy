@@ -164,12 +164,12 @@ export function describeDropped(
   });
 }
 
-/** Whether a price was typed that can't be read, or not yet. */
-export const hasUnreadablePrice = (
+/** The services with a price that can't be read, or not yet. */
+export const listUnreadable = (
   { prices, stopped }: PriceInput,
   services: ServiceRate[],
-): boolean =>
-  services.some(({ serviceId }) => {
+): ServiceRate[] =>
+  services.filter(({ serviceId }) => {
     const text = prices[serviceId];
 
     return (

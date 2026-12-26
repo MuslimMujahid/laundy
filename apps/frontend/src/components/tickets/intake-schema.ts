@@ -9,7 +9,7 @@ import { shopTimeToInstant } from "@/lib/utils/shop-time";
 export type IntakeInput = {
   customerName: string;
   customerPhone: string;
-  /** The value of a `datetime-local` input, on the shop's clock. */
+  /** Such as "2026-12-27T17:00", on the shop's clock. */
   promisedAt: string;
   /** What staff typed for each service ID. Blank means not ordered. */
   quantities: Record<string, string>;

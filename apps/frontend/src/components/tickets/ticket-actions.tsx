@@ -1,0 +1,92 @@
+import { singlePress } from "@/components/forms/single-press";
+import { Button } from "@/components/ui/button";
+import type { OrderForm, OrderWork } from "./ticket-corrections";
+import { NEW_HOLD, type HoldWork } from "./ticket-holds";
+
+const BLOCKED_REASON_ID = "ticket-actions-blocked-reason";
+
+const ORDER_ACTIONS: { form: OrderForm; label: string }[] = [
+  { form: "correct", label: "Correct this ticket" },
+  { form: "cancel", label: "Cancel this order" },
+];
+
+type TicketActionsProps = {
+  holdWork: HoldWork;
+  orderWork: OrderWork;
+  /** Call before a form opens. */
+  onOpen: () => void;
+};
+
+/** What isn't part of the ordinary way of a ticket. */
+export function TicketActions({
+  holdWork,
+  orderWork,
+  onOpen,
+}: TicketActionsProps) {
+  const { canAdd, openHolds } = holdWork;
+  const { canChange, closedNote } = orderWork;
+
+  if (!canAdd && !canChange) {
+    return closedNote ? (
+      <p className="text-sm text-muted-foreground @2xl:ml-auto @2xl:max-w-105 @2xl:text-right">
+        {closedNote}
+      </p>
+    ) : null;
+  }
+
+  const blockedReason =
+    (canAdd ? holdWork.blockedReason : null) ??
+    (canChange ? orderWork.blockedReason : null);
+
+  return (
+    <div className="flex flex-col gap-2 @2xl:ml-auto @2xl:items-end">
+      <div className="flex flex-col gap-3 @2xl:flex-row @2xl:flex-wrap @2xl:justify-end">
+        {canAdd ? (
+          <Button
+            variant="outline"
+            focusableWhenDisabled
+            autoFocus={holdWork.closedForm === NEW_HOLD}
+            disabled={holdWork.blockedReason !== null}
+            aria-describedby={BLOCKED_REASON_ID}
+            {...singlePress(() => {
+              onOpen();
+              holdWork.setOpenForm(NEW_HOLD);
+            })}
+          >
+            {openHolds.length > 0 ? "Add another hold" : "Put on hold"}
+          </Button>
+        ) : null}
+        {canChange
+          ? ORDER_ACTIONS.map(({ form, label }) => (
+              <Button
+                key={form}
+                variant="outline"
+                focusableWhenDisabled
+                autoFocus={orderWork.closedForm === form}
+                disabled={orderWork.blockedReason !== null}
+                aria-describedby={BLOCKED_REASON_ID}
+                {...singlePress(() => {
+                  onOpen();
+                  orderWork.open(form);
+                })}
+              >
+                {label}
+              </Button>
+            ))
+          : null}
+      </div>
+      <p
+        id={BLOCKED_REASON_ID}
+        role="status"
+        className="text-sm text-muted-foreground empty:absolute @2xl:text-right"
+      >
+        {blockedReason}
+      </p>
+      {closedNote ? (
+        <p className="text-sm text-muted-foreground @2xl:max-w-105 @2xl:text-right">
+          {closedNote}
+        </p>
+      ) : null}
+    </div>
+  );
+}

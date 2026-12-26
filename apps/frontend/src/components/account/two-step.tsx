@@ -3,10 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import type { SecondFactor } from "@/lib/services/api/second-factor/second-factor.api";
 import { secondFactorQueryOptions } from "@/lib/services/api/second-factor/second-factor.queries";
+import { cn } from "@/lib/utils/cn";
 import { NewPhone } from "./new-phone";
 import { SetUpTwoStep } from "./set-up-two-step";
 
@@ -19,71 +20,71 @@ type TwoStepProps = {
 export function TwoStep({ session }: TwoStepProps) {
   const query = useQuery(secondFactorQueryOptions());
   const status = query.data?.data;
+  const isRemote = session?.context === "remote";
   const [hasEndedOldPhone, setHasEndedOldPhone] = useState(false);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h1 className="text-2xl">Two-step sign-in</h1>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        {query.isPending && query.errorUpdateCount === 0 ? (
-          <p aria-busy="true">Loading…</p>
-        ) : null}
+    <>
+      <h1 className="text-2xl font-bold lg:text-3xl">Two-step sign-in</h1>
+      {query.isPending && query.errorUpdateCount === 0 ? (
+        <p aria-busy="true">Loading…</p>
+      ) : null}
 
-        {!status && query.errorUpdateCount > 0 ? (
-          <LoadFailure
-            title="Couldn't load this"
-            error={query.error}
-            isRetrying={query.isFetching}
-            onRetry={() => void query.refetch()}
-          />
-        ) : null}
+      {!status && query.errorUpdateCount > 0 ? (
+        <LoadFailure
+          title="Couldn't load this"
+          error={query.error}
+          isRetrying={query.isFetching}
+          onRetry={() => void query.refetch()}
+        />
+      ) : null}
 
-        {status?.isOn ? (
-          <>
-            <Alert role="status">
-              <AlertTitle>Two-step sign-in is on</AlertTitle>
-              <AlertDescription>
-                <p>
-                  You sign in with your password and a code from your phone. You
-                  can also do so outside the shop.
-                </p>
-                {session?.context === "remote" ? (
-                  <p>
-                    Are you at a computer that stays in the shop?{" "}
-                    <Link to="/computers">Register it</Link>, so that the staff
-                    can work on it.
-                  </p>
-                ) : null}
-              </AlertDescription>
-            </Alert>
-            {session?.secondFactor ? (
-              <NewPhone
-                membershipId={session.membershipId}
-                onEnded={() => setHasEndedOldPhone(true)}
-              />
-            ) : null}
-          </>
-        ) : null}
-
-        {status && !status.isOn && hasEndedOldPhone ? (
-          <Alert role="status">
-            <AlertTitle>Your old phone no longer works</AlertTitle>
-            <AlertDescription>
-              Set up the new one now, before you leave this page. Otherwise you
-              need a new password link for it.
+      {status?.isOn ? (
+        <>
+          <Alert role="status" variant="success">
+            <AlertTitle>Two-step sign-in is on</AlertTitle>
+            <AlertDescription className="flex flex-col items-start gap-3">
+              <p>
+                You sign in with your password and a code from your phone. You
+                can also do so outside the shop.
+                {isRemote
+                  ? " Are you at a computer that stays in the shop? Register it, so that the staff can work on it."
+                  : null}
+              </p>
+              {isRemote ? (
+                <Link
+                  to="/computers"
+                  data-slot="button"
+                  className={cn(buttonVariants({ variant: "outline" }))}
+                >
+                  Register this computer
+                </Link>
+              ) : null}
             </AlertDescription>
           </Alert>
-        ) : null}
+          {session?.secondFactor ? (
+            <NewPhone
+              membershipId={session.membershipId}
+              onEnded={() => setHasEndedOldPhone(true)}
+            />
+          ) : null}
+        </>
+      ) : null}
 
-        {status && !status.isOn ? (
-          <SetUp setUp={status.setUp} startsFocused={hasEndedOldPhone} />
-        ) : null}
-      </CardContent>
-    </Card>
+      {status && !status.isOn && hasEndedOldPhone ? (
+        <Alert role="status">
+          <AlertTitle>Your old phone no longer works</AlertTitle>
+          <AlertDescription>
+            Set up the new one now, before you leave this page. Otherwise you
+            need a new password link for it.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {status && !status.isOn ? (
+        <SetUp setUp={status.setUp} startsFocused={hasEndedOldPhone} />
+      ) : null}
+    </>
   );
 }
 

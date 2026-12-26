@@ -239,7 +239,9 @@ describe("when it is on", () => {
     screen.getByText("Two-step sign-in is on");
 
     expect(
-      screen.getByRole("link", { name: "Register it" }).getAttribute("href"),
+      screen
+        .getByRole("link", { name: "Register this computer" })
+        .getAttribute("href"),
     ).toBe("/computers");
   });
 
@@ -283,6 +285,6 @@ describe("when it is on", () => {
     await openPage();
     screen.getByText("Two-step sign-in is on");
     expect(screen.queryByText("Set up another phone")).toBeNull();
-    expect(screen.queryByText("Register it")).toBeNull();
+    expect(screen.queryByText("Register this computer")).toBeNull();
   });
 });

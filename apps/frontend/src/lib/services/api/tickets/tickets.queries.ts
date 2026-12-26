@@ -15,6 +15,7 @@ import {
   createTicket,
   getAction,
   getTicketByReference,
+  getTicketCounts,
   getTicketList,
   openHold,
   recordPayment,
@@ -32,8 +33,13 @@ export const ticketQueryKeys = {
     [...ticketQueryKeys.all, "by-reference", reference] as const,
   list: (variables: TicketListVariables) =>
     [...ticketQueryKeys.all, "list", variables] as const,
+  counts: (membershipId: string) =>
+    [...ticketQueryKeys.all, "counts", membershipId] as const,
   search: (variables: TicketSearchVariables) =>
     [...ticketQueryKeys.all, "search", variables] as const,
+  /** What this person looks for, not what was found. */
+  searchText: (membershipId: string) =>
+    [...ticketQueryKeys.all, "search-text", membershipId] as const,
   action: (actionId: string) =>
     [...ticketQueryKeys.all, "action", actionId] as const,
 };
@@ -117,6 +123,21 @@ export async function showChangedTicket(
       ? shown
       : response,
   );
+
+  void refreshTicketLists(queryClient);
+}
+
+/** Loads the lists and results that are on the page again. */
+export async function refreshTicketLists(
+  queryClient: QueryClient,
+): Promise<void> {
+  await Promise.all(
+    ["list", "counts", "search"].map((kind) =>
+      queryClient.invalidateQueries({
+        queryKey: [...ticketQueryKeys.all, kind],
+      }),
+    ),
+  );
 }
 
 /** A promise can pass while a list stays open, and only the server decides that. */
@@ -136,7 +157,14 @@ export const ticketListQueryOptions = (variables: TicketListVariables) =>
     ...REFRESH_EVERY_MINUTE,
   });
 
-/** Dropped as soon as it isn't shown, so no search text stays in memory. */
+export const ticketCountsQueryOptions = (membershipId: string) =>
+  queryOptions({
+    queryKey: ticketQueryKeys.counts(membershipId),
+    queryFn: () => getTicketCounts({ membershipId }),
+    ...REFRESH_EVERY_MINUTE,
+  });
+
+/** Dropped as soon as it isn't shown, so no old results stay in memory. */
 export const ticketSearchQueryOptions = (variables: TicketSearchVariables) =>
   queryOptions({
     queryKey: ticketQueryKeys.search(variables),

@@ -1,49 +1,130 @@
-import { memo, useId } from "react";
-import { TicketCard } from "@/components/tickets/ticket-card";
-import type { OverviewList } from "@/lib/services/api/overview/overview.api";
+import { useId } from "react";
+import {
+  describeWarnings,
+  describeWork,
+} from "@/components/tickets/describe-work";
+import type {
+  OverviewList,
+  OverviewTicket,
+} from "@/lib/services/api/overview/overview.api";
+import { cn } from "@/lib/utils/cn";
 
 type OverviewTicketsProps = {
   title: string;
   description?: string;
   list: OverviewList;
   empty?: string;
-  isOverdue?: boolean;
+  isUrgent?: boolean;
+  now: number;
+  /** When the ticket is due, or since when it waits. */
+  describeTime: (ticket: OverviewTicket) => string | null;
 };
 
-/** Remembered, because the page looks at the clock every few seconds. */
-export const OverviewTickets = memo(function OverviewTickets({
+/** One of the lists, under its number. */
+export function OverviewTickets({
   title,
   description,
   list: { total, tickets },
   empty,
-  isOverdue = false,
+  isUrgent = false,
+  now,
+  describeTime,
 }: OverviewTicketsProps) {
   const titleId = useId();
+  const isAlarming = isUrgent && total > 0;
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-3">
-      <h2 id={titleId} className="text-lg font-medium">
-        {title}
-      </h2>
-      {description ? <p>{description}</p> : null}
-      <p role="status" className="font-medium">
-        {/* Read aloud when it changes, without the title above it. */}
-        <span className="sr-only">{title}: </span>
-        {total === 0 ? empty : `Showing ${tickets.length} of ${total}`}
+    <section
+      aria-labelledby={titleId}
+      className="overflow-hidden rounded-lg bg-card"
+    >
+      <div
+        className={cn(
+          "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-4 lg:grid-cols-1 lg:pt-6",
+          isAlarming && "text-destructive",
+        )}
+      >
+        <p
+          aria-hidden="true"
+          className="col-start-2 row-start-1 text-2xl font-bold tabular-nums lg:col-start-1 lg:text-4xl"
+        >
+          {total}
+        </p>
+        <h2
+          id={titleId}
+          className="col-start-1 row-start-1 text-lg font-semibold lg:row-start-2"
+        >
+          {title}
+        </h2>
+        {description ? (
+          <p className="col-span-full mt-1 text-sm text-muted-foreground">
+            {description}
+          </p>
+        ) : null}
+      </div>
+      {/* Read aloud when it changes. The number itself isn't. */}
+      <p role="status" className="sr-only">
+        {title}: {total}
       </p>
+      {total === 0 ? <p className="border-t px-4 py-5">{empty}</p> : null}
       {tickets.length > 0 ? (
-        <ul className="flex flex-col gap-3">
+        <ul className="divide-y border-t">
           {tickets.map((ticket) => (
-            <TicketCard
+            <OverviewRow
               key={ticket.reference}
-              title={<span className="font-medium">{ticket.reference}</span>}
               ticket={ticket}
-              isOverdue={isOverdue}
-              since={ticket.readyAt}
+              time={describeTime(ticket)}
+              isLate={isUrgent}
+              now={now}
             />
           ))}
         </ul>
       ) : null}
+      {tickets.length > 0 && tickets.length < total ? (
+        <p className="border-t px-4 py-3 text-sm text-muted-foreground">
+          Showing {tickets.length} of {total}
+        </p>
+      ) : null}
     </section>
   );
-});
+}
+
+type OverviewRowProps = {
+  ticket: OverviewTicket;
+  time: string | null;
+  isLate: boolean;
+  now: number;
+};
+
+function OverviewRow({ ticket, time, isLate, now }: OverviewRowProps) {
+  const warnings = describeWarnings(ticket).join(", ");
+
+  return (
+    <li className="flex items-center gap-4 px-4 py-3">
+      <span className="tag-shape flex h-8 min-w-23 shrink-0 items-center justify-end pr-1.5 pl-5 font-bold [--tag-cut:0.75rem]">
+        {ticket.reference}
+      </span>{" "}
+      <div className="min-w-0">
+        <p className="break-words">
+          {ticket.status === "ready" ? "Ready" : describeWork(ticket, now)}{" "}
+        </p>
+        <p className="text-sm">
+          {warnings ? (
+            <span className="font-semibold text-destructive">{warnings} </span>
+          ) : null}
+          {time ? (
+            <span
+              className={
+                isLate
+                  ? "font-semibold text-destructive"
+                  : "text-muted-foreground"
+              }
+            >
+              {time}
+            </span>
+          ) : null}
+        </p>
+      </div>
+    </li>
+  );
+}

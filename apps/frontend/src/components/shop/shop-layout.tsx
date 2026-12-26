@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
-import { TicketLookup } from "@/components/tickets/ticket-lookup";
 import { AccessRefused } from "./access-refused";
+import { Page } from "./page";
+import { ShopHeader } from "./shop-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useIdleSignOut } from "@/lib/hooks/use-idle-sign-out";
@@ -15,14 +15,20 @@ import { shopSessionQueryOptions } from "@/lib/services/api/shop/shop.queries";
 /** Notices a session that ended while nobody asked for anything. */
 const RECHECK_EVERY_MS = 60_000;
 
-const NAV_LINK = "text-sm font-medium underline-offset-4 hover:underline";
-
 type ShopLayoutProps = {
-  children: (session: ShopSession) => ReactNode;
+  /** Whether phones show the search field above this page. */
+  hasSearchRow?: boolean;
+  children: (
+    session: ShopSession,
+    actions: { signOut: () => void },
+  ) => ReactNode;
 };
 
 /** The frame around every shop page. Renders the page once access is known. */
-export function ShopLayout({ children }: ShopLayoutProps) {
+export function ShopLayout({
+  children,
+  hasSearchRow = false,
+}: ShopLayoutProps) {
   const sessionQuery = useQuery({
     ...shopSessionQueryOptions(),
     refetchInterval: ({ state }) => (state.data ? RECHECK_EVERY_MS : false),
@@ -54,6 +60,15 @@ export function ShopLayout({ children }: ShopLayoutProps) {
     leave("/sign-in?reason=idle");
   });
 
+  function endSession() {
+    signOut.mutate(undefined, {
+      onSuccess: () => leave(),
+      // Only the reply may be lost. If the session has ended, this gets a
+      // 401 and the page is left as usual.
+      onError: () => void sessionQuery.refetch(),
+    });
+  }
+
   /**
    * Asking again forgets a refusal, and may not get an answer. Without this,
    * what an owner is setting up would disappear when they switch to another
@@ -73,60 +88,16 @@ export function ShopLayout({ children }: ShopLayoutProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-muted/40">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b bg-background px-6 py-3">
-        <Link to="/" className="font-semibold">
-          {session?.shop.name ?? "Laundy"}
-        </Link>
-        <div className="flex flex-wrap items-center gap-4">
-          {session?.context === "shop" ? (
-            <Link to="/tickets" className={NAV_LINK}>
-              Tickets
-            </Link>
-          ) : null}
-          {session?.context === "remote" ? (
-            <Link to="/" className={NAV_LINK}>
-              Overview
-            </Link>
-          ) : null}
-          {session?.roles.includes("owner") ? (
-            <>
-              <Link to="/prices" className={NAV_LINK}>
-                Prices
-              </Link>
-              <Link to="/staff" className={NAV_LINK}>
-                Staff
-              </Link>
-              <Link to="/computers" className={NAV_LINK}>
-                Computers
-              </Link>
-              <Link to="/two-step" className={NAV_LINK}>
-                {session.secondFactor
-                  ? "Two-step sign-in"
-                  : "Set up two-step sign-in"}
-              </Link>
-            </>
-          ) : null}
-          {session?.context === "shop" ? <TicketLookup /> : null}
-          <Button
-            variant="ghost"
-            disabled={signOut.isPending}
-            onClick={() =>
-              signOut.mutate(undefined, {
-                onSuccess: () => leave(),
-                // Only the reply may be lost. If the session has ended, this
-                // gets a 401 and the page is left as usual.
-                onError: () => void sessionQuery.refetch(),
-              })
-            }
-          >
-            {signOut.isPending ? "Signing out…" : "Sign out"}
-          </Button>
-        </div>
-      </header>
-      <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-6">
+    <div className="flex min-h-dvh flex-col">
+      <ShopHeader
+        session={session}
+        hasSearchRow={hasSearchRow}
+        isSigningOut={signOut.isPending}
+        onSignOut={endSession}
+      />
+      <main className="flex flex-1 flex-col">
         {signOut.isError ? (
-          <Alert variant="destructive">
+          <Alert variant="destructive" className="rounded-none">
             <AlertTitle>You may still be signed in</AlertTitle>
             <AlertDescription>
               The sign-out wasn&apos;t confirmed. Check the connection, then try
@@ -135,36 +106,43 @@ export function ShopLayout({ children }: ShopLayoutProps) {
           </Alert>
         ) : null}
 
-        {session ? children(session) : null}
+        {session ? children(session, { signOut: endSession }) : null}
 
-        {isRefused ? <AccessRefused error={refusal} /> : null}
+        {isRefused ? (
+          <Page>
+            <AccessRefused error={refusal} />
+          </Page>
+        ) : null}
 
         {sessionQuery.isError && !session && !isRefused ? (
-          <Alert variant="destructive">
-            <AlertTitle>Couldn&apos;t open the shop</AlertTitle>
-            <AlertDescription className="flex flex-col items-start gap-3">
-              <p>
-                {toApiError(sessionQuery.error, "Please try again").message}
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void sessionQuery.refetch()}
-              >
-                Try again
-              </Button>
-            </AlertDescription>
-          </Alert>
+          <Page>
+            <Alert variant="destructive">
+              <AlertTitle>Couldn&apos;t open the shop</AlertTitle>
+              <AlertDescription className="flex flex-col items-start gap-3">
+                <p>
+                  {toApiError(sessionQuery.error, "Please try again").message}
+                </p>
+                <Button
+                  variant="outline"
+                  onClick={() => void sessionQuery.refetch()}
+                >
+                  Try again
+                </Button>
+              </AlertDescription>
+            </Alert>
+          </Page>
         ) : null}
 
         {sessionQuery.isPending && !isRefused ? (
-          <p aria-busy="true">Loading…</p>
+          <Page>
+            <p aria-busy="true">Loading…</p>
+          </Page>
         ) : null}
       </main>
       {isWarning ? (
         <Alert
           variant="destructive"
-          className="fixed inset-x-4 bottom-4 mx-auto w-auto max-w-lg shadow-lg"
+          className="fixed inset-x-4 bottom-4 z-30 mx-auto w-auto max-w-155 border-[1.5px] border-destructive shadow-lg"
         >
           <AlertTitle>You will be signed out in a minute</AlertTitle>
           <AlertDescription>

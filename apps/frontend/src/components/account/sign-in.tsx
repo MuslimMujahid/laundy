@@ -78,7 +78,8 @@ export function SignIn({ wasIdle, onSignedIn }: SignInProps) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
+      <h1 className="text-3xl font-bold">Sign in to Laundy</h1>
       {notice ? (
         <Alert role="status">
           <AlertTitle>{NOTICES[notice].title}</AlertTitle>
@@ -98,7 +99,7 @@ export function SignIn({ wasIdle, onSignedIn }: SignInProps) {
           }
         }}
       />
-    </div>
+    </>
   );
 }
 
@@ -123,6 +124,6 @@ function toMessage(
 
   // If the code did count, sending it again asks for the password.
   return isOutcomeUnknown(error)
-    ? "Couldn't sign in. Check the connection, then try again."
+    ? "Check the connection, then try again."
     : null;
 }

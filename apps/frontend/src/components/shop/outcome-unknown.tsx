@@ -8,6 +8,7 @@ type OutcomeUnknownProps = {
   children: ReactNode;
   isChecking: boolean;
   onCheckAgain: () => void;
+  className?: string;
 };
 
 /** Shown while nobody can tell whether the server recorded something. */
@@ -16,15 +17,15 @@ export function OutcomeUnknown({
   children,
   isChecking,
   onCheckAgain,
+  className,
 }: OutcomeUnknownProps) {
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" className={className}>
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription className="flex flex-col items-start gap-3">
         <p>{children}</p>
         <Button
           variant="outline"
-          size="sm"
           // Keeps keyboard focus here if the check fails.
           focusableWhenDisabled
           disabled={isChecking}

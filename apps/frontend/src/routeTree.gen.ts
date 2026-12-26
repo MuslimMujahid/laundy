@@ -15,6 +15,7 @@ import { Route as PricesRouteImport } from './routes/prices'
 import { Route as SetPasswordRouteImport } from './routes/set-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as StaffRouteImport } from './routes/staff'
+import { Route as TicketsRouteImport } from './routes/tickets'
 import { Route as TwoStepRouteImport } from './routes/two-step'
 import { Route as TicketsIndexRouteImport } from './routes/tickets.index'
 import { Route as TicketsReferenceRouteImport } from './routes/tickets.$reference'
@@ -49,20 +50,25 @@ const StaffRoute = StaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TicketsRoute = TicketsRouteImport.update({
+  id: '/tickets',
+  path: '/tickets',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TwoStepRoute = TwoStepRouteImport.update({
   id: '/two-step',
   path: '/two-step',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TicketsIndexRoute = TicketsIndexRouteImport.update({
-  id: '/tickets/',
-  path: '/tickets/',
-  getParentRoute: () => rootRouteImport,
+  id: '/',
+  path: '/',
+  getParentRoute: () => TicketsRoute,
 } as any)
 const TicketsReferenceRoute = TicketsReferenceRouteImport.update({
-  id: '/tickets/$reference',
-  path: '/tickets/$reference',
-  getParentRoute: () => rootRouteImport,
+  id: '/$reference',
+  path: '/$reference',
+  getParentRoute: () => TicketsRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/set-password': typeof SetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/staff': typeof StaffRoute
+  '/tickets': typeof TicketsRouteWithChildren
   '/two-step': typeof TwoStepRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
   '/tickets/': typeof TicketsIndexRoute
@@ -95,6 +102,7 @@ export interface FileRoutesById {
   '/set-password': typeof SetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/staff': typeof StaffRoute
+  '/tickets': typeof TicketsRouteWithChildren
   '/two-step': typeof TwoStepRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
   '/tickets/': typeof TicketsIndexRoute
@@ -108,6 +116,7 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/sign-in'
     | '/staff'
+    | '/tickets'
     | '/two-step'
     | '/tickets/$reference'
     | '/tickets/'
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
     | '/set-password'
     | '/sign-in'
     | '/staff'
+    | '/tickets'
     | '/two-step'
     | '/tickets/$reference'
     | '/tickets/'
@@ -142,9 +152,8 @@ export interface RootRouteChildren {
   SetPasswordRoute: typeof SetPasswordRoute
   SignInRoute: typeof SignInRoute
   StaffRoute: typeof StaffRoute
+  TicketsRoute: typeof TicketsRouteWithChildren
   TwoStepRoute: typeof TwoStepRoute
-  TicketsReferenceRoute: typeof TicketsReferenceRoute
-  TicketsIndexRoute: typeof TicketsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -191,6 +200,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tickets': {
+      id: '/tickets'
+      path: '/tickets'
+      fullPath: '/tickets'
+      preLoaderRoute: typeof TicketsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/two-step': {
       id: '/two-step'
       path: '/two-step'
@@ -200,20 +216,33 @@ declare module '@tanstack/react-router' {
     }
     '/tickets/': {
       id: '/tickets/'
-      path: '/tickets'
+      path: '/'
       fullPath: '/tickets/'
       preLoaderRoute: typeof TicketsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof TicketsRoute
     }
     '/tickets/$reference': {
       id: '/tickets/$reference'
-      path: '/tickets/$reference'
+      path: '/$reference'
       fullPath: '/tickets/$reference'
       preLoaderRoute: typeof TicketsReferenceRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof TicketsRoute
     }
   }
 }
+
+interface TicketsRouteChildren {
+  TicketsReferenceRoute: typeof TicketsReferenceRoute
+  TicketsIndexRoute: typeof TicketsIndexRoute
+}
+
+const TicketsRouteChildren: TicketsRouteChildren = {
+  TicketsReferenceRoute: TicketsReferenceRoute,
+  TicketsIndexRoute: TicketsIndexRoute,
+}
+
+const TicketsRouteWithChildren =
+  TicketsRoute._addFileChildren(TicketsRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -222,9 +251,8 @@ const rootRouteChildren: RootRouteChildren = {
   SetPasswordRoute: SetPasswordRoute,
   SignInRoute: SignInRoute,
   StaffRoute: StaffRoute,
+  TicketsRoute: TicketsRouteWithChildren,
   TwoStepRoute: TwoStepRoute,
-  TicketsReferenceRoute: TicketsReferenceRoute,
-  TicketsIndexRoute: TicketsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,5 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShopLayout } from "@/components/shop/shop-layout";
 import type { ShopComputer } from "@/lib/services/api/computers/computers.api";
@@ -79,7 +79,11 @@ afterEach(() => {
 
 const openPage = () =>
   renderPage(() => (
-    <ShopLayout>{(session) => <Computers session={session} />}</ShopLayout>
+    <ShopLayout>
+      {(session, { signOut }) => (
+        <Computers session={session} onSignOut={signOut} />
+      )}
+    </ShopLayout>
   ));
 
 const item = (name: string) => screen.getByRole("listitem", { name });
@@ -157,6 +161,24 @@ describe("registering this computer", () => {
     expect(document.activeElement).toBe(
       screen.getByRole("region", { name: "Computers" }),
     );
+  });
+
+  it("leaves with the button that says so", async () => {
+    // jsdom can't load another page, and reports that on the console.
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    api.on["POST /api/auth/sign-out"] = ok({ success: true });
+    await openPage();
+    type("Name", "Counter");
+    await press("Register this computer");
+
+    const notice = within(
+      screen
+        .getByText("Counter is registered")
+        .closest("[role=status]") as HTMLElement,
+    );
+
+    fireEvent.click(notice.getByRole("button", { name: "Sign out" }));
+    await screen.findByText("Signed out.");
   });
 
   it("needs a name", async () => {

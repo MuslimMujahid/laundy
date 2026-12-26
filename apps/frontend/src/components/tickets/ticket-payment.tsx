@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { singlePress } from "@/components/forms/single-press";
+import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
@@ -6,125 +8,41 @@ import {
   useOneTimeAction,
   type OneTimeActionOutcome,
 } from "@/lib/hooks/use-one-time-action";
-import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { useRecordPayment } from "@/lib/services/api/tickets/tickets.queries";
 import { formatRupiah } from "@/lib/utils/pricing";
-import { formatShopTime } from "@/lib/utils/shop-time";
-import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
-import { singlePress } from "@/components/forms/single-press";
 import { TicketSection } from "./ticket-section";
+import { BandButtons } from "./work-card";
 
-export type CounterWorkProps = {
+const BLOCKED_REASON_ID = "payment-blocked-reason";
+
+export type CounterWork = {
   ticket: Ticket;
-  /** Whether this person works at the counter here. */
-  isCounterStaff: boolean;
-  shop: Pick<ShopSession["shop"], "id" | "operatingMode">;
-  membershipId: string;
-};
-
-type TicketPaymentProps = CounterWorkProps & {
-  /** Whether this page may have just corrected or cancelled the ticket. */
-  isTotalUncertain?: boolean;
-};
-
-/** Whether the customer has paid in full, and how staff record it. */
-export function TicketPayment({
-  ticket,
-  isCounterStaff,
-  shop,
-  membershipId,
-  isTotalUncertain = false,
-}: TicketPaymentProps) {
-  if (ticket.recovery) {
-    return (
-      <TicketSection title="Payment">
-        <PaymentStatus ticket={ticket} isUncertain />
-        <p>
-          {ticket.payment
-            ? "This was paid before the backup."
-            : "It was unpaid in the backup. The customer may have paid since, so don't take money before an owner has checked the order."}
-        </p>
-      </TicketSection>
-    );
-  }
-
-  if (isCounterStaff && shop.operatingMode === "web") {
-    return (
-      <PaymentRecorder
-        ticket={ticket}
-        shopId={shop.id}
-        membershipId={membershipId}
-        isTotalUncertain={isTotalUncertain}
-      />
-    );
-  }
-
-  return (
-    <TicketSection title="Payment">
-      <PaymentStatus ticket={ticket} />
-      {isCounterStaff && !ticket.payment && !ticket.cancellation ? (
-        <p>Payments are recorded on this shop&apos;s designated phone.</p>
-      ) : null}
-    </TicketSection>
-  );
-}
-
-type PaymentStatusProps = {
-  ticket: Ticket;
-  /** Whether a payment may have been recorded that the ticket doesn't show. */
-  isUncertain?: boolean;
-};
-
-function PaymentStatus({ ticket, isUncertain = false }: PaymentStatusProps) {
-  const { payment, totalIdr, timeZone, cancellation } = ticket;
-
-  if (cancellation) {
-    return <p>Nothing to pay, because the order was cancelled.</p>;
-  }
-
-  const unpaidLabel = isUncertain ? "Not known yet" : "Unpaid";
-
-  return (
-    <div>
-      <p aria-live="polite">
-        <span className="text-muted-foreground">Status: </span>
-        <span className="font-medium">{payment ? "Paid" : unpaidLabel}</span>
-        <span>, {formatRupiah(payment?.amountIdr ?? totalIdr)}</span>
-      </p>
-      {payment ? (
-        <p className="text-sm text-muted-foreground">
-          Recorded by {payment.staffName},{" "}
-          {formatShopTime(payment.recordedAt, timeZone)}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-type PaymentRecorderProps = Pick<
-  TicketPaymentProps,
-  "ticket" | "membershipId" | "isTotalUncertain"
-> & {
   shopId: string;
+  membershipId: string;
+  /** Whether this person takes payments and hands over laundry here. */
+  isActive: boolean;
 };
 
-function PaymentRecorder({
+export type PaymentWork = ReturnType<typeof usePayment>;
+
+/** Kept by the page, because a payment also decides what comes next. */
+export function usePayment({
   ticket,
   shopId,
   membershipId,
-  isTotalUncertain,
-}: PaymentRecorderProps) {
+  isActive,
+}: CounterWork) {
   const { id: ticketId, totalIdr: amountIdr, payment } = ticket;
   const { mutateAsync: recordPayment } = useRecordPayment();
-  const isOnline = useIsOnline();
 
   // Staff confirm one amount. If the total is corrected meanwhile, they have to
   // look at the new one before they are asked again.
   const [askingFor, setAskingFor] = useState<number | null>(null);
-  const isAsking = askingFor !== null;
 
-  if (isAsking && askingFor !== amountIdr) {
+  const [wasCancelled, setWasCancelled] = useState(false);
+
+  if (askingFor !== null && askingFor !== amountIdr) {
     setAskingFor(null);
   }
 
@@ -132,6 +50,7 @@ function PaymentRecorder({
     action: "payment",
     shopId,
     ticket,
+    isActive,
     recordedId: payment?.actionId ?? null,
     send: (actionId) =>
       recordPayment({ ticketId, actionId, membershipId, amountIdr }),
@@ -142,56 +61,134 @@ function PaymentRecorder({
   // Also true if the ticket couldn't be loaded again to show the payment.
   const wasAlreadyPaid = outcome?.kind === "someone-else";
 
-  if (ticket.cancellation) {
-    return (
-      <TicketSection title="Payment">
-        <PaymentStatus ticket={ticket} />
-        {outcome || state.step === "unknown" ? (
-          <Alert variant="destructive">
-            <AlertTitle>Your payment was not recorded</AlertTitle>
-            <AlertDescription>
-              The order was cancelled first. If you took the customer&apos;s
-              money, give it back.
-            </AlertDescription>
-          </Alert>
-        ) : null}
-      </TicketSection>
-    );
-  }
+  const isOpen =
+    isActive &&
+    !payment &&
+    !wasAlreadyPaid &&
+    !ticket.cancellation &&
+    !ticket.recovery;
 
-  if (payment || wasAlreadyPaid) {
-    return (
-      <TicketSection title="Payment">
-        <PaymentStatus ticket={ticket} isUncertain />
-        {wasAlreadyPaid ? (
-          <Alert>
-            <AlertTitle>This ticket had already been paid</AlertTitle>
-            <AlertDescription>
-              Nothing was recorded a second time. Don&apos;t take the money
-              again.
-            </AlertDescription>
-          </Alert>
-        ) : null}
-      </TicketSection>
-    );
-  }
+  return {
+    outcome,
+    state,
+    checkAgain,
+    wasAlreadyPaid,
+    /** Whether staff can still be asked for a payment. */
+    isOpen,
+    isAsking: isOpen && askingFor !== null && state.step !== "unknown",
+    /** Whether a payment may have been recorded that the ticket doesn't show. */
+    isUncertain: !payment && (state.step === "unknown" || wasAlreadyPaid),
+    /** Whether staff left the question. Its button gets the focus back. */
+    wasCancelled,
+    ask: () => {
+      setWasCancelled(false);
+      setAskingFor(amountIdr);
+    },
+    cancel: () => {
+      setWasCancelled(true);
+      setAskingFor(null);
+    },
+    /** Closes the question for something else, unless it was just answered. */
+    close: () => {
+      if (state.step !== "sending") {
+        setWasCancelled(false);
+        setAskingFor(null);
+      }
+    },
+    confirm: () => void run().then(() => setAskingFor(null)),
+  };
+}
 
-  if (state.step === "unknown") {
-    return (
-      <TicketSection title="Payment">
-        <PaymentStatus ticket={ticket} isUncertain />
+type TicketPaymentProps = {
+  ticket: Ticket;
+  payment: PaymentWork;
+  /** Whether this page may have just corrected or cancelled the ticket. */
+  isTotalUncertain?: boolean;
+};
+
+/** The question before a payment, and what became of it. */
+export function TicketPayment({
+  ticket,
+  payment,
+  isTotalUncertain = false,
+}: TicketPaymentProps) {
+  const { outcome, state, wasAlreadyPaid, isOpen, isAsking } = payment;
+
+  const content = () => {
+    if (ticket.cancellation) {
+      return outcome || state.step === "unknown" ? (
+        <Alert variant="destructive" className="rounded-none">
+          <AlertTitle>Your payment was not recorded</AlertTitle>
+          <AlertDescription>
+            The order was cancelled first. If you took the customer&apos;s
+            money, give it back.
+          </AlertDescription>
+        </Alert>
+      ) : null;
+    }
+
+    if (wasAlreadyPaid) {
+      return (
+        <Alert className="rounded-none border-t">
+          <AlertTitle>This ticket had already been paid</AlertTitle>
+          <AlertDescription>
+            Nothing was recorded a second time. Don&apos;t take the money again.
+          </AlertDescription>
+        </Alert>
+      );
+    }
+
+    if (!isOpen) {
+      return null;
+    }
+
+    if (state.step === "unknown") {
+      return (
         <OutcomeUnknown
           title="Outcome unknown"
           isChecking={state.isChecking}
-          onCheckAgain={checkAgain}
+          onCheckAgain={payment.checkAgain}
         >
           This payment may or may not have been recorded. Don&apos;t ask for the
           money again until this has been checked.
         </OutcomeUnknown>
-      </TicketSection>
-    );
-  }
+      );
+    }
 
+    if (isAsking) {
+      return (
+        <PaymentQuestion
+          amountIdr={ticket.totalIdr}
+          payment={payment}
+          isTotalUncertain={isTotalUncertain}
+        />
+      );
+    }
+
+    return outcome ? <PaymentNotice outcome={outcome} /> : null;
+  };
+
+  const shown = content();
+
+  return shown ? (
+    <TicketSection title="Payment" isTitleHidden>
+      {shown}
+    </TicketSection>
+  ) : null;
+}
+
+type PaymentQuestionProps = {
+  amountIdr: number;
+  payment: PaymentWork;
+  isTotalUncertain: boolean;
+};
+
+function PaymentQuestion({
+  amountIdr,
+  payment: { state, cancel, confirm },
+  isTotalUncertain,
+}: PaymentQuestionProps) {
+  const isOnline = useIsOnline();
   const isSending = state.step === "sending";
 
   const uncertainReason = isTotalUncertain
@@ -203,76 +200,59 @@ function PaymentRecorder({
     : "Disconnected. No payment can be recorded until the connection is back.";
 
   return (
-    <TicketSection title="Payment">
-      <PaymentStatus ticket={ticket} />
-      {outcome && !isAsking ? <PaymentNotice outcome={outcome} /> : null}
-      {isAsking ? (
-        <div
-          role="group"
-          aria-labelledby="payment-question"
-          aria-describedby="payment-warning"
-          className="flex flex-col items-start gap-3"
-        >
-          <p id="payment-question" className="font-medium">
-            Have you received {formatRupiah(amountIdr)} in full?
-          </p>
-          <p id="payment-warning" className="text-sm text-muted-foreground">
-            A recorded payment can&apos;t be undone.
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              autoFocus
-              focusableWhenDisabled
-              disabled={isSending}
-              {...singlePress(() => setAskingFor(null))}
-            >
-              Cancel
-            </Button>
-            <Button
-              focusableWhenDisabled
-              disabled={isSending || blockedReason !== null}
-              aria-describedby="payment-blocked-reason"
-              {...singlePress(() => void run().then(() => setAskingFor(null)))}
-            >
-              Yes, record payment
-            </Button>
-          </div>
-        </div>
-      ) : (
+    <div
+      role="group"
+      aria-labelledby="payment-question"
+      aria-describedby="payment-warning"
+      className="surface-primary flex flex-col gap-5 px-4 py-5 @2xl:px-6 @2xl:py-6"
+    >
+      <div>
+        <p id="payment-question" className="text-xl font-bold @2xl:text-2xl">
+          Have you received {formatRupiah(amountIdr)} in full?
+        </p>
+        <p id="payment-warning" className="mt-2 text-on-primary-soft">
+          A recorded payment can&apos;t be undone.
+        </p>
+      </div>
+      <BandButtons>
         <Button
-          className="self-start"
+          variant="on-primary"
+          autoFocus
           focusableWhenDisabled
-          disabled={blockedReason !== null}
-          aria-describedby="payment-blocked-reason"
-          {...singlePress(() => setAskingFor(amountIdr))}
+          disabled={isSending}
+          {...singlePress(cancel)}
         >
-          Record payment
+          Cancel
         </Button>
-      )}
+        <Button
+          variant="tag"
+          focusableWhenDisabled
+          disabled={isSending || blockedReason !== null}
+          aria-describedby={BLOCKED_REASON_ID}
+          {...singlePress(confirm)}
+        >
+          Yes, record payment
+        </Button>
+      </BandButtons>
       <p
-        id="payment-blocked-reason"
+        id={BLOCKED_REASON_ID}
         role="status"
-        className="text-sm text-muted-foreground"
+        className="text-on-primary-soft empty:absolute"
       >
         {isSending ? "Saving…" : blockedReason}
       </p>
-    </TicketSection>
+    </div>
   );
 }
 
 function PaymentNotice({ outcome }: { outcome: OneTimeActionOutcome }) {
-  return outcome.kind === "refused" ? (
-    <Alert variant="destructive">
-      <AlertTitle>The payment was not recorded</AlertTitle>
-      <AlertDescription>{outcome.message}</AlertDescription>
-    </Alert>
-  ) : (
-    <Alert>
+  return (
+    <Alert variant="destructive" className="rounded-none">
       <AlertTitle>The payment was not recorded</AlertTitle>
       <AlertDescription>
-        Record it again. If the first attempt still arrives, it won&apos;t count
-        twice.
+        {outcome.kind === "refused"
+          ? outcome.message
+          : "Record it again. If the first attempt still arrives, it won't count twice."}
       </AlertDescription>
     </Alert>
   );

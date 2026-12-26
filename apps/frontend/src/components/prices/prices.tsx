@@ -2,9 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useRef, type ReactNode } from "react";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
+import { Page } from "@/components/shop/page";
 import { StaleNotice } from "@/components/shop/stale-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { usePriceSave, type PriceSaveState } from "@/lib/hooks/use-price-save";
@@ -32,58 +32,52 @@ export function Prices({ membershipId, timeZone }: PricesProps) {
   // While a first load is retried, the query forgets that it ever failed.
   const hasFailed = !list && priceQuery.errorUpdateCount > 0;
 
+  const isStale = list !== undefined && (!isOnline || priceQuery.isError);
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h1 className="text-2xl">Prices</h1>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <section
-          ref={contentRef}
-          aria-label="Prices"
-          tabIndex={-1}
-          className="flex flex-col gap-6 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-offset-8"
-          {...focusHandlers}
-        >
-          {!list && !hasFailed && isOnline ? (
-            <p aria-busy="true">Loading prices…</p>
-          ) : null}
+    <section
+      ref={contentRef}
+      aria-label="Prices"
+      tabIndex={-1}
+      className="outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      {...focusHandlers}
+    >
+      <Page className="max-w-360">
+        {isStale ? (
+          <StaleNotice
+            confirmedAt={priceQuery.dataUpdatedAt}
+            timeZone={timeZone}
+          />
+        ) : null}
 
-          {list && (!isOnline || priceQuery.isError) ? (
-            <StaleNotice
-              confirmedAt={priceQuery.dataUpdatedAt}
-              timeZone={timeZone}
-            />
-          ) : null}
-
-          {hasFailed || (!list && !isOnline) ? (
-            <LoadFailure
-              title="Couldn't load the prices"
-              error={priceQuery.error}
-              isRetrying={priceQuery.isFetching}
-              onRetry={() => void priceQuery.refetch()}
-            />
-          ) : null}
-
-          {list ? (
-            <>
-              <LastChange list={list} timeZone={timeZone} />
-              <PriceForm
-                list={list}
-                status={<SaveOutcome state={state} onCheckAgain={checkAgain} />}
-                blockedReason={getBlockedReason(state, isOnline)}
-                isLocked={state.step === "saving" || state.step === "unknown"}
-                isSaved={state.step === "saved"}
-                onEdit={clear}
-                onSubmit={save}
+        {list ? (
+          <PriceForm
+            list={list}
+            header={<PricesTitle list={list} timeZone={timeZone} />}
+            status={<SaveOutcome state={state} onCheckAgain={checkAgain} />}
+            blockedReason={getBlockedReason(state, isOnline)}
+            isLocked={state.step === "saving" || state.step === "unknown"}
+            isSaved={state.step === "saved"}
+            onEdit={clear}
+            onSubmit={save}
+          />
+        ) : (
+          <>
+            <h1 className="text-2xl font-bold lg:text-3xl">Prices</h1>
+            {hasFailed || !isOnline ? (
+              <LoadFailure
+                title="Couldn't load the prices"
+                error={priceQuery.error}
+                isRetrying={priceQuery.isFetching}
+                onRetry={() => void priceQuery.refetch()}
               />
-            </>
-          ) : null}
-        </section>
-      </CardContent>
-    </Card>
+            ) : (
+              <p aria-busy="true">Loading prices…</p>
+            )}
+          </>
+        )}
+      </Page>
+    </section>
   );
 }
 
@@ -104,22 +98,23 @@ function getBlockedReason(
     : "Disconnected. Nothing can be saved until the connection is back.";
 }
 
-function LastChange({
+function PricesTitle({
   list: { setAt, staffName },
   timeZone,
 }: {
   list: PriceList;
   timeZone: string;
 }) {
-  if (!setAt) {
-    return null;
-  }
-
   return (
-    <p className="text-sm text-muted-foreground">
-      Set{staffName ? ` by ${staffName}` : " when the shop was set up"},{" "}
-      {formatShopTime(setAt, timeZone)}.
-    </p>
+    <div>
+      <h1 className="text-2xl font-bold lg:text-3xl">Prices</h1>
+      {setAt ? (
+        <p className="mt-1 text-muted-foreground">
+          Set{staffName ? ` by ${staffName}` : " when the shop was set up"},{" "}
+          {formatShopTime(setAt, timeZone)}.
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -156,7 +151,7 @@ function SaveOutcome({
         state.result.version !== state.request.expectedVersion + 1;
 
       return (
-        <Alert role="status">
+        <Alert role="status" variant={isReplaced ? "default" : "success"}>
           <AlertTitle>
             {isReplaced
               ? "Your prices were saved, but no longer count"
@@ -164,7 +159,7 @@ function SaveOutcome({
           </AlertTitle>
           <AlertDescription>
             {isReplaced
-              ? "The prices were changed again after that. New orders use the ones shown above."
+              ? "The prices were changed again after that. New orders use the ones shown here."
               : "New orders use them from now on."}
           </AlertDescription>
         </Alert>

@@ -1,5 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { Overview } from "@/components/overview/overview";
+import { Page } from "@/components/shop/page";
 import { ShopLayout } from "@/components/shop/shop-layout";
 import { Intake } from "@/components/tickets/intake";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -26,16 +27,20 @@ function HomePage() {
           );
         }
 
+        if (roles.length > 0) {
+          return <Navigate to="/tickets" replace />;
+        }
+
         return (
-          <Alert>
-            <AlertTitle>Tickets can&apos;t be taken in here</AlertTitle>
-            <AlertDescription>
-              <p>
-                Only counter staff can take in orders. You can still{" "}
-                <Link to="/tickets">see the tickets</Link>.
-              </p>
-            </AlertDescription>
-          </Alert>
+          <Page>
+            <Alert>
+              <AlertTitle>Tickets can&apos;t be taken in here</AlertTitle>
+              <AlertDescription>
+                This account has no role at this shop yet. Ask the owner for
+                one.
+              </AlertDescription>
+            </Alert>
+          </Page>
         );
       }}
     </ShopLayout>

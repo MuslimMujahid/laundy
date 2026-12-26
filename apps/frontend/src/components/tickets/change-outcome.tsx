@@ -25,6 +25,7 @@ export function ChangeOutcome({
         title={unknown.title}
         isChecking={state.isChecking}
         onCheckAgain={onCheckAgain}
+        className="rounded-none"
       >
         {unknown.advice}
       </OutcomeUnknown>
@@ -40,7 +41,7 @@ export function ChangeOutcome({
     : null;
 
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" className="rounded-none">
       <AlertTitle>The change was not saved</AlertTitle>
       <AlertDescription>
         {state.notice.kind === "refused" ? state.notice.message : advice}

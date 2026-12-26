@@ -42,7 +42,7 @@ function SavedNotice({
 }: Extract<StaffSaveState, { step: "saved" }>) {
   if ("staffId" in request && !("expectedRevision" in request)) {
     return (
-      <Alert role="status">
+      <Alert role="status" variant="success">
         <AlertTitle>The two-step sign-in of {name} is off</AlertTitle>
         <AlertDescription>
           They were signed out everywhere. To set it up again, they need a new
@@ -60,7 +60,7 @@ function SavedNotice({
       <Alert role="status">
         <AlertTitle>Saved, but changed again since</AlertTitle>
         <AlertDescription>
-          Another owner changed the access of {name} after you did. The list
+          Another owner changed the access of {name} after you did. This page
           shows what counts now.
         </AlertDescription>
       </Alert>
@@ -69,18 +69,18 @@ function SavedNotice({
 
   if (isAddition) {
     return (
-      <Alert role="status">
+      <Alert role="status" variant="success">
         <AlertTitle>{name} was added</AlertTitle>
         <AlertDescription>
-          They can&apos;t sign in yet. Make a password link for them in the list
-          and pass it on.
+          They can&apos;t sign in yet. Make a password link for them and pass it
+          on.
         </AlertDescription>
       </Alert>
     );
   }
 
   return (
-    <Alert role="status">
+    <Alert role="status" variant="success">
       <AlertTitle>
         {active ? `The access of ${name} was saved` : `${name} was deactivated`}
       </AlertTitle>

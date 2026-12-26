@@ -18,6 +18,7 @@ import {
   CheckTicketDto,
   ConfirmCollectionDto,
   CorrectTicketDto,
+  CountTicketsDto,
   CreateTicketDto,
   ListTicketsDto,
   OpenHoldDto,
@@ -31,6 +32,7 @@ import {
   CheckTicketService,
   ConfirmCollectionService,
   CorrectTicketService,
+  CountTicketsService,
   CreateTicketService,
   FindTicketService,
   ListTicketsService,
@@ -59,6 +61,7 @@ export class TicketsController {
     private readonly checkTicket: CheckTicketService,
     private readonly findTicket: FindTicketService,
     private readonly listTickets: ListTicketsService,
+    private readonly countTickets: CountTicketsService,
     private readonly searchTickets: SearchTicketsService,
   ) {}
 
@@ -80,6 +83,17 @@ export class TicketsController {
     const access = await this.sameStaffAtShop(session, membershipId);
 
     return this.listTickets.list(access, query);
+  }
+
+  /** How many tickets each list has, for the tabs. */
+  @Get('counts')
+  async count(
+    @Session() session: UserSession,
+    @Query() { membershipId }: CountTicketsDto,
+  ) {
+    const access = await this.sameStaffAtShop(session, membershipId);
+
+    return this.countTickets.count(access);
   }
 
   /** A POST, because customer details in an address would end up in logs. */

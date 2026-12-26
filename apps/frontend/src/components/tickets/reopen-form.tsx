@@ -1,73 +1,66 @@
+import { useLayoutEffect, useRef } from "react";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
+import { FormFrame, type FormFrameProps } from "@/components/forms/form-frame";
 import { useAppForm } from "@/lib/hooks/forms";
+import type { TicketLine } from "@/lib/services/api/tickets/tickets.api";
+import { getLineButtonId } from "./line-button-id";
 import { ReasonField, reasonSchema } from "./reason-field";
 
 const reopenSchema = z.object({
   reason: reasonSchema("Enter why this is being reopened"),
 });
 
-type ReopenFormProps = {
-  lineId: string;
-  label: string;
-  isBlocked: boolean;
+type ReopenFormProps = FormFrameProps & {
+  line: Pick<TicketLine, "id" | "label">;
   onSubmit: (reason: string) => Promise<void>;
-  onCancel: () => void;
 };
 
 export function ReopenForm({
-  lineId,
-  label,
-  isBlocked,
+  line: { id: lineId, label },
   onSubmit,
-  onCancel,
+  ...frame
 }: ReopenFormProps) {
+  const areaRef = useRef<HTMLDivElement>(null);
+
   const form = useAppForm({
     defaultValues: { reason: "" },
     validators: { onSubmit: reopenSchema },
-    onSubmit: async ({ value }) => {
-      // A disabled button doesn't stop every way of submitting a form.
-      if (!isBlocked) {
-        await onSubmit(reopenSchema.parse(value).reason);
-      }
-    },
+    onSubmit: ({ value }) => onSubmit(reopenSchema.parse(value).reason),
   });
 
+  // The service's button stays on the page, so go back to it.
+  useLayoutEffect(() => {
+    const area = areaRef.current?.parentElement;
+
+    return () => {
+      if (area?.contains(document.activeElement)) {
+        document.getElementById(getLineButtonId(lineId))?.focus();
+      }
+    };
+  }, [lineId]);
+
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void form.handleSubmit();
-      }}
-    >
-      <form.Field name="reason">
-        {(field) => (
-          <ReasonField
-            id={`reason-${lineId}`}
-            label={`Why is ${label} being reopened?`}
-            autoFocus
-            value={field.state.value}
-            errors={field.state.meta.errors}
-            onBlur={field.handleBlur}
-            onChange={field.handleChange}
-          />
-        )}
-      </form.Field>
-      <div className="flex gap-2">
-        <Button
-          type="submit"
-          size="sm"
-          focusableWhenDisabled
-          disabled={isBlocked}
-        >
-          Reopen {label}
-        </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
-    </form>
+    <div ref={areaRef}>
+      <FormFrame
+        title={`Reopen ${label}`}
+        submitLabel={`Reopen ${label}`}
+        onSubmit={() => void form.handleSubmit()}
+        {...frame}
+      >
+        <form.Field name="reason">
+          {(field) => (
+            <ReasonField
+              id={`reason-${lineId}`}
+              label={`Why is ${label} being reopened?`}
+              autoFocus
+              value={field.state.value}
+              errors={field.state.meta.errors}
+              onBlur={field.handleBlur}
+              onChange={field.handleChange}
+            />
+          )}
+        </form.Field>
+      </FormFrame>
+    </div>
   );
 }

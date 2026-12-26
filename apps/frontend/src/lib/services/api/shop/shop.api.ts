@@ -26,6 +26,8 @@ export type ShopSession = {
   };
   /** Identifies the signed-in person at this shop. */
   membershipId: string;
+  /** What that person is called. */
+  staffName: string;
   roles: StaffRole[];
   context: "shop" | "remote";
   /** The computer they signed in on. Null elsewhere. */
@@ -34,7 +36,6 @@ export type ShopSession = {
   idleMinutes: number | null;
   /** Whether they signed in with a code too. */
   secondFactor: boolean;
-  /** Set while the shop has tickets that an owner still has to check for it. */
   /** The oldest first. Stays for a while after the last ticket is checked. */
   recoveries: NoticedRecovery[];
 };

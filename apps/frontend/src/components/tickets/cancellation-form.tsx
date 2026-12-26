@@ -25,19 +25,14 @@ export function CancellationForm({
 
   return (
     <FormFrame
-      label="Cancel this order"
+      title="Cancel the whole order?"
+      description="This can't be undone. Laundy stops tracking the laundry, so give it back to the customer yourself."
       submitLabel={`Yes, cancel ${reference}`}
+      submitVariant="destructive"
       cancelLabel="Go back"
       onSubmit={() => void form.handleSubmit()}
       {...frame}
     >
-      <div>
-        <p className="font-medium">Cancel the whole order?</p>
-        <p>
-          This can&apos;t be undone. Laundy stops tracking the laundry, so give
-          it back to the customer yourself.
-        </p>
-      </div>
       <form.Field name="reason">
         {(field) => (
           <ReasonField

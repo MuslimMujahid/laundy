@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { z } from "zod";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -48,7 +48,7 @@ function toMessage(error: unknown): string {
     case 429:
       return "Too many attempts. Wait a moment, then try again.";
     default:
-      return "Couldn't sign in. Check the connection, then try again.";
+      return "Check the connection, then try again.";
   }
 }
 
@@ -112,6 +112,7 @@ export function SignInForm({
 
         {submitError ? (
           <Alert variant="destructive">
+            <AlertTitle>Couldn&apos;t sign in</AlertTitle>
             <AlertDescription>{submitError}</AlertDescription>
           </Alert>
         ) : null}

@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useIntake, type IntakeState } from "@/lib/hooks/use-intake";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { toApiError } from "@/lib/services/api/api";
@@ -74,25 +74,14 @@ export function Intake({ shop, membershipId }: IntakeProps) {
 
   if (state.step === "unknown") {
     status = (
-      <Alert variant="destructive">
-        <AlertTitle>Outcome unknown</AlertTitle>
-        <AlertDescription className="flex flex-col items-start gap-3">
-          <p>
-            The last ticket may or may not have been saved. Don&apos;t write it
-            again until this has been checked.
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            // Keeps keyboard focus here if the check fails.
-            focusableWhenDisabled
-            disabled={state.isChecking}
-            onClick={checkAgain}
-          >
-            {state.isChecking ? "Checking…" : "Check again"}
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <OutcomeUnknown
+        title="Outcome unknown"
+        isChecking={state.isChecking}
+        onCheckAgain={checkAgain}
+      >
+        The last ticket may or may not have been saved. Don&apos;t write it
+        again until this has been checked.
+      </OutcomeUnknown>
     );
   } else if (state.step === "editing" && state.notice) {
     status = (
@@ -100,61 +89,59 @@ export function Intake({ shop, membershipId }: IntakeProps) {
     );
   }
 
+  const rates = showForm ? ratesQuery.data?.data : undefined;
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h1 className="text-2xl">New ticket</h1>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <PendingActionsNotice shopId={shop.id} />
-        {hasDraft ? null : status}
+    <div className="mx-auto flex w-full max-w-360 flex-1 flex-col bg-card lg:gap-5 lg:bg-transparent lg:px-12 lg:py-10">
+      <PendingActionsNotice shopId={shop.id} />
 
-        {ratesQuery.isError ? (
-          <Alert variant="destructive">
-            <AlertTitle>Couldn&apos;t load the rates</AlertTitle>
-            <AlertDescription className="flex flex-col items-start gap-3">
-              <p>{toApiError(ratesQuery.error, "Please try again").message}</p>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={ratesQuery.isFetching}
-                onClick={() => void ratesQuery.refetch()}
-              >
-                Try again
-              </Button>
-            </AlertDescription>
-          </Alert>
-        ) : null}
+      {ratesQuery.isError ? (
+        <Alert variant="destructive" className="rounded-none lg:rounded-lg">
+          <AlertTitle>Couldn&apos;t load the rates</AlertTitle>
+          <AlertDescription className="flex flex-col items-start gap-3">
+            <p>{toApiError(ratesQuery.error, "Please try again").message}</p>
+            <Button
+              variant="outline"
+              disabled={ratesQuery.isFetching}
+              onClick={() => void ratesQuery.refetch()}
+            >
+              Try again
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
-        {showForm && ratesQuery.isPending ? (
-          <p aria-busy="true">Loading rates…</p>
-        ) : null}
+      {hasDraft ? null : status}
 
-        {showForm && ratesQuery.data ? (
-          <IntakeForm
-            key={draftNumber}
-            rates={ratesQuery.data.data}
-            timeZone={shop.timeZone}
-            // Beside the Save button that staff just pressed. Shown at the top
-            // of the page it would be out of view.
-            status={hasDraft ? status : null}
-            blockedReason={getBlockedReason(
-              state,
-              isOnline,
-              ratesQuery.isFetching,
-            )}
-            mustConfirmTotal={
-              state.step === "editing" && state.notice?.kind === "rates-changed"
-            }
-            onSubmit={async (variables) => {
-              setHasDraft(true);
-              await save(variables, () => ratesQuery.refetch());
-            }}
-          />
-        ) : null}
-      </CardContent>
-    </Card>
+      {rates ? (
+        <IntakeForm
+          key={draftNumber}
+          rates={rates}
+          timeZone={shop.timeZone}
+          // Beside the Save button that staff just pressed. Shown at the top
+          // of the page it would be out of view.
+          status={hasDraft ? status : null}
+          blockedReason={getBlockedReason(
+            state,
+            isOnline,
+            ratesQuery.isFetching,
+          )}
+          mustConfirmTotal={
+            state.step === "editing" && state.notice?.kind === "rates-changed"
+          }
+          onSubmit={async (variables) => {
+            setHasDraft(true);
+            await save(variables, () => ratesQuery.refetch());
+          }}
+        />
+      ) : (
+        <div className="flex flex-col gap-4 rounded-lg px-4 py-6 lg:bg-card lg:p-10">
+          <h1 className="text-2xl font-bold lg:text-3xl">New ticket</h1>
+          {showForm && ratesQuery.isPending ? (
+            <p aria-busy="true">Loading rates…</p>
+          ) : null}
+        </div>
+      )}
+    </div>
   );
 }

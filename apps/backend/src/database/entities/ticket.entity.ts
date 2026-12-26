@@ -148,12 +148,17 @@ export type TicketSummary = Pick<
   | 'intakeAt'
   | 'promisedAt'
   | 'timeZone'
+  | 'totalIdr'
   | 'readyAt'
   | 'collectedAt'
   | 'cancelledAt'
   | 'openHoldCount'
   | 'recoveryId'
-> & { lines: Pick<TicketLine, 'label' | 'progress'>[] };
+> & {
+  lines: Pick<TicketLine, 'label' | 'progress'>[];
+  /** Null until the customer has paid in full. */
+  payment: Pick<PrismaPayment, 'actionId'> | null;
+};
 
 export type TicketAction = Pick<
   PrismaAction,

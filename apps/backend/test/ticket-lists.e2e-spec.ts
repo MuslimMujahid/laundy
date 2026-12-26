@@ -3,9 +3,13 @@ import request from 'supertest';
 import type { TrialShop } from '../scripts/trial-shop';
 import type { TicketList } from '../src/database/interfaces';
 import type { LineProgress } from '../src/generated/prisma/client';
-import { ListTicketsService } from '../src/modules/tickets/services';
+import {
+  CountTicketsService,
+  ListTicketsService,
+} from '../src/modules/tickets/services';
 import { exampleOrder, useShopApp, type Staff } from './shop-fixtures';
 import { insertTickets, type NewTicket } from './ticket-rows';
+import { ticketSteps } from './ticket-steps';
 
 type ListedTicket = {
   id: string;
@@ -17,6 +21,8 @@ type ListedTicket = {
   timeZone: string;
   status: LineProgress;
   readyAt: string | null;
+  totalIdr: number;
+  isPaid: boolean;
   isOverdue: boolean;
   unfinishedServices: string[];
 };
@@ -34,6 +40,7 @@ const references = ({ data }: Page) => data.map(({ reference }) => reference);
 describe('Ticket lists and search (e2e)', () => {
   const context = useShopApp();
   const { signInStaff, createShop, signInAs, save } = context;
+  const { openShop, setUp: prepareTicket, pay, collect } = ticketSteps(context);
 
   const addTickets = (shop: TrialShop, tickets: NewTicket[]) =>
     insertTickets(context.prisma, shop, tickets);
@@ -49,6 +56,15 @@ describe('Ticket lists and search (e2e)', () => {
       .expect(200);
 
     return response.body as Page;
+  }
+
+  async function getCounts({ browser, membership }: Staff) {
+    const response = await browser
+      .get('/tickets/counts')
+      .query({ membershipId: membership.id })
+      .expect(200);
+
+    return (response.body as { data: Record<TicketList, number> }).data;
   }
 
   async function search(
@@ -257,14 +273,96 @@ describe('Ticket lists and search (e2e)', () => {
         'intakeAt',
         'isOnHold',
         'isOverdue',
+        'isPaid',
         'isUnchecked',
         'promisedAt',
         'readyAt',
         'reference',
         'status',
         'timeZone',
+        'totalIdr',
         'unfinishedServices',
       ]);
+    });
+
+    it('shows the total of a ticket and whether it was paid', async () => {
+      const { staff, ticket } = await prepareTicket({ isPaid: false });
+
+      const find = async () => {
+        const [listed] = (await getList(staff, 'awaiting-collection')).data;
+        const [found] = (await search(staff, ticket.reference)).data;
+
+        return [listed, found].map((shown) => [shown?.totalIdr, shown?.isPaid]);
+      };
+
+      expect(await find()).toEqual([
+        [ticket.totalIdr, false],
+        [ticket.totalIdr, false],
+      ]);
+
+      await pay(staff, ticket);
+
+      expect(await find()).toEqual([
+        [ticket.totalIdr, true],
+        [ticket.totalIdr, true],
+      ]);
+    });
+
+    it('counts what each list has, and nothing that was collected', async () => {
+      const opened = await openShop();
+      const { shop, staff } = opened;
+
+      expect(await getCounts(staff)).toEqual({
+        unfinished: 0,
+        overdue: 0,
+        'awaiting-collection': 0,
+        unchecked: 0,
+      });
+
+      await addTickets(shop, [
+        { promisedAt: PAST },
+        { promisedAt: PAST },
+        {},
+        { promisedAt: PAST, readyAt: PAST },
+      ]);
+
+      const { ticket: collected } = await prepareTicket({}, opened);
+
+      expect((await getCounts(staff))['awaiting-collection']).toBe(2);
+
+      await collect(staff, collected).expect(200);
+
+      const counts = await getCounts(staff);
+
+      expect(counts).toEqual({
+        unfinished: 3,
+        overdue: 2,
+        'awaiting-collection': 1,
+        unchecked: 0,
+      });
+
+      for (const list of LISTS) {
+        expect((await getList(staff, list)).pagination.total).toBe(
+          counts[list],
+        );
+      }
+    });
+
+    it('counts a ticket as overdue only after its promise', async () => {
+      const shop = await createShop();
+
+      await addTickets(shop, [{ promisedAt: PAST }]);
+
+      const countAt = (time: string) =>
+        context.app
+          .get(CountTicketsService)
+          .count(
+            { providerId: shop.shop.providerId, shopId: shop.shop.id },
+            new Date(`2026-01-05T${time}+07:00`),
+          );
+
+      expect((await countAt('14:00:00')).overdue).toBe(0);
+      expect((await countAt('14:01:00')).overdue).toBe(1);
     });
 
     it.each([
@@ -450,6 +548,14 @@ describe('Ticket lists and search (e2e)', () => {
         });
       }
 
+      expect(await getCounts(staffOfA)).toMatchObject({ unfinished: 1 });
+
+      expect(await getCounts(staffOfB)).toMatchObject({
+        unfinished: 0,
+        overdue: 0,
+        'awaiting-collection': 0,
+      });
+
       for (const query of ['Sari', 'W-0001', '0812 3456']) {
         expect((await search(staffOfA, query)).data).not.toHaveLength(0);
 
@@ -471,6 +577,7 @@ describe('Ticket lists and search (e2e)', () => {
 
       const responses = [
         await browser.get('/tickets').query({ ...opened, list: 'unfinished' }),
+        await browser.get('/tickets/counts').query(opened),
         await browser
           .post('/tickets/search')
           .send({ ...opened, query: 'Sari' }),
@@ -500,12 +607,18 @@ describe('Ticket lists and search (e2e)', () => {
           .query({ ...opened, list: 'unfinished' })
           .expect(403);
 
+        const counts = await browser
+          .get('/tickets/counts')
+          .query(opened)
+          .expect(403);
+
         const found = await browser
           .post('/tickets/search')
           .send({ ...opened, query: 'Sari' })
           .expect(403);
 
         expect(list.body).toMatchObject({ error: { code: 'FORBIDDEN' } });
+        expect(counts.body).toMatchObject({ error: { code: 'FORBIDDEN' } });
         expect(found.body).toMatchObject({ error: { code: 'FORBIDDEN' } });
       }
     });
@@ -522,6 +635,7 @@ describe('Ticket lists and search (e2e)', () => {
 
       for (const client of [browser, signedOut]) {
         await client.get('/tickets?list=unfinished').expect(401);
+        await client.get('/tickets/counts').expect(401);
 
         await client
           .post('/tickets/search')

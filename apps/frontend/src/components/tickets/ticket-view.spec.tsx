@@ -3,7 +3,7 @@ import {
   onlineManager,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/lib/query-client";
@@ -14,6 +14,8 @@ import type {
   Ticket,
   TicketLine,
 } from "@/lib/services/api/tickets/tickets.api";
+import { ticketCountsQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
+import { answerTo, serviceButton, stopClock } from "@/lib/testing/ticket-page";
 import { TicketView } from "./ticket-view";
 
 function line(id: string, label: string, progress: LineProgress): TicketLine {
@@ -147,6 +149,8 @@ class FakeBackend {
   };
 }
 
+stopClock();
+
 const originalAdapter = api.defaults.adapter;
 let backend: FakeBackend;
 
@@ -180,10 +184,43 @@ async function openTicket(canChangeProgress = true, reference = "W-0001") {
   );
 
   await screen.findByRole("heading", { name: "Ticket W-0001" });
+
+  return queryClient;
 }
 
-const button = (name: string) => screen.getByRole("button", { name });
+const SERVICE_CHANGE = /^(Start|Finish|Reopen) (Bed Cover|Karpet)$/;
+
+const button = (name: string) =>
+  SERVICE_CHANGE.test(name)
+    ? serviceButton(name)
+    : screen.getByRole("button", { name });
+
 const press = (name: string) => fireEvent.click(button(name));
+
+/** Waits until the last change shows beside its service. */
+const findServiceButton = (name: string) =>
+  vi.waitFor(() => serviceButton(name));
+
+/** The form's own button, which repeats what it will do. */
+const reopenButton = () =>
+  within(screen.getByRole("region", { name: "What to do" })).getByRole(
+    "button",
+    { name: "Reopen Bed Cover" },
+  );
+
+const pressReopen = () => fireEvent.click(reopenButton());
+
+/** Everything that can be pressed, apart from the history. */
+const listButtons = () =>
+  screen
+    .getAllByRole("button")
+    .map(({ ariaLabel, textContent }) => ariaLabel ?? textContent)
+    .filter((name) => !name?.startsWith("History"));
+
+/** What the page says about changes of the services. */
+const progressStatus = () =>
+  within(screen.getByRole("region", { name: "Services" })).getByRole("status")
+    .textContent;
 
 function returnToTab() {
   act(() => {
@@ -198,17 +235,20 @@ function commitFinish({ actionId }: SentChange) {
 }
 
 describe("a ticket's services", () => {
-  it("start as received, with only Start on offer", async () => {
+  it("start as not started, with only Start on offer", async () => {
     backend.ticket = ticketWith("received");
     await openTicket();
 
-    expect(screen.getByText("Nothing has happened since intake.")).toBeTruthy();
-    expect(screen.getAllByText("Received")).toHaveLength(3);
-    expect(screen.queryByText(/^since/)).toBeNull();
+    expect(button("History Nothing since intake")).toBeTruthy();
+    expect(screen.getAllByText("Not started")).toHaveLength(2);
+    expect(answerTo("Ready?")).toBe("Not yet. 2 of 2 left: Bed Cover, Karpet");
 
-    expect(
-      screen.getAllByRole("button").map(({ ariaLabel }) => ariaLabel),
-    ).toEqual(["Start Bed Cover", "Start Karpet"]);
+    // The next step repeats the first one.
+    expect(listButtons()).toEqual([
+      "Start Bed Cover",
+      "Start Bed Cover",
+      "Start Karpet",
+    ]);
   });
 
   it("can be read but not changed without the processing role", async () => {
@@ -217,7 +257,8 @@ describe("a ticket's services", () => {
 
     expect(screen.getByText("Ready")).toBeTruthy();
     expect(screen.getByText("Finished Bed Cover")).toBeTruthy();
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(screen.getByText("Next: start the Karpet")).toBeTruthy();
+    expect(listButtons()).toEqual([]);
   });
 
   it("show a change once it is confirmed, with who made it", async () => {
@@ -230,8 +271,8 @@ describe("a ticket's services", () => {
     await openTicket();
     press("Finish Bed Cover");
 
-    await screen.findByRole("button", { name: "Reopen Bed Cover" });
-    expect(screen.getByText(/^Budi, 25 December 2026/)).toBeTruthy();
+    await findServiceButton("Reopen Bed Cover");
+    expect(screen.getByText("Budi, today 14:12")).toBeTruthy();
 
     expect(backend.sent).toMatchObject([
       {
@@ -242,9 +283,7 @@ describe("a ticket's services", () => {
       },
     ]);
 
-    expect(screen.getByRole("status").textContent).toBe(
-      "Saved: Finished Bed Cover.",
-    );
+    expect(progressStatus()).toBe("Saved: Finished Bed Cover.");
   });
 
   it("are up to date after a change on a lowercase address", async () => {
@@ -257,7 +296,7 @@ describe("a ticket's services", () => {
     await openTicket(true, "w-0001");
     press("Finish Bed Cover");
 
-    await screen.findByRole("button", { name: "Reopen Bed Cover" });
+    await findServiceButton("Reopen Bed Cover");
   });
 });
 
@@ -274,7 +313,7 @@ describe("pressing Start for too long", () => {
 
     await openTicket();
     fireEvent.click(button("Start Bed Cover"), { detail: 1 });
-    await screen.findByRole("button", { name: "Finish Bed Cover" });
+    await findServiceButton("Finish Bed Cover");
   }
 
   it("doesn't finish the service with the second half of a double-click", async () => {
@@ -348,7 +387,7 @@ describe("while disconnected", () => {
     act(() => onlineManager.setOnline(false));
 
     expect(button("Finish Bed Cover").ariaDisabled).toBe("true");
-    expect(screen.getByRole("status").textContent).toMatch(/^Disconnected/);
+    expect(progressStatus()).toMatch(/^Disconnected/);
     expect(screen.getByText(/Last confirmed/)).toBeTruthy();
 
     press("Finish Bed Cover");
@@ -373,7 +412,7 @@ describe("a change without a reply", () => {
     await openTicket();
     press("Finish Bed Cover");
 
-    await screen.findByRole("button", { name: "Reopen Bed Cover" });
+    await findServiceButton("Reopen Bed Cover");
     expect(screen.queryByText("Outcome unknown")).toBeNull();
     expect(backend.sent).toHaveLength(1);
   });
@@ -391,7 +430,7 @@ describe("a change without a reply", () => {
     };
 
     press("Finish Bed Cover");
-    await screen.findByRole("button", { name: "Reopen Bed Cover" });
+    await findServiceButton("Reopen Bed Cover");
 
     const [first, second] = backend.sent;
 
@@ -430,6 +469,33 @@ describe("a change without a reply", () => {
     await screen.findByText("Saved: Finished Bed Cover.");
     expect(screen.queryByText("Outcome unknown")).toBeNull();
     expect(button("Start Karpet").ariaDisabled).not.toBe("true");
+  });
+
+  it("still brings the lists beside the ticket up to date", async () => {
+    const queryClient = await openTicket();
+    const { queryKey } = ticketCountsQueryOptions("ada");
+
+    const isOutdated = () => queryClient.getQueryState(queryKey)?.isInvalidated;
+
+    queryClient.setQueryData(queryKey, {
+      data: {
+        unfinished: 1,
+        overdue: 0,
+        "awaiting-collection": 0,
+        unchecked: 0,
+      },
+    });
+
+    backend.onChange = ({ actionId }) => {
+      backend.ticket = ticketWith("ready", [finishedBy("Ada", actionId)]);
+
+      return "no reply";
+    };
+
+    expect(isOutdated()).toBe(false);
+    press("Finish Bed Cover");
+    await findServiceButton("Reopen Bed Cover");
+    expect(isOutdated()).toBe(true);
   });
 
   it("is no longer called unsaved once it arrives late", async () => {
@@ -486,7 +552,7 @@ describe("a change without a reply", () => {
 
     backend.isReachable = true;
     press("Check again");
-    await screen.findByRole("button", { name: "Reopen Bed Cover" });
+    await findServiceButton("Reopen Bed Cover");
     expect(screen.queryByText("Outcome unknown")).toBeNull();
     expect(document.activeElement).toBe(button("Reopen Bed Cover"));
   });
@@ -506,7 +572,7 @@ describe("a change without a reply", () => {
     backend.isReachable = true;
     act(() => onlineManager.setOnline(true));
 
-    await screen.findByRole("button", { name: "Reopen Bed Cover" });
+    await findServiceButton("Reopen Bed Cover");
     expect(screen.queryByText("Outcome unknown")).toBeNull();
   });
 });
@@ -553,7 +619,7 @@ describe("reopening", () => {
     await openTicket();
     press("Reopen Bed Cover");
     fireEvent.change(reasonInput(), { target: { value: reason } });
-    press("Reopen Bed Cover");
+    pressReopen();
 
     const error = await screen.findByText(message);
 
@@ -574,7 +640,7 @@ describe("reopening", () => {
     press("Reopen Bed Cover");
     expect(document.activeElement).toBe(reasonInput());
     fireEvent.change(reasonInput(), { target: { value: " Still damp " } });
-    press("Reopen Bed Cover");
+    pressReopen();
 
     await screen.findByText("Reason: Still damp");
 
@@ -590,7 +656,7 @@ describe("reopening", () => {
     await openTicket();
     press("Reopen Bed Cover");
     fireEvent.change(reasonInput(), { target: { value: "Still damp" } });
-    button("Reopen Bed Cover").focus();
+    reopenButton().focus();
 
     let answer = () => {};
 
@@ -598,19 +664,17 @@ describe("reopening", () => {
       answer = resolve;
     });
 
-    press("Reopen Bed Cover");
+    pressReopen();
 
-    await vi.waitFor(() =>
-      expect(button("Reopen Bed Cover").ariaDisabled).toBe("true"),
-    );
+    await vi.waitFor(() => expect(reopenButton().ariaDisabled).toBe("true"));
 
     // A natively disabled button would drop the keyboard focus.
-    expect(button("Reopen Bed Cover").hasAttribute("disabled")).toBe(false);
+    expect(reopenButton().hasAttribute("disabled")).toBe(false);
     answer();
     await screen.findByText("The change was not saved");
 
     expect(reasonInput().value).toBe("Still damp");
-    expect(document.activeElement).toBe(button("Reopen Bed Cover"));
+    expect(document.activeElement).toBe(reopenButton());
   });
 
   it("can be cancelled", async () => {

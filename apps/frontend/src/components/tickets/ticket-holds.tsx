@@ -1,4 +1,5 @@
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { TriangleAlertIcon } from "lucide-react";
+import { singlePress } from "@/components/forms/single-press";
 import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useOpenForm } from "@/lib/hooks/use-open-form";
@@ -14,117 +15,150 @@ import {
   useOpenHold,
   useResolveHold,
 } from "@/lib/services/api/tickets/tickets.queries";
-import { formatShopTime } from "@/lib/utils/shop-time";
+import { describeStaffMoment } from "@/lib/utils/shop-time";
+import { getBlockedReason } from "./blocked-reason";
 import { ChangeOutcome } from "./change-outcome";
 import { PutOnHoldForm, SettleHoldForm } from "./hold-forms";
 import { HOLD_LABELS } from "./hold-labels";
-import { singlePress } from "@/components/forms/single-press";
 import { TicketSection } from "./ticket-section";
+import { WorkPart } from "./work-card";
 
 const BLOCKED_REASON_ID = "hold-blocked-reason";
 
 const HOLD_KINDS: HoldKind[] = ["lost_ticket", "dispute"];
 
 /** The form for a new hold. Every other form is known by its hold. */
-const NEW_HOLD = "new";
-
-type TicketHoldsProps = {
-  ticket: Ticket;
-  change: HoldChanger;
-  /** Whether this person may put tickets on hold here. */
-  canHold: boolean;
-  /** Whether this person settles holds here. */
-  canSettle: boolean;
-};
+export const NEW_HOLD = "new";
 
 /** Without `holdId` this opens a hold, and with it that hold is settled. */
 export type HoldChange =
   | (Pick<OpenHoldVariables, "kind" | "reason"> & { holdId?: undefined })
   | Pick<ResolveHoldVariables, "holdId" | "note" | "proof">;
 
-type HoldChanger = ReturnType<typeof useHoldChange>;
+type HoldWorkOptions = {
+  ticket: Ticket;
+  membershipId: string;
+  /** Whether this person may put tickets on hold here. */
+  canHold: boolean;
+  /** Whether this person settles holds here. */
+  canSettle: boolean;
+};
+
+export type HoldWork = ReturnType<typeof useHoldWork>;
 
 /** Kept by the page, because an unknown hold also stops the collection. */
-export function useHoldChange(ticket: Ticket, membershipId: string) {
+export function useHoldWork({
+  ticket,
+  membershipId,
+  canHold,
+  canSettle,
+}: HoldWorkOptions) {
   const { mutateAsync: openHold } = useOpenHold();
   const { mutateAsync: resolveHold } = useResolveHold();
+  const isOnline = useIsOnline();
 
-  return useTicketChange<HoldChange>({
+  const { state, save, checkAgain } = useTicketChange<HoldChange>({
     ticket,
     membershipId,
     send: (change) =>
       change.holdId === undefined ? openHold(change) : resolveHold(change),
   });
-}
 
-/** What stops the handover of this ticket, and how the owner settles it. */
-export function TicketHolds({
-  ticket,
-  change: { state, save, checkAgain },
-  canHold,
-  canSettle,
-}: TicketHoldsProps) {
-  const isOnline = useIsOnline();
   const saved = state.step === "idle" ? state.saved : null;
+  const { openForm, closedForm, setOpenForm } = useOpenForm(saved);
 
-  const { openForm, setOpenForm } = useOpenForm(saved);
-  const openHolds = ticket.holds.filter(({ resolution }) => !resolution);
+  // A cancelled order is never handed over, so its holds no longer matter.
+  const openHolds = ticket.cancellation
+    ? []
+    : ticket.holds.filter(({ resolution }) => !resolution);
 
   const freeKinds = HOLD_KINDS.filter(
     (kind) => !openHolds.some((hold) => hold.kind === kind),
   );
 
-  const canAdd = canHold && !ticket.collection && freeKinds.length > 0;
+  const canAdd =
+    canHold &&
+    !ticket.collection &&
+    !ticket.cancellation &&
+    freeKinds.length > 0;
 
-  // A cancelled order is never handed over, so its holds no longer matter.
+  return {
+    state,
+    save,
+    checkAgain,
+    openHolds,
+    freeKinds,
+    canAdd,
+    canSettle,
+    isAdding: canAdd && openForm === NEW_HOLD,
+    /** The hold whose form is open. */
+    settling: canSettle
+      ? openHolds.find(({ actionId }) => actionId === openForm)
+      : undefined,
+    closedForm,
+    setOpenForm,
+    /** Whether a change was sent, but not yet known to be saved or refused. */
+    isUncertain: state.step === "saving" || state.step === "unknown",
+    blockedReason: getBlockedReason(
+      state.step,
+      isOnline,
+      "You can change holds again once the last change has been checked.",
+    ),
+  };
+}
+
+type TicketHoldsProps = {
+  ticket: Ticket;
+  work: HoldWork;
+  now: number;
+};
+
+/** What stops the handover of this ticket, and how the owner settles it. */
+export function TicketHolds({ ticket, work, now }: TicketHoldsProps) {
+  const { state, save, openHolds, canSettle, isAdding, settling } = work;
+  const shownHolds = openHolds.filter((hold) => hold !== settling);
+
   if (
     ticket.cancellation ||
-    (openHolds.length === 0 && !canAdd && state.step === "idle")
+    (openHolds.length === 0 && !isAdding && state.step === "idle")
   ) {
     return null;
   }
 
-  const freeLabel = state.step === "unknown" ? "Not known yet" : "Not on hold";
-  const blockedReason = getBlockedReason(state.step, isOnline);
-  const isChanging = canAdd || (canSettle && openHolds.length > 0);
+  const onCancel = () => work.setOpenForm(null);
+  const frame = { blockedReason: work.blockedReason, onCancel };
 
   return (
-    <TicketSection title="Hold">
-      <p aria-live="polite">
-        <span className="text-muted-foreground">Status: </span>
-        <span className="font-medium">
-          {openHolds.length > 0 ? "On hold" : freeLabel}
-        </span>
-      </p>
-      {openHolds.length === 0 ? null : (
-        <Alert variant="destructive">
-          <AlertTitle>Don&apos;t hand over the laundry</AlertTitle>
-          <AlertDescription>
-            {canSettle
-              ? "It stays in the shop until you have settled every hold below."
-              : "It stays in the shop until the owner has settled this at the shop."}
-          </AlertDescription>
-        </Alert>
-      )}
-      {openHolds.length > 0 ? (
-        <ul className="flex flex-col gap-5">
-          {openHolds.map((hold) => (
-            <OpenHold
-              key={hold.actionId}
-              hold={hold}
-              ticket={ticket}
-              canSettle={canSettle}
-              isSettling={openForm === hold.actionId}
-              blockedReason={blockedReason}
-              onSettlingChange={(isSettling) =>
-                setOpenForm(isSettling ? hold.actionId : null)
-              }
-              onSettle={(resolution) =>
-                save({ ...resolution, holdId: hold.actionId })
-              }
-            />
-          ))}
-        </ul>
+    <TicketSection title="Hold" isTitleHidden>
+      {shownHolds.length > 0 ? (
+        <div className="flex flex-col gap-4 bg-destructive-soft px-4 py-5 @2xl:px-6">
+          <div role="alert">
+            <p className="text-xl font-bold">
+              Don&apos;t hand over the laundry
+            </p>
+            <p className="mt-1">
+              {canSettle
+                ? "It stays in the shop until you have settled every hold below."
+                : "It stays in the shop until the owner has settled this at the shop."}
+            </p>
+          </div>
+          <ul className="flex flex-col gap-4">
+            {shownHolds.map((hold) => (
+              <OpenHold
+                key={hold.actionId}
+                hold={hold}
+                timeZone={ticket.timeZone}
+                work={work}
+                now={now}
+              />
+            ))}
+          </ul>
+          {canSettle ? (
+            <p id={BLOCKED_REASON_ID} role="status" className="empty:absolute">
+              {work.blockedReason}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       <ChangeOutcome
         state={state}
@@ -132,104 +166,73 @@ export function TicketHolds({
           title: "Outcome unknown. Don't hand over the laundry yet",
           advice: "This change to the hold may or may not have been saved.",
         }}
-        onCheckAgain={checkAgain}
+        onCheckAgain={work.checkAgain}
       />
-      {canAdd && openForm === NEW_HOLD ? (
-        <PutOnHoldForm
-          kinds={freeKinds}
-          blockedReason={blockedReason}
-          blockedReasonId={BLOCKED_REASON_ID}
-          onCancel={() => setOpenForm(null)}
-          onSubmit={save}
-        />
+      {settling ? (
+        <WorkPart>
+          <SettleHoldForm
+            key={settling.actionId}
+            hold={settling}
+            ticket={ticket}
+            onSubmit={(resolution) =>
+              save({ ...resolution, holdId: settling.actionId })
+            }
+            {...frame}
+          />
+        </WorkPart>
       ) : null}
-      {canAdd && !openForm ? (
-        <Button
-          variant="outline"
-          className="self-start"
-          focusableWhenDisabled
-          disabled={blockedReason !== null}
-          aria-describedby={BLOCKED_REASON_ID}
-          {...singlePress(() => setOpenForm(NEW_HOLD))}
-        >
-          {openHolds.length > 0 ? "Add another hold" : "Put on hold"}
-        </Button>
-      ) : null}
-      {isChanging ? (
-        <p
-          id={BLOCKED_REASON_ID}
-          role="status"
-          className="text-sm text-muted-foreground"
-        >
-          {blockedReason}
-        </p>
+      {isAdding ? (
+        <WorkPart>
+          <PutOnHoldForm
+            reference={ticket.reference}
+            kinds={work.freeKinds}
+            onSubmit={save}
+            {...frame}
+          />
+        </WorkPart>
       ) : null}
     </TicketSection>
   );
 }
 
-function getBlockedReason(step: string, isOnline: boolean): string | null {
-  if (step === "saving") {
-    return "Saving…";
-  }
-
-  if (step === "unknown") {
-    return "You can change holds again once the last change has been checked.";
-  }
-
-  return isOnline
-    ? null
-    : "Disconnected. Nothing can be changed until the connection is back.";
-}
-
 type OpenHoldProps = {
   hold: Hold;
-  ticket: Ticket;
-  canSettle: boolean;
-  isSettling: boolean;
-  blockedReason: string | null;
-  onSettlingChange: (isSettling: boolean) => void;
-  onSettle: Parameters<typeof SettleHoldForm>[0]["onSubmit"];
+  timeZone: string;
+  work: HoldWork;
+  now: number;
 };
 
 function OpenHold({
-  hold,
-  ticket,
-  canSettle,
-  isSettling,
-  blockedReason,
-  onSettlingChange,
-  onSettle,
+  hold: { actionId, kind, reason, staffName, openedAt },
+  timeZone,
+  work: { canSettle, blockedReason, closedForm, setOpenForm },
+  now,
 }: OpenHoldProps) {
-  const label = HOLD_LABELS[hold.kind];
+  const label = HOLD_LABELS[kind];
 
   return (
-    <li className="flex flex-col gap-3">
-      <div>
-        <p className="font-medium">{label}</p>
-        <p className="break-words">{hold.reason}</p>
-        <p className="text-sm text-muted-foreground">
-          {hold.staffName}, {formatShopTime(hold.openedAt, ticket.timeZone)}
+    <li className="flex flex-col gap-3 @2xl:flex-row @2xl:items-start @2xl:justify-between @2xl:gap-6">
+      <div className="min-w-0">
+        <p className="flex items-center gap-2 text-lg font-bold text-destructive">
+          <TriangleAlertIcon
+            aria-hidden="true"
+            className="size-5 shrink-0 stroke-[2.25]"
+          />
+          {label}
+        </p>
+        <p className="mt-1 break-words">{reason}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {describeStaffMoment(staffName, openedAt, timeZone, now)}
         </p>
       </div>
-      {canSettle && isSettling ? (
-        <SettleHoldForm
-          hold={hold}
-          ticket={ticket}
-          blockedReason={blockedReason}
-          blockedReasonId={BLOCKED_REASON_ID}
-          onCancel={() => onSettlingChange(false)}
-          onSubmit={onSettle}
-        />
-      ) : null}
-      {canSettle && !isSettling ? (
+      {canSettle ? (
         <Button
-          className="self-start"
           focusableWhenDisabled
+          autoFocus={closedForm === actionId}
           disabled={blockedReason !== null}
           aria-label={`Settle: ${label}`}
           aria-describedby={BLOCKED_REASON_ID}
-          {...singlePress(() => onSettlingChange(true))}
+          {...singlePress(() => setOpenForm(actionId))}
         >
           Settle
         </Button>

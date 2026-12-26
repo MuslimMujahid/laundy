@@ -34,7 +34,7 @@ export function AddStaffForm({ onSubmit, ...frame }: AddStaffFormProps) {
 
   return (
     <FormFrame
-      label="Add someone"
+      title="Add someone"
       submitLabel="Add"
       onSubmit={() => void form.handleSubmit()}
       {...frame}

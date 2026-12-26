@@ -15,7 +15,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,6 +25,7 @@ import type {
   FoundTicket,
   TicketList,
 } from "@/lib/services/api/tickets/tickets.api";
+import { stopClock } from "@/lib/testing/ticket-page";
 import { routeTree } from "@/routeTree.gen";
 
 // The real root renders <html>, which would replace the test's own document.
@@ -47,6 +47,8 @@ function ticket(
     intakeAt: "2026-12-25T02:00:00.000Z",
     promisedAt: "2026-12-28T07:00:00.000Z",
     timeZone: "Asia/Jakarta",
+    totalIdr: 54_000,
+    isPaid: false,
     status: "received",
     readyAt: null,
     collectedAt: null,
@@ -73,6 +75,7 @@ class FakeBackend {
       operatingMode: "web",
     },
     membershipId: "ada",
+    staffName: "Ada",
     roles: ["counter"],
     context: "shop",
     computerName: "Counter",
@@ -122,6 +125,23 @@ class FakeBackend {
       throw refuse(404, "NOT_FOUND");
     }
 
+    if (url === "/tickets/counts") {
+      if (params.membershipId !== this.signedIn) {
+        throw refuse(409, "SESSION_CHANGED");
+      }
+
+      if (this.failure !== null) {
+        throw refuse(503, "REFUSED");
+      }
+
+      const counts = Object.entries(this.lists).map(([name, all]) => [
+        name,
+        all.length,
+      ]);
+
+      return { ...reply, data: { data: Object.fromEntries(counts) } };
+    }
+
     if (!isSearch && url !== "/tickets") {
       throw new Error(`Unexpected request: ${url}`);
     }
@@ -158,6 +178,8 @@ class FakeBackend {
   };
 }
 
+stopClock();
+
 const originalAdapter = api.defaults.adapter;
 let backend: FakeBackend;
 
@@ -190,7 +212,7 @@ async function open(path = "/tickets") {
     </QueryClientProvider>,
   );
 
-  await screen.findByText("Laundry A");
+  await screen.findAllByText("Laundry A");
 
   return router;
 }
@@ -240,7 +262,7 @@ describe("a ticket list", () => {
       screen.getByText(/saved from 10 December 2026, 23:00 .* is lost/),
     ).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("link", { name: "Not checked" }));
+    fireEvent.click(screen.getByRole("link", { name: /^Not checked/ }));
     await heading("Not checked");
     await waitFor(() => expect(shown()).toEqual(["W-1"]));
     expect(backend.requests).toContain("unchecked 0");
@@ -260,7 +282,7 @@ describe("a ticket list", () => {
 
     expect(await screen.findByText(/so take them in again/)).toBeTruthy();
     expect(screen.queryByText(/may have been paid or picked up/)).toBeNull();
-    expect(screen.queryByRole("link", { name: "Not checked" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Not checked/ })).toBeNull();
   });
 
   it("013 A14: says nothing about a backup in any other shop", async () => {
@@ -268,34 +290,61 @@ describe("a ticket list", () => {
     await heading("Unfinished");
 
     expect(screen.queryByText(/backup/)).toBeNull();
-    expect(screen.queryByRole("link", { name: "Not checked" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Not checked/ })).toBeNull();
   });
 
   it("shows what is unfinished and what is overdue", async () => {
     backend.lists.unfinished = [
-      ticket("W-1", { isOverdue: true, unfinishedServices: ["Bed Cover"] }),
-      ticket("W-2", { unfinishedServices: ["Cuci Setrika", "Setrika Saja"] }),
+      ticket("W-1", {
+        status: "in_progress",
+        promisedAt: "2026-12-25T05:15:00.000Z",
+        isOverdue: true,
+      }),
+      ticket("W-2", {
+        status: "in_progress",
+        isPaid: true,
+        totalIdr: 1_250_000,
+        unfinishedServices: ["Cuci Setrika", "Setrika Saja"],
+      }),
+      ticket("W-3", { promisedAt: "2026-12-25T13:00:00.000Z" }),
     ];
 
     await open();
+    await screen.findByText("Showing 3 of 3");
+
+    expect(
+      screen
+        .getAllByRole("listitem")
+        .map(({ textContent }) =>
+          textContent?.replaceAll("\u00a0", " ").trim(),
+        ),
+    ).toEqual([
+      "W-1 Ibu Sari 2 h 15 min late Left: Bed Cover Rp54,000 Not paid",
+      "W-2 Ibu Sari Monday 14:00 Left: Cuci Setrika, Setrika Saja Rp1,250,000 Paid",
+      "W-3 Ibu Sari Today 20:00 Not started Rp54,000 Not paid",
+    ]);
+  });
+
+  it("says how many tickets each list has", async () => {
+    backend.lists.unfinished = tickets(51);
+    backend.lists.overdue = tickets(2);
+    await open();
+
+    // The open list and its tab never disagree.
+    await screen.findByRole("link", { name: "Unfinished 51" });
+    await screen.findByRole("link", { name: "Overdue 2" });
+    screen.getByRole("link", { name: "Awaiting collection 0" });
+
+    fireEvent.click(screen.getByRole("link", { name: "Overdue 2" }));
     await screen.findByText("Showing 2 of 2");
-
-    const [late, onTime] = screen
-      .getAllByRole("listitem")
-      .map((item) => within(item));
-
-    expect(late?.getByText("Overdue")).toBeTruthy();
-    expect(late?.getByText("Bed Cover")).toBeTruthy();
-    expect(onTime?.queryByText("Overdue")).toBeNull();
-    expect(onTime?.getByText("Cuci Setrika, Setrika Saja")).toBeTruthy();
-    expect(onTime?.getByText("28 December 2026, 14:00")).toBeTruthy();
+    screen.getByRole("link", { name: "Overdue 2" });
   });
 
   it("is chosen with the links above it", async () => {
     backend.lists["awaiting-collection"] = [
       ticket("W-3", {
         status: "ready",
-        readyAt: "2026-12-26T05:00:00.000Z",
+        readyAt: "2026-12-24T05:00:00.000Z",
         unfinishedServices: [],
       }),
     ];
@@ -303,11 +352,11 @@ describe("a ticket list", () => {
     const router = await open();
 
     fireEvent.click(
-      await screen.findByRole("link", { name: "Awaiting collection" }),
+      await screen.findByRole("link", { name: /^Awaiting collection/ }),
     );
 
     await heading("Awaiting collection");
-    await screen.findByText("Ready since 26 December 2026, 12:00");
+    await screen.findByText("Ready since yesterday, 12:00");
 
     expect(router.state.location.href).toBe(
       "/tickets?list=awaiting-collection",
@@ -317,13 +366,13 @@ describe("a ticket list", () => {
       screen
         .getAllByRole("link", { current: "page" })
         .map(({ textContent }) => textContent),
-    ).toContain("Awaiting collection");
+    ).toContain("Awaiting collection 1");
   });
 
   it("says when it was checked if nothing is overdue", async () => {
     await open("/tickets?list=overdue");
     await screen.findByText("No overdue tickets");
-    expect(screen.getByText(/^Checked \d+ \w+ \d{4}, \d\d:\d\d$/)).toBeTruthy();
+    expect(screen.getByText("Checked today, 14:30")).toBeTruthy();
   });
 
   it("never looks empty when it couldn't be loaded", async () => {
@@ -348,7 +397,7 @@ describe("a ticket list", () => {
     await open("/tickets?list=overdue");
     await screen.findByText("No overdue tickets");
     act(() => onlineManager.setOnline(false));
-    fireEvent.click(screen.getByRole("link", { name: "Unfinished" }));
+    fireEvent.click(screen.getByRole("link", { name: /^Unfinished/ }));
     await screen.findByText("Couldn't load the list");
     expect(screen.queryByText("No unfinished tickets")).toBeNull();
     act(() => onlineManager.setOnline(true));
@@ -371,14 +420,18 @@ describe("a ticket list", () => {
     backend.lists.unfinished = tickets(1);
     await open();
     await screen.findByText("Showing 1 of 1");
-    expect(within(screen.getByRole("list")).queryByText("Overdue")).toBeNull();
+    expect(screen.queryByText(/ late$/)).toBeNull();
 
-    backend.lists.unfinished = [ticket("W-1", { isOverdue: true })];
+    backend.lists.unfinished = [
+      ticket("W-1", {
+        isOverdue: true,
+        promisedAt: "2026-12-25T05:00:00.000Z",
+      }),
+    ];
+
     await act(() => vi.advanceTimersByTimeAsync(60_000));
 
-    expect(
-      await within(screen.getByRole("list")).findByText("Overdue"),
-    ).toBeTruthy();
+    await screen.findByText(/ late$/);
 
     backend.failure = "no reply";
     await act(() => vi.advanceTimersByTimeAsync(60_000));
@@ -436,7 +489,7 @@ describe("a ticket list", () => {
     vi.setSystemTime("2026-12-25T07:00:00.000Z");
     backend.lists.unfinished = tickets(51);
     await open();
-    await screen.findByText("Checked 25 December 2026, 14:00");
+    await screen.findByText("Checked today, 14:00");
 
     // The next page still loads, but nothing after it.
     vi.setSystemTime("2026-12-25T07:10:00.000Z");
@@ -575,10 +628,13 @@ describe("searching", () => {
     backend.search = () => [
       ticket("W-2", {
         customerPhone: "+62 812 1111",
-        intakeAt: "2026-12-26T02:00:00.000Z",
+        intakeAt: "2026-12-24T02:00:00.000Z",
         promisedAt: "2026-12-29T07:00:00.000Z",
       }),
-      ticket("W-1", { customerPhone: "0812-2222" }),
+      ticket("W-1", {
+        customerPhone: "0812-2222",
+        intakeAt: "2026-12-23T02:00:00.000Z",
+      }),
     ];
 
     await open();
@@ -592,11 +648,11 @@ describe("searching", () => {
       .map(({ textContent }) => textContent);
 
     expect(texts[0]).toMatch(
-      /W-2.*\+62 812 1111.*26 December 2026, 09:00.*29 December 2026, 14:00/,
+      /W-2.*Tuesday 14:00.*\+62 812 1111, taken in yesterday, 09:00/,
     );
 
     expect(texts[1]).toMatch(
-      /W-1.*0812-2222.*25 December 2026, 09:00.*28 December 2026, 14:00/,
+      /W-1.*Monday 14:00.*0812-2222, taken in Wednesday 23 December, 09:00/,
     );
   });
 
@@ -605,14 +661,14 @@ describe("searching", () => {
       ticket("W-1", {
         status: "collected",
         readyAt: "2026-12-26T05:00:00.000Z",
-        collectedAt: "2026-12-27T05:00:00.000Z",
+        collectedAt: "2026-12-25T05:00:00.000Z",
         unfinishedServices: [],
       }),
     ];
 
     await open();
     await searchFor("Ibu Sari");
-    await screen.findByText("Collected since 27 December 2026, 12:00");
+    await screen.findByText(/^Collected 12:00/);
   });
 
   it("shows a cancelled order without anything left to do", async () => {
@@ -620,15 +676,15 @@ describe("searching", () => {
       ticket("W-1", {
         status: "cancelled",
         readyAt: "2026-12-26T05:00:00.000Z",
-        cancelledAt: "2026-12-27T05:00:00.000Z",
+        cancelledAt: "2026-12-24T05:00:00.000Z",
         unfinishedServices: ["Bed Cover"],
       }),
     ];
 
     await open();
     await searchFor("Ibu Sari");
-    await screen.findByText("Cancelled since 27 December 2026, 12:00");
-    expect(screen.queryByText("Unfinished")).toBeNull();
+    await screen.findByText(/^Cancelled yesterday, 12:00/);
+    expect(screen.queryByText(/Left:|Not started/)).toBeNull();
   });
 
   it("keeps the text out of the address and storage", async () => {
@@ -643,6 +699,30 @@ describe("searching", () => {
     expect(
       JSON.stringify([{ ...sessionStorage }, { ...localStorage }]),
     ).not.toContain("Sari");
+  });
+
+  it("014 A8: stays beside the result that is opened", async () => {
+    backend.search = () => tickets(2);
+
+    const router = await open("/tickets?list=overdue");
+
+    await searchFor("Ibu Sari");
+    fireEvent.click(await screen.findByRole("link", { name: /^W-2 / }));
+    await screen.findByText("No ticket has the reference W-2");
+    await heading("Results for “Ibu Sari”");
+    expect(shown()).toEqual(["W-1", "W-2"]);
+
+    expect(
+      screen.getByRole("link", { name: /^W-2 / }).getAttribute("aria-current"),
+    ).toBe("page");
+
+    // The list to go back to, but never who was searched for.
+    expect(router.state.location.href).toBe("/tickets/W-2?list=overdue");
+
+    // On a phone the results make room, and this leads back to them.
+    fireEvent.click(screen.getByRole("link", { name: "Search results" }));
+    await screen.findByText("Choose a ticket");
+    expect(shown()).toEqual(["W-1", "W-2"]);
   });
 
   it("asks for at least 2 characters without sending anything", async () => {
@@ -720,23 +800,21 @@ it("marks a ticket on hold in a list and in search results", async () => {
   backend.lists.unfinished = [ticket("W-1", { isOnHold: true })];
   await open();
 
-  const listed = (await screen.findByText(/^W-1 ·/)).closest("li");
+  const listed = await screen.findByRole("listitem");
 
-  expect(listed?.textContent).toContain("On hold");
-  expect(listed?.textContent).not.toContain("Overdue");
+  expect(listed.textContent).toContain("On hold");
+  expect(listed.textContent).not.toContain("late");
 });
 
 describe("who can see tickets", () => {
-  it("includes processing staff, who get a link from the start page", async () => {
+  it("includes processing staff, who start with them", async () => {
     backend.session.roles = ["processing"];
     backend.lists.unfinished = tickets(1);
-    await open("/");
 
-    fireEvent.click(
-      await screen.findByRole("link", { name: "see the tickets" }),
-    );
+    const router = await open("/");
 
     await heading("Unfinished");
+    expect(router.state.location.href).toBe("/tickets");
     await screen.findByText("Showing 1 of 1");
   });
 

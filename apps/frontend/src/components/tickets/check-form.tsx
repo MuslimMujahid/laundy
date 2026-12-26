@@ -75,7 +75,7 @@ export function CheckForm({ ticket, onSubmit, ...frame }: CheckFormProps) {
 
   return (
     <FormFrame
-      label="Check this order"
+      title="Check this order"
       submitLabel="Save the check"
       onSubmit={() => void form.handleSubmit()}
       {...frame}

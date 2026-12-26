@@ -3,6 +3,7 @@ import { singlePress } from "@/components/forms/single-press";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
+import { useNow } from "@/lib/hooks/use-now";
 import { useOpenForm } from "@/lib/hooks/use-open-form";
 import { useTicketChange } from "@/lib/hooks/use-ticket-change";
 import type {
@@ -10,33 +11,58 @@ import type {
   Ticket,
 } from "@/lib/services/api/tickets/tickets.api";
 import { useCheckTicket } from "@/lib/services/api/tickets/tickets.queries";
-import { formatShopTime } from "@/lib/utils/shop-time";
+import { describePast, formatShopTime } from "@/lib/utils/shop-time";
+import { getBlockedReason } from "./blocked-reason";
 import { ChangeOutcome } from "./change-outcome";
 import { CheckForm } from "./check-form";
 import { CHECK_LABELS } from "./check-labels";
 import { TicketSection } from "./ticket-section";
+import { WorkPart } from "./work-card";
 
 const BLOCKED_REASON_ID = "check-blocked-reason";
 const CHECK_FORM = "check";
 
+export type CheckWork = ReturnType<typeof useCheckWork>;
+
+/** Kept by the page, because the form takes the place of the next step. */
+export function useCheckWork(
+  ticket: Ticket,
+  membershipId: string,
+  /** Whether this person checks orders here. */
+  canCheck: boolean,
+) {
+  const { mutateAsync: checkTicket } = useCheckTicket();
+  const isOnline = useIsOnline();
+
+  const { state, save, checkAgain } = useTicketChange<
+    Pick<CheckTicketVariables, "result">
+  >({ ticket, membershipId, send: checkTicket });
+
+  const saved = state.step === "idle" ? state.saved : null;
+  const { openForm, closedForm, setOpenForm } = useOpenForm(saved);
+
+  return {
+    state,
+    save,
+    checkAgain,
+    canCheck,
+    closedForm,
+    setOpenForm,
+    isFormOpen: canCheck && ticket.recovery !== null && openForm !== null,
+    blockedReason: getBlockedReason(
+      state.step,
+      isOnline,
+      "You can check this order again once the last attempt has been looked up.",
+    ),
+  };
+}
+
 type TicketCheckProps = {
   ticket: Ticket;
-  change: ReturnType<typeof useCheckChange>;
-  /** Whether this person checks orders here. */
-  canCheck: boolean;
+  work: CheckWork;
   /** Whether this shop's orders are checked in this app. */
   isWebOnly: boolean;
 };
-
-export function useCheckChange(ticket: Ticket, membershipId: string) {
-  const { mutateAsync: checkTicket } = useCheckTicket();
-
-  return useTicketChange<Pick<CheckTicketVariables, "result">>({
-    ticket,
-    membershipId,
-    send: checkTicket,
-  });
-}
 
 /**
  * For a ticket that came back from a backup: stops everyone, and lets an owner
@@ -45,14 +71,11 @@ export function useCheckChange(ticket: Ticket, membershipId: string) {
 export function TicketCheck({
   ticket: { recovery, checks, timeZone },
   ticket,
-  change: { state, save, checkAgain },
-  canCheck,
+  work: { state, save, checkAgain, canCheck, blockedReason, ...form },
   isWebOnly,
 }: TicketCheckProps) {
-  const isOnline = useIsOnline();
+  const now = useNow().wall;
   const [wasUnchecked] = useState(recovery !== null);
-  const saved = state.step === "idle" ? state.saved : null;
-  const { openForm, setOpenForm } = useOpenForm(saved);
 
   if (!recovery && !wasUnchecked) {
     return null;
@@ -75,62 +98,65 @@ export function TicketCheck({
     const [check] = checks;
 
     return (
-      <TicketSection title="Check after the backup">
+      <TicketSection title="Check after the backup" isTitleHidden>
         {outcome}
         {check ? (
-          <p role="status">
-            {CHECK_LABELS[check.result]}. Checked by {check.staffName},{" "}
-            {formatShopTime(check.checkedAt, timeZone)}.
-          </p>
+          <Alert variant="success" role="status" className="rounded-none">
+            <AlertTitle>{CHECK_LABELS[check.result]}</AlertTitle>
+            <AlertDescription>
+              Checked by {check.staffName}{" "}
+              {describePast(check.checkedAt, timeZone, now)}.
+            </AlertDescription>
+          </Alert>
         ) : null}
       </TicketSection>
     );
   }
 
-  const blockedReason = getBlockedReason(state.step, isOnline);
-
   return (
-    <TicketSection title="Check after the backup">
-      <Alert variant="destructive">
+    <TicketSection title="Check after the backup" isTitleHidden>
+      <Alert variant="destructive" className="rounded-none">
         <AlertTitle>Don&apos;t hand this over or take money yet</AlertTitle>
-        <AlertDescription>
+        <AlertDescription className="flex flex-col items-start gap-3">
           <p>
             This order came back from a backup of{" "}
             {formatShopTime(recovery.recordsUntil, timeZone)}. It may have been
-            finished, paid or picked up since.
+            finished, paid or picked up since.{" "}
+            {getNextStep({ canCheck, isWebOnly })}
           </p>
-          <p>{getNextStep({ canCheck, isWebOnly })}</p>
+          {canCheck && !form.isFormOpen ? (
+            <>
+              <Button
+                variant="outline"
+                focusableWhenDisabled
+                autoFocus={form.closedForm === CHECK_FORM}
+                disabled={blockedReason !== null}
+                aria-describedby={BLOCKED_REASON_ID}
+                {...singlePress(() => form.setOpenForm(CHECK_FORM))}
+              >
+                Check this order
+              </Button>
+              <p
+                id={BLOCKED_REASON_ID}
+                role="status"
+                className="empty:absolute"
+              >
+                {blockedReason}
+              </p>
+            </>
+          ) : null}
         </AlertDescription>
       </Alert>
       {outcome}
-      {canCheck && openForm ? (
-        <CheckForm
-          ticket={ticket}
-          blockedReason={blockedReason}
-          blockedReasonId={BLOCKED_REASON_ID}
-          onCancel={() => setOpenForm(null)}
-          onSubmit={save}
-        />
-      ) : null}
-      {canCheck && !openForm ? (
-        <Button
-          className="self-start"
-          focusableWhenDisabled
-          disabled={blockedReason !== null}
-          aria-describedby={BLOCKED_REASON_ID}
-          {...singlePress(() => setOpenForm(CHECK_FORM))}
-        >
-          Check this order
-        </Button>
-      ) : null}
-      {canCheck ? (
-        <p
-          id={BLOCKED_REASON_ID}
-          role="status"
-          className="text-sm text-muted-foreground"
-        >
-          {blockedReason}
-        </p>
+      {form.isFormOpen ? (
+        <WorkPart>
+          <CheckForm
+            ticket={ticket}
+            blockedReason={blockedReason}
+            onCancel={() => form.setOpenForm(null)}
+            onSubmit={save}
+          />
+        </WorkPart>
       ) : null}
     </TicketSection>
   );
@@ -139,7 +165,10 @@ export function TicketCheck({
 function getNextStep({
   canCheck,
   isWebOnly,
-}: Pick<TicketCheckProps, "canCheck" | "isWebOnly">): string {
+}: {
+  canCheck: boolean;
+  isWebOnly: boolean;
+}): string {
   if (!isWebOnly) {
     return "Orders are checked on this shop's designated phone.";
   }
@@ -147,18 +176,4 @@ function getNextStep({
   return canCheck
     ? "Find out what happened, then record it here."
     : "An owner has to check it at the shop first.";
-}
-
-function getBlockedReason(step: string, isOnline: boolean): string | null {
-  if (step === "saving") {
-    return "Saving…";
-  }
-
-  if (step === "unknown") {
-    return "You can check this order again once the last attempt has been looked up.";
-  }
-
-  return isOnline
-    ? null
-    : "Disconnected. Nothing can be changed until the connection is back.";
 }

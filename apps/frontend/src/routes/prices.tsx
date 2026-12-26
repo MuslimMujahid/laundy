@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Prices } from "@/components/prices/prices";
+import { Page } from "@/components/shop/page";
 import { ShopLayout } from "@/components/shop/shop-layout";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
@@ -15,10 +16,14 @@ function PricesPage() {
         roles.includes("owner") ? (
           <Prices membershipId={membershipId} timeZone={shop.timeZone} />
         ) : (
-          <Alert>
-            <AlertTitle>Prices can&apos;t be changed here</AlertTitle>
-            <AlertDescription>Only the owner sets the prices.</AlertDescription>
-          </Alert>
+          <Page>
+            <Alert>
+              <AlertTitle>Prices can&apos;t be changed here</AlertTitle>
+              <AlertDescription>
+                Only the owner sets the prices.
+              </AlertDescription>
+            </Alert>
+          </Page>
         )
       }
     </ShopLayout>

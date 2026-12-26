@@ -32,6 +32,7 @@ export const shopSession = (
     operatingMode: "web",
   },
   membershipId: "ratna",
+  staffName: "Ratna",
   roles: ["owner"],
   context: "shop",
   computerName: "Counter",

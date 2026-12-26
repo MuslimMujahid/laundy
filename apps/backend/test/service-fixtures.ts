@@ -91,6 +91,7 @@ export function fakeTicketRepository(
     findByReference: unused,
     findAction: unused,
     findList: unused,
+    countLists: unused,
     findOverview: unused,
     search: unused,
     runIntake: unused,

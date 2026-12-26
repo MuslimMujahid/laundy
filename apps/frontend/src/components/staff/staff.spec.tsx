@@ -279,7 +279,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function openPage() {
+/** Opens the page, and then one of the people on it. */
+async function openPage(name?: string) {
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (
@@ -304,10 +305,25 @@ async function openPage() {
   );
 
   await settle();
+
+  if (name) {
+    await open(name);
+  }
+}
+
+const list = () => within(screen.getByRole("list", { name: "Everyone" }));
+
+const row = (name: string) =>
+  list().getByRole("button", { name: new RegExp(`^${name} `) });
+
+async function open(name: string) {
+  row(name).focus();
+  fireEvent.click(row(name));
+  await settle();
 }
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
-const person = (name: string) => screen.getByRole("listitem", { name });
+const person = (name: string) => screen.getByRole("region", { name });
 const box = (name: string) => screen.getByRole("checkbox", { name });
 
 async function press(name: string | RegExp) {
@@ -346,23 +362,31 @@ describe("the list", () => {
 
     await openPage();
 
-    expect(person("Dewi").textContent).toContain(
-      "Counter, Processing · No password yet",
+    expect(row("Dewi").textContent).toBe(
+      "Dewi Counter, Processing. No password yet",
     );
 
-    expect(person("Bu Ratna").textContent).toContain("Owner");
-    expect(person("Bu Ratna").textContent).not.toContain("No password yet");
-    expect(person("Eko").textContent).toContain("Deactivated");
+    expect(row("Bu Ratna").textContent).toBe("Bu Ratna Owner. This is you");
+    expect(row("Eko").textContent).toBe("Eko Deactivated");
+    // Nobody is open yet.
+    expect(document.body.textContent).not.toContain("dewi@example.com");
+
+    await open("Dewi");
+    expect(row("Dewi").getAttribute("aria-current")).toBe("true");
+    expect(document.activeElement).toBe(person("Dewi"));
+    expect(person("Dewi").textContent).toContain("dewi@example.com");
+    expect(person("Dewi").textContent).toContain("Counter, Processing");
+    expect(person("Dewi").textContent).toContain("No password yet");
   });
 
   it("offers owners nothing for themselves", async () => {
-    await openPage();
+    await openPage("Bu Ratna");
     expect(within(person("Bu Ratna")).queryAllByRole("button")).toEqual([]);
     expect(person("Bu Ratna").textContent).toContain("This is you.");
   });
 
   it("offers someone deactivated only the way back", async () => {
-    await openPage();
+    await openPage("Eko");
 
     expect(
       within(person("Eko"))
@@ -391,7 +415,7 @@ describe("the list", () => {
     screen.getByText("Couldn't load the staff");
     backend.loadFailure = null;
     await press("Try again");
-    person("Dewi");
+    row("Dewi");
   });
 
   it("stays on the page, marked as old, when it can't be refreshed", async () => {
@@ -399,11 +423,21 @@ describe("the list", () => {
     backend.loadFailure = "no reply";
     await refresh();
     screen.getByText("This may be out of date");
-    person("Dewi");
+    row("Dewi");
+  });
+
+  it("leads back from a person on a phone", async () => {
+    await openPage("Dewi");
+    await press("All staff");
+    expect(screen.queryByRole("region", { name: "Dewi" })).toBeNull();
+    expect(document.activeElement).toBe(row("Dewi"));
+    await press("Add someone");
+    await press("All staff");
+    expect(document.activeElement).toBe(button("Add someone"));
   });
 
   it("goes away when it is refused", async () => {
-    await openPage();
+    await openPage("Dewi");
     backend.loadFailure = 403;
     await refresh();
     screen.getByText("Couldn't load the staff");
@@ -429,6 +463,7 @@ describe("adding someone", () => {
 
     screen.getByText("Budi was added");
     expect(person("Budi").textContent).toContain("No password yet");
+    expect(document.activeElement).toBe(person("Budi"));
     button("Make password link for Budi");
     expect(screen.queryByRole("form", { name: "Add someone" })).toBeNull();
   });
@@ -467,7 +502,7 @@ describe("adding someone", () => {
       screen.getByText("Outcome unknown");
       await press("Check again");
       screen.getByText("Budi was added");
-      expect(screen.getAllByRole("listitem", { name: "Budi" })).toHaveLength(1);
+      expect(list().getAllByText("Budi")).toHaveLength(1);
 
       expect(new Set(backend.sent.map(({ actionId }) => actionId)).size).toBe(
         1,
@@ -478,6 +513,7 @@ describe("adding someone", () => {
   it("doesn't open the form again after another change", async () => {
     await openPage();
     await add();
+    await open("Eko");
     await press("Reactivate Eko");
     expect(screen.queryByRole("form", { name: "Add someone" })).toBeNull();
     button("Add someone");
@@ -488,10 +524,10 @@ describe("adding someone", () => {
     await add();
 
     expect(
-      screen
-        .getAllByRole("listitem")
-        .map((item) => item.getAttribute("aria-label")),
-    ).toEqual(["Bu Ratna", "Budi", "Dewi", "Eko"]);
+      list()
+        .getAllByRole("button")
+        .map(({ textContent }) => textContent?.split(" ")[0]),
+    ).toEqual(["Bu", "Budi", "Dewi", "Eko"]);
   });
 
   it("forgets a refusal on cancel", async () => {
@@ -499,17 +535,6 @@ describe("adding someone", () => {
     await add({ email: "dewi@example.com" });
     await press("Cancel");
     expect(screen.queryByText("The change was not saved")).toBeNull();
-  });
-
-  it("keeps the form while someone else is reactivated", async () => {
-    await openPage();
-    await press("Add someone");
-    type("Name", "Budi");
-    await press("Reactivate Eko");
-
-    expect(
-      screen.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value,
-    ).toBe("Budi");
   });
 
   it("shows them even if the list can't be loaded again", async () => {
@@ -526,7 +551,7 @@ describe("adding someone", () => {
 
 describe("changing someone's access", () => {
   it("sends every role and shows what counts now", async () => {
-    await openPage();
+    await openPage("Dewi");
     await press("Change access of Dewi");
     expect(box("Counter").getAttribute("aria-checked")).toBe("true");
     expect(document.activeElement).toBe(box("Counter"));
@@ -555,7 +580,7 @@ describe("changing someone's access", () => {
     ["nothing", [], "This is what they do already"],
     ["no role left", ["Counter"], "Choose at least one"],
   ])("refuses %s", async (_, pressed, message) => {
-    await openPage();
+    await openPage("Dewi");
     await press("Change access of Dewi");
     pressed.forEach((name) => fireEvent.click(box(name)));
     await press("Save access");
@@ -565,7 +590,7 @@ describe("changing someone's access", () => {
 
   it("can take away one of several roles", async () => {
     backend.change("dewi", { roles: ["counter", "processing"] });
-    await openPage();
+    await openPage("Dewi");
     await press("Change access of Dewi");
     fireEvent.click(box("Processing"));
     await press("Save access");
@@ -573,7 +598,7 @@ describe("changing someone's access", () => {
   });
 
   it("closes the form when another owner was first", async () => {
-    await openPage();
+    await openPage("Dewi");
     await press("Change access of Dewi");
     backend.change("dewi", { roles: ["processing"] });
     fireEvent.click(box("Owner"));
@@ -586,7 +611,7 @@ describe("changing someone's access", () => {
 
   it("says so when another change came after it", async () => {
     backend.outcomes = ["changed since"];
-    await openPage();
+    await openPage("Dewi");
     await press("Change access of Dewi");
     fireEvent.click(box("Owner"));
     await press("Save access");
@@ -595,7 +620,7 @@ describe("changing someone's access", () => {
   });
 
   it("forgets what was chosen on cancel", async () => {
-    await openPage();
+    await openPage("Dewi");
     await press("Change access of Dewi");
     fireEvent.click(box("Owner"));
     await press("Cancel");
@@ -607,22 +632,21 @@ describe("changing someone's access", () => {
 
   it("blocks every other change until the outcome is known", async () => {
     backend.outcomes = ["lost after"];
-    await openPage();
+    await openPage("Eko");
     await press("Reactivate Eko");
-    expect(person("Eko").textContent).toContain("Outcome unknown");
+    screen.getByText("Outcome unknown");
+    await open("Dewi");
+    screen.getByText("Outcome unknown");
 
-    for (const name of ["Make", "New"]) {
-      for (const link of screen.queryAllByRole("button", {
-        name: new RegExp(`^${name} password link`),
-      })) {
-        expect(link.getAttribute("aria-disabled")).toBe("true");
-      }
-    }
+    expect(
+      button("New password link for Dewi").getAttribute("aria-disabled"),
+    ).toBe("true");
 
     await press("Change access of Dewi");
     expect(button("Save access").getAttribute("aria-disabled")).toBe("true");
     await press("Check again");
-    expect(person("Eko").textContent).toContain("From now on: Counter.");
+    screen.getByText("The access of Eko was saved");
+    screen.getByText("From now on: Counter.");
     expect(backend.sent).toHaveLength(2);
     expect(backend.sent[1]).toEqual(backend.sent[0]);
   });
@@ -630,7 +654,7 @@ describe("changing someone's access", () => {
   it("removes everything when someone else has signed in", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     backend.outcomes = ["someone else"];
-    await openPage();
+    await openPage("Eko");
     await press("Reactivate Eko");
     expect(document.body.textContent).not.toContain("dewi@example.com");
   });
@@ -638,7 +662,7 @@ describe("changing someone's access", () => {
 
 describe("deactivating someone", () => {
   it("asks first, then keeps their roles for later", async () => {
-    await openPage();
+    await openPage("Dewi");
     await press("Deactivate Dewi");
     expect(document.activeElement).toBe(button("Cancel"));
     expect(backend.sent).toEqual([]);
@@ -661,7 +685,7 @@ describe("deactivating someone", () => {
   });
 
   it("does nothing on cancel or a double click", async () => {
-    await openPage();
+    await openPage("Dewi");
     await press("Deactivate Dewi");
     fireEvent.click(button("Yes, deactivate"), { detail: 2 });
     await settle();
@@ -682,9 +706,8 @@ describe("resetting two-step sign-in", () => {
   const RESET = "Reset two-step sign-in of Dewi";
 
   it("asks first, then says what they can do", async () => {
-    await openPage();
-    expect(person("Dewi").textContent).toContain("Owner · Two-step sign-in");
-    expect(person("Bu Ratna").textContent).not.toContain("Two-step sign-in");
+    await openPage("Dewi");
+    expect(person("Dewi").textContent).toContain("Two-step sign-in");
     await press(RESET);
     expect(document.activeElement).toBe(button("Cancel"));
     await press("Cancel");
@@ -708,7 +731,7 @@ describe("resetting two-step sign-in", () => {
 
   it("checks a lost reply with the same request", async () => {
     backend.outcomes = ["lost after"];
-    await openPage();
+    await openPage("Dewi");
     await press(RESET);
     await press("Yes, reset");
     screen.getByText("Outcome unknown");
@@ -723,12 +746,14 @@ describe("resetting two-step sign-in", () => {
       memberOf({ membershipId: "budi", name: "Budi" }),
     ];
 
-    await openPage();
-    button(RESET);
+    await openPage("Budi");
 
     expect(
       screen.queryByRole("button", { name: /sign-in of Budi/ }),
     ).toBeNull();
+
+    await open("Dewi");
+    button(RESET);
 
     backend.secondFactor = false;
     await act(() => queryClient.invalidateQueries());
@@ -746,7 +771,7 @@ it("lets nobody make owners after only a password", async () => {
     ...STAFF.slice(1),
   ];
 
-  await openPage();
+  await openPage("Dewi");
   button(/password link for Dewi/);
   expect(document.body.textContent).not.toMatch(NOTE);
   backend.secondFactor = false;
@@ -754,19 +779,20 @@ it("lets nobody make owners after only a password", async () => {
   await settle();
   expect(document.body.textContent).toMatch(NOTE);
   expect(screen.queryByRole("button", { name: /link for Dewi/ })).toBeNull();
-  button(/password link for Budi/);
   button("Change access of Dewi");
+  await open("Budi");
+  button(/password link for Budi/);
 });
 
 describe("a password link", () => {
   const field = () =>
-    screen.getByRole<HTMLInputElement>("textbox", { name: /Password link/ });
+    screen.getByRole<HTMLInputElement>("textbox", { name: "Link" });
 
   it("is shown once, to be copied", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
 
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
-    await openPage();
+    await openPage("Dewi");
     await press("New password link for Dewi");
 
     const address = `${window.location.origin}/set-password#token=token-1`;
@@ -783,7 +809,7 @@ describe("a password link", () => {
     screen.getByText("Copied.");
     await press("Done");
     expect(document.body.textContent).not.toContain("token-1");
-    expect(screen.queryByRole("textbox", { name: /Password/ })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Link" })).toBeNull();
     expect(document.activeElement).toBe(person("Dewi"));
 
     expect(JSON.stringify(queryClient.getMutationCache().getAll())).not.toMatch(
@@ -795,7 +821,7 @@ describe("a password link", () => {
     const writeText = vi.fn().mockRejectedValue(new Error("Not allowed"));
 
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
-    await openPage();
+    await openPage("Dewi");
     await press("New password link for Dewi");
     await press("Copy link");
     screen.getByText(/The link is selected/);
@@ -808,7 +834,7 @@ describe("a password link", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
 
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
-    await openPage();
+    await openPage("Dewi");
     await press("New password link for Dewi");
     await press("Copy link");
     await press("New password link for Dewi");
@@ -819,7 +845,7 @@ describe("a password link", () => {
 
   it("can be made again when it got lost", async () => {
     backend.outcomes = ["lost after"];
-    await openPage();
+    await openPage("Dewi");
     await press("New password link for Dewi");
     screen.getByText("There is no link to pass on");
     await press("New password link for Dewi");
@@ -828,7 +854,7 @@ describe("a password link", () => {
   });
 
   it("doesn't come back after the person was deactivated", async () => {
-    await openPage();
+    await openPage("Dewi");
     await press("New password link for Dewi");
     await press("Deactivate Dewi");
     await press("Yes, deactivate");
@@ -838,7 +864,7 @@ describe("a password link", () => {
   });
 
   it("doesn't come back when another owner did that", async () => {
-    await openPage();
+    await openPage("Dewi");
     await press("New password link for Dewi");
     backend.change("dewi", { active: false });
     backend.change("dewi", { active: true });
@@ -847,7 +873,7 @@ describe("a password link", () => {
   });
 
   it("isn't made for someone whom another owner deactivated", async () => {
-    await openPage();
+    await openPage("Dewi");
     backend.change("dewi", { active: false });
     await press("New password link for Dewi");
     screen.getByText("There is no link to pass on");
@@ -857,26 +883,30 @@ describe("a password link", () => {
   });
 
   it("goes away when the person is deactivated", async () => {
-    await openPage();
+    await openPage("Dewi");
     await press("New password link for Dewi");
     backend.change("dewi", { active: false });
     await refresh();
-    expect(screen.queryByRole("textbox", { name: /Password/ })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Link" })).toBeNull();
   });
 });
 
 describe("while disconnected", () => {
   it("sends nothing, and says why", async () => {
     await openPage();
-    await press("Add someone");
     act(() => onlineManager.setOnline(false));
+    await open("Eko");
+    await press("Reactivate Eko");
+    await open("Dewi");
+    await press("New password link for Dewi");
+    screen.getByText(/Nothing can be changed until the connection is back/);
+    await press("Add someone");
     screen.getByText(/Nothing can be changed until the connection is back/);
     type("Name", "Budi");
     type("Email address", "budi@example.com");
     fireEvent.click(box("Counter"));
     fireEvent.submit(screen.getByRole("form", { name: "Add someone" }));
-    await press("Reactivate Eko");
-    await press("New password link for Dewi");
+    await settle();
     expect(backend.sent).toEqual([]);
   });
 });

@@ -52,6 +52,8 @@ type OneTimeActionOptions = {
   action: OneTimeAction;
   shopId: string;
   ticket: Ticket;
+  /** Whether this person does this here. Otherwise nothing is looked up. */
+  isActive: boolean;
   /** The action ID that the ticket shows as recorded, whoever sent it. */
   recordedId: string | null;
   /** A repeat of a request that had already counted is marked as one. */
@@ -110,6 +112,7 @@ export function useOneTimeAction({
   action,
   shopId,
   ticket,
+  isActive,
   recordedId,
   send,
 }: OneTimeActionOptions) {
@@ -119,7 +122,9 @@ export function useOneTimeAction({
   const isOnPage = useRef(true);
 
   const [own, setOwn] = useState<OwnState>(() => {
-    const actionId = readPendingTicketAction(action, ticketId);
+    const actionId = isActive
+      ? readPendingTicketAction(action, ticketId)
+      : null;
 
     return actionId
       ? { step: "unknown", actionId, isChecking: true }
@@ -141,10 +146,10 @@ export function useOneTimeAction({
 
   // In an effect, so the ID is only dropped once staff can see the result.
   useEffect(() => {
-    if (isDecided) {
+    if (isActive && isDecided) {
       clearPendingTicketAction(action, ticketId);
     }
-  }, [action, ticketId, isDecided]);
+  }, [action, ticketId, isActive, isDecided]);
 
   /** Loads the ticket again. The page itself shows why if that fails. */
   const reloadTicket = useCallback(async (): Promise<void> => {
@@ -207,12 +212,14 @@ export function useOneTimeAction({
 
   // A pending ID at the start means the page was left before the result.
   useEffect(() => {
-    const actionId = readPendingTicketAction(action, ticketId);
+    const actionId = isActive
+      ? readPendingTicketAction(action, ticketId)
+      : null;
 
     if (actionId) {
       void lookUp(actionId);
     }
-  }, [action, ticketId, lookUp]);
+  }, [action, ticketId, isActive, lookUp]);
 
   const isStuck = state.step === "unknown" && !state.isChecking;
 

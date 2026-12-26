@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LoadFailure } from "@/components/shop/load-failure";
+import { Page } from "@/components/shop/page";
 import { RecoveryNotice } from "@/components/shop/recovery-notice";
 import { StaleNotice } from "@/components/shop/stale-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -7,9 +8,15 @@ import { Button } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useNow } from "@/lib/hooks/use-now";
 import { useOverview } from "@/lib/hooks/use-overview";
+import type { OverviewTicket } from "@/lib/services/api/overview/overview.api";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { elapsedBetween } from "@/lib/utils/moment";
-import { formatShopTime } from "@/lib/utils/shop-time";
+import { cn } from "@/lib/utils/cn";
+import {
+  describeLateness,
+  describeDayAndTime,
+  formatShopTime,
+} from "@/lib/utils/shop-time";
 import { OverviewTickets } from "./overview-tickets";
 import { readOverview } from "./read-overview";
 
@@ -46,100 +53,145 @@ export function Overview({
     setIsRefreshing(false);
   }
 
+  const { timeZone } = shop;
+
+  // The server's clock, because this device's may be wrong. Infinite once
+  // that can't tell any more how long ago the server looked.
+  const serverNow = snapshot
+    ? Date.parse(snapshot.data.takenAt) + elapsedBetween(snapshot.askedAt, now)
+    : 0;
+
+  const describeTime = (instant: string) =>
+    Number.isFinite(serverNow)
+      ? describeDayAndTime(instant, timeZone, serverNow)
+      : formatShopTime(instant, timeZone);
+
+  const describeDue = ({ promisedAt }: OverviewTicket) =>
+    `Due ${describeTime(promisedAt)}`;
+
+  const refreshButton = (
+    <Button
+      variant="outline"
+      className="order-last sm:order-none"
+      focusableWhenDisabled
+      disabled={isRefreshing}
+      onClick={() => void refresh()}
+    >
+      {isRefreshing ? "Refreshing…" : "Refresh now"}
+    </Button>
+  );
+
   return (
     <section
       ref={contentRef}
       aria-labelledby="overview-title"
       tabIndex={-1}
-      className="flex flex-col gap-6 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-offset-8"
+      className="outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       {...focusHandlers}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 id="overview-title" className="text-2xl font-medium">
-          Overview
-        </h1>
-        {snapshot ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-muted-foreground">
-              Checked {formatShopTime(snapshot.data.takenAt, shop.timeZone)}
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              focusableWhenDisabled
-              disabled={isRefreshing}
-              onClick={() => void refresh()}
-            >
-              {isRefreshing ? "Refreshing…" : "Refresh now"}
-            </Button>
+      <Page className="max-w-360 gap-4 lg:gap-6 lg:py-9">
+        {/* On a phone, its button goes to the end of the page. */}
+        <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2">
+          <div className="flex flex-1 flex-wrap items-center justify-between gap-x-5 gap-y-1">
+            <h1 id="overview-title" className="text-2xl font-bold lg:text-3xl">
+              Overview
+            </h1>
+            {snapshot ? (
+              <p className="basis-full text-muted-foreground sm:basis-auto">
+                Checked {formatShopTime(snapshot.data.takenAt, timeZone)}
+              </p>
+            ) : null}
+          </div>
+          {snapshot ? refreshButton : null}
+        </div>
+
+        {snapshot && isStale ? (
+          <StaleNotice
+            confirmedAt={Date.parse(snapshot.data.takenAt)}
+            timeZone={timeZone}
+            isUnreachable={hasFailed}
+          />
+        ) : null}
+
+        <RecoveryNotice recoveries={recoveries} timeZone={timeZone} />
+
+        {shop.operatingMode === "web" ? null : (
+          <Alert role="note">
+            <AlertTitle>Work on phones may be missing</AlertTitle>
+            <AlertDescription>
+              Phones in the shop can work without the internet. What they
+              haven&apos;t sent yet isn&apos;t in these lists.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {hasFailed && !snapshot ? (
+          <LoadFailure
+            title={isRefusal ? "Couldn't load the lists" : "No data yet"}
+            error={query.error ?? query.failureReason}
+            isRetrying={query.isFetching}
+            onRetry={() => void query.refetch()}
+          />
+        ) : null}
+
+        {!snapshot && !hasFailed ? (
+          <p aria-busy="true">Loading the lists…</p>
+        ) : null}
+
+        {reading ? (
+          <div
+            className={cn(
+              "grid items-start gap-4 lg:gap-5",
+              reading.unverified.total > 0
+                ? "sm:grid-cols-2 xl:grid-cols-4"
+                : "lg:grid-cols-3",
+            )}
+          >
+            <OverviewTickets
+              title="Overdue"
+              list={reading.overdue}
+              empty={
+                isOverdueCertain
+                  ? "No overdue tickets"
+                  : "No overdue tickets at the last check"
+              }
+              isUrgent
+              now={serverNow}
+              // It may have been finished since then.
+              describeTime={({ promisedAt }) =>
+                isStale
+                  ? "Late at the last check"
+                  : describeLateness(serverNow - Date.parse(promisedAt))
+              }
+            />
+            {reading.unverified.total > 0 ? (
+              <OverviewTickets
+                title="Not verified"
+                description="Their time has passed since the last check. They may have been finished in time."
+                list={reading.unverified}
+                now={serverNow}
+                describeTime={describeDue}
+              />
+            ) : null}
+            <OverviewTickets
+              title="Not due yet"
+              list={reading.notDue}
+              empty="Nothing else is unfinished"
+              now={serverNow}
+              describeTime={describeDue}
+            />
+            <OverviewTickets
+              title="Awaiting collection"
+              list={reading.awaitingCollection}
+              empty="No tickets awaiting collection"
+              now={serverNow}
+              describeTime={({ readyAt }) =>
+                readyAt && `Since ${describeTime(readyAt)}`
+              }
+            />
           </div>
         ) : null}
-      </div>
-
-      {snapshot && isStale ? (
-        <StaleNotice
-          confirmedAt={Date.parse(snapshot.data.takenAt)}
-          timeZone={shop.timeZone}
-          isUnreachable={hasFailed}
-        />
-      ) : null}
-
-      <RecoveryNotice recoveries={recoveries} timeZone={shop.timeZone} />
-
-      {shop.operatingMode === "web" ? null : (
-        <Alert role="note">
-          <AlertTitle>Work on phones may be missing</AlertTitle>
-          <AlertDescription>
-            Phones in the shop can work without the internet. What they
-            haven&apos;t sent yet isn&apos;t in these lists.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {hasFailed && !snapshot ? (
-        <LoadFailure
-          title={isRefusal ? "Couldn't load the lists" : "No data yet"}
-          error={query.error ?? query.failureReason}
-          isRetrying={query.isFetching}
-          onRetry={() => void query.refetch()}
-        />
-      ) : null}
-
-      {!snapshot && !hasFailed ? (
-        <p aria-busy="true">Loading the lists…</p>
-      ) : null}
-
-      {reading ? (
-        <>
-          <OverviewTickets
-            title="Overdue"
-            list={reading.overdue}
-            empty={
-              isOverdueCertain
-                ? "No overdue tickets"
-                : "No overdue tickets at the last check"
-            }
-            isOverdue
-          />
-          {reading.unverified.total > 0 ? (
-            <OverviewTickets
-              title="Not verified"
-              description="Their time has passed since the last check. They may have been finished in time."
-              list={reading.unverified}
-            />
-          ) : null}
-          <OverviewTickets
-            title="Not due yet"
-            list={reading.notDue}
-            empty="Nothing else is unfinished"
-          />
-          <OverviewTickets
-            title="Awaiting collection"
-            list={reading.awaitingCollection}
-            empty="No tickets awaiting collection"
-          />
-        </>
-      ) : null}
+      </Page>
     </section>
   );
 }
