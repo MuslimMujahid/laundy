@@ -45,7 +45,14 @@ export function getErrorStatus(error: unknown): number | null {
 export function isRefused(error: unknown): boolean {
   const status = getErrorStatus(error);
 
-  return status !== null && status >= 400 && status < 500;
+  // These two only say that it didn't work this time.
+  return (
+    status !== null &&
+    status >= 400 &&
+    status < 500 &&
+    status !== 408 &&
+    status !== 429
+  );
 }
 
 /** True unless the backend clearly refused the change. */

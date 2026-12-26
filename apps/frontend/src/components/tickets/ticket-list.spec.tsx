@@ -686,11 +686,24 @@ describe("who can see tickets", () => {
     await screen.findByText("Showing 1 of 1");
   });
 
+  it("leads an owner elsewhere to the overview", async () => {
+    backend.session = {
+      ...backend.session,
+      context: "remote",
+      roles: ["owner"],
+    };
+
+    await open();
+    fireEvent.click(await screen.findByRole("link", { name: "overview" }));
+    await heading("Overview");
+    expect(backend.requests).toEqual([]);
+  });
+
   it.each([
     [
       "an owner elsewhere",
       { context: "remote", roles: ["owner", "counter"] },
-      "Tickets can only be viewed at the shop.",
+      /^Tickets can only be opened at the shop/,
     ],
     [
       "someone without a role",

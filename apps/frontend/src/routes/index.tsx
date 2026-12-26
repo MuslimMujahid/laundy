@@ -1,18 +1,26 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Overview } from "@/components/overview/overview";
 import { ShopLayout } from "@/components/shop/shop-layout";
 import { Intake } from "@/components/tickets/intake";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "New ticket · Laundy" }] }),
-  component: IntakePage,
+  component: HomePage,
 });
 
-function IntakePage() {
+/** Staff take in orders here. An owner elsewhere sees how the shop is doing. */
+function HomePage() {
   return (
     <ShopLayout>
-      {({ shop, membershipId, roles, context }) => {
-        if (context === "shop" && roles.includes("counter")) {
+      {(session) => {
+        const { shop, membershipId, roles, context } = session;
+
+        if (context === "remote") {
+          return <Overview key={membershipId} session={session} />;
+        }
+
+        if (roles.includes("counter")) {
           return (
             <Intake key={shop.id} shop={shop} membershipId={membershipId} />
           );
@@ -22,14 +30,10 @@ function IntakePage() {
           <Alert>
             <AlertTitle>Tickets can&apos;t be taken in here</AlertTitle>
             <AlertDescription>
-              {context === "shop" ? (
-                <p>
-                  Only counter staff can take in orders. You can still{" "}
-                  <Link to="/tickets">see the tickets</Link>.
-                </p>
-              ) : (
-                "Orders can only be taken in at the shop."
-              )}
+              <p>
+                Only counter staff can take in orders. You can still{" "}
+                <Link to="/tickets">see the tickets</Link>.
+              </p>
             </AlertDescription>
           </Alert>
         );

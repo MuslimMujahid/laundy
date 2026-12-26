@@ -3,6 +3,7 @@ export * from './change-line-progress.dto';
 export * from './confirm-collection.dto';
 export * from './correct-ticket.dto';
 export * from './create-ticket.dto';
+export * from './find-overview.dto';
 export * from './list-tickets.dto';
 export * from './open-hold.dto';
 export * from './record-payment.dto';

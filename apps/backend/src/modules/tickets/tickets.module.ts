@@ -10,6 +10,7 @@ import {
   ConfirmCollectionService,
   CorrectTicketService,
   CreateTicketService,
+  FindOverviewService,
   FindTicketService,
   ListTicketsService,
   OpenHoldService,
@@ -17,11 +18,12 @@ import {
   ResolveHoldService,
   SearchTicketsService,
 } from './services';
+import { OverviewController } from './overview.controller';
 import { TicketsController } from './tickets.controller';
 
 @Module({
   imports: [ShopSessionModule],
-  controllers: [TicketsController, ActionsController],
+  controllers: [TicketsController, ActionsController, OverviewController],
   providers: [
     { provide: TICKET_REPOSITORY, useClass: PrismaTicketRepository },
     CancelTicketService,
@@ -30,6 +32,7 @@ import { TicketsController } from './tickets.controller';
     ChangeLineProgressService,
     ChangeTicketService,
     ConfirmCollectionService,
+    FindOverviewService,
     FindTicketService,
     ListTicketsService,
     OpenHoldService,

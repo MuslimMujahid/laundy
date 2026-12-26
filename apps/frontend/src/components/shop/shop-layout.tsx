@@ -84,6 +84,11 @@ export function ShopLayout({ children }: ShopLayoutProps) {
               Tickets
             </Link>
           ) : null}
+          {session?.context === "remote" ? (
+            <Link to="/" className={NAV_LINK}>
+              Overview
+            </Link>
+          ) : null}
           {session?.roles.includes("owner") ? (
             <>
               <Link to="/prices" className={NAV_LINK}>

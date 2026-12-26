@@ -6,6 +6,7 @@ import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 /** `body` is the whole body, because Better Auth doesn't wrap its answers. */
 type Reply = { status: number; body?: unknown } | "no reply";
 
+/** Gets what was sent: the body, or the query of a request without one. */
 type Handler =
   Reply | ((body: Record<string, unknown>) => Reply | Promise<Reply>);
 
@@ -65,7 +66,7 @@ export function createFakeApi() {
       const handler = fake.on[name];
 
       const body = (
-        config.data ? JSON.parse(config.data as string) : {}
+        config.data ? JSON.parse(config.data as string) : (config.params ?? {})
       ) as Record<string, unknown>;
 
       requests.push(name);

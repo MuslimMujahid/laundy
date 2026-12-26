@@ -16,6 +16,8 @@ import type {
   SaveLineChangeData,
   SavePaymentData,
   TicketListQuery,
+  TicketOverview,
+  TicketOverviewQuery,
   TicketPage,
   TicketSearchQuery,
 } from '../interfaces';
@@ -566,6 +568,49 @@ class PrismaTicketTransaction
  */
 const ONE_SNAPSHOT = { isolationLevel: 'RepeatableRead' } as const;
 
+type TicketFilter = Required<
+  Pick<Prisma.TicketFindManyArgs, 'orderBy' | 'where'>
+>;
+
+/** Every ticket that is neither collected nor cancelled is in one of these. */
+function activeLists(scope: ShopScope) {
+  const active = { ...scope, collectedAt: null, cancelledAt: null };
+
+  return {
+    unfinished: {
+      where: { ...active, readyAt: null },
+      orderBy: [{ promisedAt: 'asc' }, { id: 'asc' }],
+    },
+    awaitingCollection: {
+      where: { ...active, readyAt: { not: null } },
+      orderBy: [{ readyAt: 'asc' }, { id: 'asc' }],
+    },
+  } satisfies Record<string, TicketFilter>;
+}
+
+const promised = (
+  { where, orderBy }: TicketFilter,
+  promisedAt: Prisma.DateTimeFilter,
+): TicketFilter => ({ where: { ...where, promisedAt }, orderBy });
+
+async function findPage(
+  tx: Prisma.TransactionClient,
+  { where, orderBy }: TicketFilter,
+  { limit, offset }: PaginationInput,
+): Promise<TicketPage> {
+  const total = await tx.ticket.count({ where });
+
+  const tickets = await tx.ticket.findMany({
+    where,
+    select: summarySelect,
+    orderBy,
+    take: limit,
+    skip: offset,
+  });
+
+  return { tickets, total };
+}
+
 @Injectable()
 export class PrismaTicketRepository implements ITicketRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -597,29 +642,39 @@ export class PrismaTicketRepository implements ITicketRepository {
     { providerId, shopId }: ShopScope,
     { list, now, ...page }: TicketListQuery,
   ): Promise<TicketPage> {
-    const scope = {
+    const { awaitingCollection, unfinished } = activeLists({
       providerId,
       shopId,
-      collectedAt: null,
-      cancelledAt: null,
-    };
+    });
 
-    if (list === 'awaiting-collection') {
-      return this.findPage(
-        { ...scope, readyAt: { not: null } },
-        [{ readyAt: 'asc' }, { id: 'asc' }],
-        page,
-      );
+    switch (list) {
+      case 'awaiting-collection':
+        return this.findPage(awaitingCollection, page);
+      case 'overdue':
+        return this.findPage(promised(unfinished, { lt: now }), page);
+      case 'unfinished':
+        return this.findPage(unfinished, page);
     }
+  }
 
-    return this.findPage(
-      {
-        ...scope,
-        readyAt: null,
-        promisedAt: list === 'overdue' ? { lt: now } : undefined,
-      },
-      [{ promisedAt: 'asc' }, { id: 'asc' }],
-      page,
+  findOverview(
+    { providerId, shopId }: ShopScope,
+    { now, limit }: TicketOverviewQuery,
+  ): Promise<TicketOverview> {
+    const page = { limit, offset: 0 };
+
+    const { awaitingCollection, unfinished } = activeLists({
+      providerId,
+      shopId,
+    });
+
+    return this.prisma.$transaction(
+      async (tx) => ({
+        overdue: await findPage(tx, promised(unfinished, { lt: now }), page),
+        notDue: await findPage(tx, promised(unfinished, { gte: now }), page),
+        awaitingCollection: await findPage(tx, awaitingCollection, page),
+      }),
+      ONE_SNAPSHOT,
     );
   }
 
@@ -629,41 +684,34 @@ export class PrismaTicketRepository implements ITicketRepository {
   ): Promise<TicketPage> {
     return this.findPage(
       {
-        providerId,
-        shopId,
-        OR: [
-          { reference },
-          { customerName: { contains: escapeLike(name), mode: 'insensitive' } },
-          ...(phone ? [{ customerPhoneDigits: { contains: phone.part } }] : []),
-          ...(phone?.start
-            ? [{ customerPhoneDigits: { startsWith: phone.start } }]
-            : []),
-        ],
+        where: {
+          providerId,
+          shopId,
+          OR: [
+            { reference },
+            {
+              customerName: { contains: escapeLike(name), mode: 'insensitive' },
+            },
+            ...(phone
+              ? [{ customerPhoneDigits: { contains: phone.part } }]
+              : []),
+            ...(phone?.start
+              ? [{ customerPhoneDigits: { startsWith: phone.start } }]
+              : []),
+          ],
+        },
+        orderBy: [{ intakeAt: 'desc' }, { id: 'asc' }],
       },
-      [{ intakeAt: 'desc' }, { id: 'asc' }],
       page,
     );
   }
 
   /** The tickets and their total come from one snapshot, so they agree. */
-  private findPage(
-    where: Prisma.TicketWhereInput,
-    orderBy: Prisma.TicketOrderByWithRelationInput[],
-    { limit, offset }: PaginationInput,
-  ): Promise<TicketPage> {
-    return this.prisma.$transaction(async (tx) => {
-      const total = await tx.ticket.count({ where });
-
-      const tickets = await tx.ticket.findMany({
-        where,
-        select: summarySelect,
-        orderBy,
-        take: limit,
-        skip: offset,
-      });
-
-      return { tickets, total };
-    }, ONE_SNAPSHOT);
+  private findPage(list: TicketFilter, page: PaginationInput) {
+    return this.prisma.$transaction(
+      (tx) => findPage(tx, list, page),
+      ONE_SNAPSHOT,
+    );
   }
 
   runIntake<T>(work: (intake: IIntakeTransaction) => Promise<T>): Promise<T> {

@@ -170,11 +170,29 @@ export type TicketSearchQuery = PaginationInput & {
 /** One page of tickets, with how many there are on all pages. */
 export type TicketPage = { tickets: TicketSummary[]; total: number };
 
+export type TicketOverviewQuery = Pick<PaginationInput, 'limit'> & {
+  now: Date;
+};
+
+/**
+ * Every ticket that is neither collected nor cancelled, at one moment: promised
+ * before `now`, promised for later, or ready.
+ */
+export type TicketOverview = Record<
+  'overdue' | 'notDue' | 'awaitingCollection',
+  TicketPage
+>;
+
 export interface ITicketRepository {
   findByReference(scope: ShopScope, reference: string): Promise<Ticket | null>;
   findAction(scope: ShopScope, actionId: string): Promise<TicketAction | null>;
 
   findList(scope: ShopScope, query: TicketListQuery): Promise<TicketPage>;
+
+  findOverview(
+    scope: ShopScope,
+    query: TicketOverviewQuery,
+  ): Promise<TicketOverview>;
 
   /** Newest intake first. */
   search(scope: ShopScope, query: TicketSearchQuery): Promise<TicketPage>;

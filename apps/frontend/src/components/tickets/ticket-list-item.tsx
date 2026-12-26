@@ -5,7 +5,7 @@ import type {
   ListedTicket,
 } from "@/lib/services/api/tickets/tickets.api";
 import { formatShopTime } from "@/lib/utils/shop-time";
-import { STATUS_LABELS } from "./progress-labels";
+import { TicketCard, TicketFact } from "./ticket-card";
 
 type TicketListItemProps = {
   ticket: ListedTicket;
@@ -14,14 +14,9 @@ type TicketListItemProps = {
 };
 
 export function TicketListItem({ ticket, children }: TicketListItemProps) {
-  const since = ticket.cancelledAt ?? ticket.collectedAt ?? ticket.readyAt;
-
-  // Nobody works on a cancelled order any more.
-  const unfinished = ticket.cancelledAt ? [] : ticket.unfinishedServices;
-
   return (
-    <li className="flex flex-col gap-2 rounded-lg border bg-background p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <TicketCard
+      title={
         <Link
           to="/tickets/$reference"
           params={{ reference: ticket.reference }}
@@ -29,25 +24,13 @@ export function TicketListItem({ ticket, children }: TicketListItemProps) {
         >
           {ticket.reference} · {ticket.customerName}
         </Link>
-        <span className="flex gap-2">
-          {ticket.isOnHold ? <WarningBadge>On hold</WarningBadge> : null}
-          {ticket.isOverdue ? <WarningBadge>Overdue</WarningBadge> : null}
-        </span>
-      </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        {children}
-        <TicketFact name="Promised for">
-          {formatShopTime(ticket.promisedAt, ticket.timeZone)}
-        </TicketFact>
-        <TicketFact name="Status">
-          {STATUS_LABELS[ticket.status]}
-          {since ? ` since ${formatShopTime(since, ticket.timeZone)}` : null}
-        </TicketFact>
-        {unfinished.length > 0 ? (
-          <TicketFact name="Unfinished">{unfinished.join(", ")}</TicketFact>
-        ) : null}
-      </dl>
-    </li>
+      }
+      ticket={ticket}
+      isOverdue={ticket.isOverdue}
+      since={ticket.cancelledAt ?? ticket.collectedAt ?? ticket.readyAt}
+    >
+      {children}
+    </TicketCard>
   );
 }
 
@@ -62,22 +45,5 @@ export function FoundTicketItem({ ticket }: { ticket: FoundTicket }) {
         {formatShopTime(ticket.intakeAt, ticket.timeZone)}
       </TicketFact>
     </TicketListItem>
-  );
-}
-
-function WarningBadge({ children }: { children: string }) {
-  return (
-    <span className="rounded-4xl bg-destructive/10 px-2.5 py-0.5 text-sm font-medium text-destructive">
-      {children}
-    </span>
-  );
-}
-
-function TicketFact({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-muted-foreground">{name}</dt>
-      <dd>{children}</dd>
-    </>
   );
 }

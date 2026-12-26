@@ -22,14 +22,14 @@ Names of endpoints, fields and page texts below are **proposed**.
 
 Nothing new is stored.
 
-| Field or state          | Type and allowed values                                                                               | Default, owner, and lifetime                                                                          |
-| ----------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Snapshot (not stored)   | `takenAt` and three lists, all read from the database at the same moment                              | Made by the API for each request. The page keeps the last one until the next arrives or the page goes |
-| Late                    | Unfinished, not cancelled, and promised before `takenAt`                                              | Worked out by the API, as in spec 003                                                                 |
-| Not due yet             | Unfinished, not cancelled, and promised at `takenAt` or later                                         | Worked out by the API                                                                                 |
-| Awaiting collection     | Ready, and neither collected nor cancelled                                                            | Worked out by the API                                                                                 |
-| Unverified (page only)  | A ticket that was not due yet at `takenAt`, and whose promise has passed since                        | Worked out by the page every few seconds                                                              |
-| Out of date (page only) | The last refresh failed or is being retried, the browser is offline, or the snapshot is 2 minutes old | Worked out by the page. Ends with the next snapshot                                                   |
+| Field or state          | Type and allowed values                                                                           | Default, owner, and lifetime                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Snapshot (not stored)   | `takenAt` and three lists, all read from the database at the same moment                          | Made by the API for each request. The page keeps the last one until the next arrives or the page goes |
+| Late                    | Unfinished, not cancelled, and promised before `takenAt`                                          | Worked out by the API, as in spec 003                                                                 |
+| Not due yet             | Unfinished, not cancelled, and promised at `takenAt` or later                                     | Worked out by the API                                                                                 |
+| Awaiting collection     | Ready, and neither collected nor cancelled                                                        | Worked out by the API                                                                                 |
+| Unverified (page only)  | A ticket that was not due yet at `takenAt`, and whose promise has passed since                    | Worked out by the page every few seconds                                                              |
+| Out of date (page only) | A refresh failed or the browser went offline since the snapshot, or the snapshot is 2 minutes old | Worked out by the page. Ends with the next snapshot                                                   |
 
 ### API
 
@@ -51,28 +51,29 @@ Nothing new is stored.
 
 ## Edge cases and open decisions
 
-| Starting condition or event                                    | Expected behavior                                                                                                                                                                       | Decision owner if unresolved                     |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Is a customer's name a contact detail?                         | It is left out, like the phone number. The reference is enough to ask the staff about an order                                                                                          | Settled at approval. Confirm with the shop owner |
-| Nothing has been loaded yet                                    | "No data yet", with what went wrong and "Try again". It doesn't say that nothing is late                                                                                                | Settled in OWNER-01                              |
-| Nothing is late                                                | "No overdue tickets" with the time of the check                                                                                                                                         | Settled in OWNER-01                              |
-| A refresh fails                                                | The page is marked out of date at once, before any retry, with the time of the last snapshot. The lists stay                                                                            | Settled in OWNER-01                              |
-| A promise passes after the last snapshot                       | The ticket moves to "Not verified". The page says that it may have been finished in time                                                                                                | Settled in OWNER-01                              |
-| The phone or computer slept, and the page is opened again      | The old snapshot is marked out of date until a new one arrives                                                                                                                          | Settled in OWNER-01                              |
-| The device's clock is wrong or changed                         | The page only uses the time that passed since the request. If the clock was set back since, the age is unknown: the page is out of date and nothing that was not due counts as verified | Settled at approval                              |
-| The counter's browser is disconnected or nobody is at the shop | The page still shows what the server knows. It doesn't claim that someone is there                                                                                                      | Settled in OWNER-01                              |
-| A web-only shop                                                | No warning about phones                                                                                                                                                                 | Settled in OWNER-01, plan W3                     |
-| A shop that also or only works with phones                     | A fixed notice says that work on phones may be missing, until the phone app reports its contact times                                                                                   | Settled at approval                              |
-| A ticket is on hold                                            | It stays in its list, marked "On hold"                                                                                                                                                  | Settled at approval                              |
-| More than 200 tickets in a list                                | The first 200, and how many there are in all. A shop with 200 late orders has another problem than this page                                                                            | Settled at approval                              |
-| The owner loses the role or the session ends                   | The page shows nothing from the shop within a minute, as in spec 010                                                                                                                    | Settled in SEC-01                                |
+| Starting condition or event                                                                | Expected behavior                                                                                                                                                                       | Decision owner if unresolved                     |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Is a customer's name a contact detail?                                                     | It is left out, like the phone number. The reference is enough to ask the staff about an order                                                                                          | Settled at approval. Confirm with the shop owner |
+| Nothing has been loaded yet                                                                | "No data yet", with what went wrong and "Try again". It doesn't say that nothing is late                                                                                                | Settled in OWNER-01                              |
+| Nothing is late                                                                            | "No overdue tickets" with the time of the check                                                                                                                                         | Settled in OWNER-01                              |
+| A refresh fails                                                                            | The page is marked out of date at once, before any retry, with the time of the last snapshot. The lists stay                                                                            | Settled in OWNER-01                              |
+| A promise passes after the last snapshot                                                   | The ticket moves to "Not verified". The page says that it may have been finished in time                                                                                                | Settled in OWNER-01                              |
+| The phone or computer slept, and the page is opened again                                  | The old snapshot is marked out of date until a new one arrives                                                                                                                          | Settled in OWNER-01                              |
+| The device's clock is wrong or changed                                                     | The page only uses the time that passed since the request. If the clock was set back since, the age is unknown: the page is out of date and nothing that was not due counts as verified | Settled at approval                              |
+| The counter's browser is disconnected or nobody is at the shop                             | The page still shows what the server knows. It doesn't claim that someone is there                                                                                                      | Settled in OWNER-01                              |
+| A web-only shop                                                                            | No warning about phones                                                                                                                                                                 | Settled in OWNER-01, plan W3                     |
+| A shop that also or only works with phones                                                 | A fixed notice says that work on phones may be missing, until the phone app reports its contact times                                                                                   | Settled at approval                              |
+| A ticket is on hold                                                                        | It stays in its list, marked "On hold"                                                                                                                                                  | Settled at approval                              |
+| More than 200 tickets in a list                                                            | The first 200, and how many there are in all. A shop with 200 late orders has another problem than this page                                                                            | Settled at approval                              |
+| Only 200 of the tickets that aren't due were sent, and the time of all of those has passed | None of them counts as not due any more. The page can't know when the others are due                                                                                                    | Settled in OWNER-01                              |
+| The owner loses the role or the session ends                                               | The page shows nothing from the shop within a minute, as in spec 010                                                                                                                    | Settled in SEC-01                                |
 
 ## Acceptance tests
 
 Checks:
 
-- **API:** `apps/backend/test/overview.e2e-spec.ts` (planned)
-- **Page:** `apps/frontend/src/components/overview/overview.spec.tsx` (planned)
+- **API:** `apps/backend/test/overview.e2e-spec.ts`
+- **Page:** `apps/frontend/src/components/overview/overview.spec.tsx`
 - **Browser:** manual steps against production builds of both apps, recorded with browser and OS
 
 | ID  | Given                                                                                    | When                                                             | Then                                                                                                                          | Verification       |
@@ -98,7 +99,12 @@ Checks:
   - `bun run lint:fix`
   - `bunx turbo run lint format:check check-types test build --ui=stream`
   - `bun run --cwd apps/backend test:e2e` (needs PostgreSQL)
-- Evidence for review: A1 to A14 not run. Nothing is built yet.
+- Evidence for review, 26 December 2026:
+  - **A1 to A14:** pass, in the checks named in the table. The full end-to-end suite passes too.
+  - **Browser (A1, A9, A14):** pass in Chromium on Linux, with production builds of both apps and a copy of the trial data. For A9 the API was really stopped, for one minute instead of 25. The longer times are covered by the page tests.
+  - **15 planted defects:** all noticed by the tests.
+  - **Independent review:** nothing found in the API. Ten findings on the page, all fixed. The two that mattered: the out-of-date mark went away on reconnecting, before the server had answered, and tickets beyond the first 200 still counted as not due when nobody could know that.
+  - **Not run:** other browsers, a real phone, and a screen reader.
 - When expected behavior changes, update the affected criterion and its check in the same review.
 
 ## Further notes

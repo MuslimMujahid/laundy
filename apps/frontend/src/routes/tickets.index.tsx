@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { ShopLayout } from "@/components/shop/shop-layout";
 import { PendingActionsNotice } from "@/components/tickets/pending-actions-notice";
@@ -39,9 +39,14 @@ function TicketsPage() {
           <Alert>
             <AlertTitle>Tickets can&apos;t be viewed here</AlertTitle>
             <AlertDescription>
-              {context === "shop"
-                ? "This account has no role at this shop yet. Ask the owner for one."
-                : "Tickets can only be viewed at the shop."}
+              {context === "shop" ? (
+                "This account has no role at this shop yet. Ask the owner for one."
+              ) : (
+                <p>
+                  Tickets can only be opened at the shop. You can see which ones
+                  are late in the <Link to="/">overview</Link>.
+                </p>
+              )}
             </AlertDescription>
           </Alert>
         );

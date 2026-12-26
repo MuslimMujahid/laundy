@@ -5,14 +5,20 @@ type StaleNoticeProps = {
   /** When the server last confirmed what is shown, in milliseconds. */
   confirmedAt: number;
   timeZone: string;
+  /** False if a refresh didn't come, but none is known to have failed. */
+  isUnreachable?: boolean;
 };
 
-export function StaleNotice({ confirmedAt, timeZone }: StaleNoticeProps) {
+export function StaleNotice({
+  confirmedAt,
+  timeZone,
+  isUnreachable = true,
+}: StaleNoticeProps) {
   return (
     <Alert>
       <AlertTitle>This may be out of date</AlertTitle>
       <AlertDescription>
-        Can&apos;t reach the server. Last confirmed{" "}
+        {isUnreachable ? "Can't reach the server. " : null}Last confirmed{" "}
         {formatShopTime(confirmedAt, timeZone)}.
       </AlertDescription>
     </Alert>

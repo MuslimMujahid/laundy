@@ -38,5 +38,31 @@ export function toFoundTicket(ticket: TicketSummary, now: Date) {
   };
 }
 
+/**
+ * For an owner elsewhere. Who the customer is stays at the shop, so this names
+ * every field that may leave it.
+ */
+export function toOverviewTicket(ticket: TicketSummary, now: Date) {
+  const {
+    reference,
+    promisedAt,
+    timeZone,
+    readyAt,
+    status,
+    isOnHold,
+    unfinishedServices,
+  } = toListedTicket(ticket, now);
+
+  return {
+    reference,
+    promisedAt,
+    timeZone,
+    readyAt,
+    status,
+    isOnHold,
+    unfinishedServices,
+  };
+}
+
 export type ListedTicket = ReturnType<typeof toListedTicket>;
 export type FoundTicket = ReturnType<typeof toFoundTicket>;
