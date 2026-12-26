@@ -1,8 +1,11 @@
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
+import { describeMethod } from "@/components/payments/payment-labels";
+import { PaymentPhoto } from "@/components/payments/payment-photo";
 import { Button } from "@/components/ui/button";
 import type {
   Correction,
+  Payment,
   Ticket,
 } from "@/lib/services/api/tickets/tickets.api";
 import { formatQuantity, formatRupiah } from "@/lib/utils/pricing";
@@ -14,6 +17,18 @@ import {
 import { HOLD_LABELS, PROOF_LABELS } from "./hold-labels";
 import { CHECK_LABELS } from "./check-labels";
 import { CHANGE_LABELS } from "./progress-labels";
+
+/** Says what a payment has instead of a photo, or that this person can't see it. */
+function toPaymentDetails(
+  { hasPhoto, missingPhotoReason }: Payment,
+  canSeePhoto: boolean,
+): string[] {
+  if (missingPhotoReason !== null) {
+    return [`No photo: ${missingPhotoReason}`];
+  }
+
+  return hasPhoto && !canSeePhoto ? ["With a photo"] : [];
+}
 
 type HistoryEntry = {
   actionId: string;
@@ -59,7 +74,7 @@ function toCorrectionDetails(
 }
 
 /** Everything that happened to the ticket, newest first. */
-function toHistory(ticket: Ticket): HistoryEntry[] {
+function toHistory(ticket: Ticket, canSeePhoto: boolean): HistoryEntry[] {
   const { lines, changes, payment, collection, holds, cancellation, checks } =
     ticket;
 
@@ -81,8 +96,8 @@ function toHistory(ticket: Ticket): HistoryEntry[] {
   if (payment && !isFromCheck(payment)) {
     entries.push({
       actionId: payment.actionId,
-      title: `Paid ${formatRupiah(payment.amountIdr)}`,
-      details: [],
+      title: `Paid ${formatRupiah(payment.amountIdr)}${describeMethod(payment.method)}`,
+      details: toPaymentDetails(payment, canSeePhoto),
       staffName: payment.staffName,
       at: payment.recordedAt,
     });
@@ -161,16 +176,25 @@ function toHistory(ticket: Ticket): HistoryEntry[] {
 type TicketHistoryProps = {
   ticket: Ticket;
   now: number;
+  membershipId: string;
+  /** Whether this person may see what a customer showed as proof. */
+  canSeePhoto: boolean;
   /** What else can be done with the ticket, beside the title. */
   children?: ReactNode;
 };
 
 /** Who did what to the ticket, and when. Closed until someone asks. */
-export function TicketHistory({ ticket, now, children }: TicketHistoryProps) {
+export function TicketHistory({
+  ticket,
+  now,
+  membershipId,
+  canSeePhoto,
+  children,
+}: TicketHistoryProps) {
   const [isOpen, setIsOpen] = useState(false);
   const panelId = useId();
   const { intakeAt, timeZone } = ticket;
-  const history = toHistory(ticket);
+  const history = toHistory(ticket, canSeePhoto);
   const [last] = history;
 
   return (
@@ -238,6 +262,15 @@ export function TicketHistory({ ticket, now, children }: TicketHistoryProps) {
                     {detail}
                   </p>
                 ))}
+                {canSeePhoto &&
+                ticket.payment?.hasPhoto &&
+                ticket.payment.actionId === actionId ? (
+                  <PaymentPhoto
+                    reference={ticket.reference}
+                    actionId={actionId}
+                    membershipId={membershipId}
+                  />
+                ) : null}
               </div>
               <p className="shrink-0 text-muted-foreground">
                 {describeStaffMoment(staffName, at, timeZone, now)}

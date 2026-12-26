@@ -24,6 +24,7 @@ flowchart TB
   A <-->|HTTPS when online| N
   B <-->|HTTPS when online| N
   N --> P[(PostgreSQL)]
+  N --> V[(Versity S3 Gateway)]
 ```
 
 | Component                            | Responsibility and limit                                                                                                                                                       |
@@ -33,6 +34,7 @@ flowchart TB
 | Flutter Android · AND-01             | Riverpod presents state from Drift over SQLite. Persist local work independently of the interface. Personal enrolled phones only. iOS deferred.                                |
 | NestJS                               | One deployable service with separate access, shop configuration, rate, ticket, authority, sync and reporting modules. Both clients use the same online rules.                  |
 | PostgreSQL                           | Durable online history, current ticket views, rate versions, authority assignments, retry outcomes and per-shop change positions. Only the backend holds database credentials. |
+| Versity S3 Gateway                   | Photos of payments, as files on the server's disk. Speaks the S3 protocol, so another S3 service can replace it. Only the backend holds its keys and passes photos on.         |
 
 ### Stack rationale
 
@@ -68,7 +70,7 @@ Flutter preserves a future iOS option. Native Kotlin would simplify direct Andro
 | IN-01            | Generate a stable internal ticket ID and a human reference unique within the shop. Proposed offline references use provisioned device prefixes and durable counters. Never reuse a cancelled reference. Quarantine collisions. Name and promise required, phone optional.                                                                      |
 | RATE-01          | Store the rate version, quantity, unit and amount per line. Use integer hundredths of kg or whole pieces and integer IDR rates. Reject invalid precision, zero and negative quantities. Round half up once per line, then sum without a minimum. Offline intake shows the last known rate age and blocks unknown rates. Never reprice on sync. |
 | FLOW-01, LATE-01 | Derive Ready from every line being finished. Preserve actual completion and the original promise. Compare active unfinished tickets strictly after the promise in shop time. Count once. Separate ready, uncollected tickets from overdue work.                                                                                                |
-| PAY-01, OUT-01   | Record full external payment once at intake or pickup with actor, device or browser session and time. Require a verified active ticket, all lines ready, full payment, valid authority and no unresolved hold for one whole-ticket collection.                                                                                                 |
+| PAY-01, OUT-01   | Record full external payment once at intake or pickup with actor, device or browser session and time. Record the method, and for transfer or QRIS a photo or the reason why there is none. Require a verified active ticket, all lines ready, full payment, valid authority and no unresolved hold for one whole-ticket collection.            |
 | EXC-01           | Preserve before and after values, owner and reason. Hold lost tickets pending independent proof and owner review. A name alone fails. Paid disputes block release. Refund processing is excluded.                                                                                                                                              |
 
 Use common test fixtures including Rp54,000 before and Rp57,000 after the example rate change, and Rp71 for 0.01 kg at Rp7,050/kg. Validate web quotes against the submitted rate version. If stale, ask staff to confirm the revised quote before saving. Honour valid offline snapshots on upload.

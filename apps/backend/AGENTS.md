@@ -4,15 +4,15 @@ NestJS 12 with Better Auth and Prisma 7. To add a module, endpoint, or table, us
 
 ## Layers
 
-| Directory                   | Holds                                              | May depend on                                        |
-| --------------------------- | -------------------------------------------------- | ---------------------------------------------------- |
-| `src/modules/<name>`        | Controllers and use-case services                  | `database/entities`, `database/interfaces`, `shared` |
-| `src/database/interfaces`   | Repository contracts and their injection tokens    | `database/entities`                                  |
-| `src/database/entities`     | Record types derived from generated Prisma types   | Types from `generated/prisma/client`                 |
-| `src/database/repositories` | Prisma implementations of the contracts            | `infra`, entities, interfaces                        |
-| `src/infra/<name>`          | One Nest module per external system (Prisma, auth) | Other `infra` modules, never `modules`               |
-| `src/commands`              | Commands for whoever runs Laundy, started by hand  | Anything                                             |
-| `src/shared`                | Errors, response wrapping, pagination              | Nothing in the app                                   |
+| Directory                   | Holds                                                              | May depend on                                        |
+| --------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------- |
+| `src/modules/<name>`        | Controllers and use-case services                                  | `database/entities`, `database/interfaces`, `shared` |
+| `src/database/interfaces`   | Repository contracts and their injection tokens                    | `database/entities`                                  |
+| `src/database/entities`     | Record types derived from generated Prisma types                   | Types from `generated/prisma/client`                 |
+| `src/database/repositories` | Prisma implementations of the contracts                            | `infra`, entities, interfaces                        |
+| `src/infra/<name>`          | One Nest module per external system (Prisma, auth, object storage) | Other `infra` modules, never `modules`               |
+| `src/commands`              | Commands for whoever runs Laundy, started by hand                  | Anything                                             |
+| `src/shared`                | Errors, response wrapping, pagination                              | Nothing in the app                                   |
 
 The linter enforces these import rules.
 
@@ -59,5 +59,5 @@ Throw `ApiException` from `src/shared/errors` with a code from `error-codes.ts`,
 - Unit tests are `*.spec.ts` files next to the code; e2e tests are `test/*.e2e-spec.ts`. To run some of them, add part of the path: `bun run --cwd apps/backend test users`.
 - Jest runs as ES modules, so the `jest` global is not available. Use small hand-written fakes for repositories.
 - `main.ts` isn't used in e2e tests. If you change its global pipes, filters, or interceptors, update `test/create-test-app.ts` too.
-- e2e tests run against a real Postgres. The setup applies all migrations to a separate `<BACKEND_DB_NAME>_test` database, which is kept between runs, so give each test its own users and records.
+- e2e tests run against a real Postgres and a real object storage. The setup applies all migrations to a separate `<BACKEND_DB_NAME>_test` database, which is kept between runs, so give each test its own users and records.
 - For an endpoint that returns a user's records, add an e2e test showing that another signed-in user can't reach them. `signInStaff` in `test/shop-fixtures.ts` signs someone in.

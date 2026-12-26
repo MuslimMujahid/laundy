@@ -8,6 +8,8 @@ import {
   HoldResolution,
   LineChange,
   Payment,
+  PaymentMethod,
+  PhotoRecord,
   ShopScope,
   Ticket,
   TicketAction,
@@ -57,7 +59,13 @@ export type SaveLineChangeData = Pick<LineChange, 'kind' | 'reason'> & {
   action: ActionData;
 };
 
-export type SavePaymentData = Pick<Payment, 'amountIdr' | 'recordedAt'> & {
+export type SavePaymentData = Pick<
+  Payment,
+  'amountIdr' | 'missingPhotoReason' | 'recordedAt'
+> & {
+  method: PaymentMethod;
+  /** Already stored. */
+  photo: PhotoRecord | null;
   ticketId: string;
   action: ActionData;
 };

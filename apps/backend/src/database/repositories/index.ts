@@ -6,3 +6,5 @@ export * from './prisma-staff.repository';
 export * from './prisma-shop-computer.repository';
 export * from './prisma-second-factor.repository';
 export * from './prisma-recovery.repository';
+export * from './prisma-payment.repository';
+export * from './s3-photo.repository';

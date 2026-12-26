@@ -91,6 +91,7 @@ describe('Recovery after a restore (e2e)', () => {
       actionId: randomUUID(),
       membershipId: membership.id,
       amountIdr: totalIdr,
+      method: 'cash',
     });
 
   const sendCancellation = (
@@ -793,6 +794,22 @@ describe('Recovery after a restore (e2e)', () => {
 
       await expectRefusal(sendPayment(staff, checked), 409, 'ALREADY_PAID');
       await collect(staff, checked).expect(200);
+
+      // 015 A12: nobody knows how or when the customer paid.
+      const day = await owner.browser
+        .get('/payments/daily')
+        .query({ membershipId: owner.membership.id })
+        .expect(200);
+
+      const total = { count: 1, amountIdr: 54_000 };
+
+      expect(day.body).toMatchObject({
+        data: {
+          total,
+          methods: [{ method: null, ...total }],
+          payments: [{ actionId, method: null, isFromCheck: true }],
+        },
+      });
     });
 
     it('A10: records that it was handed over', async () => {

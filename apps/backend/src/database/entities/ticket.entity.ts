@@ -36,7 +36,11 @@ export type LineChange = Pick<
 > & { staffName: string; changedAt: Date };
 
 /** The full payment of a ticket. */
-export type Payment = Pick<PrismaPayment, 'actionId' | 'amountIdr'> & {
+export type Payment = Pick<
+  PrismaPayment,
+  'actionId' | 'amountIdr' | 'method' | 'missingPhotoReason'
+> & {
+  hasPhoto: boolean;
   staffName: string;
   recordedAt: Date;
 };

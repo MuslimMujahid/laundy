@@ -77,6 +77,9 @@ const RESTORED: Ticket = {
 const PAYMENT = {
   actionId: "paid",
   amountIdr: 54_000,
+  method: "cash" as const,
+  hasPhoto: false,
+  missingPhotoReason: null,
   staffName: "Budi",
   recordedAt: "2026-12-25T07:12:00.000Z",
 };
@@ -122,6 +125,9 @@ function applyCheck(body: Record<string, unknown>): Ticket {
         : (ticket.payment ?? {
             ...by,
             amountIdr: 54_000,
+            method: null,
+            hasPhoto: false,
+            missingPhotoReason: null,
             recordedAt: checkedAt,
           }),
     collection: isGone ? { ...by, collectedAt: checkedAt } : null,

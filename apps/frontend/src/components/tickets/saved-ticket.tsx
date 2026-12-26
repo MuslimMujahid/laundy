@@ -4,6 +4,7 @@ import { CheckIcon } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { TagHole } from "@/components/brand/tag-hole";
 import { singlePress } from "@/components/forms/single-press";
+import { describeMethod } from "@/components/payments/payment-labels";
 import { StaleNotice } from "@/components/shop/stale-notice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
@@ -231,7 +232,7 @@ function PaymentStatus({
   if (payment) {
     return (
       <p aria-live="polite" className="text-lg font-semibold text-success">
-        Paid to {payment.staffName}{" "}
+        Paid{describeMethod(payment.method)} to {payment.staffName}{" "}
         {describePast(payment.recordedAt, timeZone, now)}
       </p>
     );

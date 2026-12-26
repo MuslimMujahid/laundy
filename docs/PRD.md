@@ -177,7 +177,9 @@ One promised time governs the entire ticket. An unfinished active ticket is over
 
 ### PAY-01 · Record full payment · P0 · Confirmed
 
-Accept full payment at drop-off or collection. Authorised counter staff record Paid through the current authority (§3) after receiving payment outside Laundy. Record Paid or Unpaid. For Paid retain staff identity, device or browser session and time. No payment method or transfer reference is required. No deposits, partial balances or gateway integration.
+Accept full payment at drop-off or collection. Authorised counter staff record Paid through the current authority (§3) after receiving payment outside Laundy. Record Paid or Unpaid. For Paid retain staff identity, device or browser session and time. No deposits, partial balances or gateway integration.
+
+**Confirmed on 26 December 2026 by the project owner.** Staff record whether the customer paid in cash, by bank transfer or by QRIS. A transfer or QRIS payment also needs a photo of what the customer showed, or a written reason why there is none. The photo is evidence for the shop and never a confirmation by the bank. This replaces the earlier rule that no payment method or transfer reference is required. See [spec 015](../specs/015_payment_method_and_daily_summary.md).
 
 **Acceptance.** An unpaid ticket can enter processing. Paying at intake does not mark it Ready. An authorised counter employee on another phone cannot mark it Paid. Repeated confirmation produces one payment record. A customer who paid at intake is not asked to pay again.
 
@@ -248,6 +250,8 @@ Store pending changes across an app restart. Repeating a change must not duplica
 **Proposed display rules.** Show reference, promise, unfinished lines, status and last confirmed time. Keep contact details out of this view. Distinguish no overdue work, no data yet, stale data and partial coverage. Show counts as of the last reliable snapshot. If a deadline passed after that snapshot, label the ticket unverified. Do not infer that the staff missed the deadline.
 
 **Confirmed on 26 December 2026, under the project owner's standing agreement to recommended answers.** The web-only coverage and display rules above apply. A customer's name counts as a contact detail and is left out of this view, like the phone number. A snapshot is also stale once it is 2 minutes old.
+
+**Confirmed on 26 December 2026 by the project owner.** The owner also gets a daily summary of payments, with totals by method and by staff member, at the shop and remotely. It has no customer names or phone numbers. Photos can only be opened at the shop. It is for comparing with the cash drawer and the bank account, and isn't accounting. See [spec 015](../specs/015_payment_method_and_daily_summary.md).
 
 **Acceptance.** At 13:50 the last snapshot contains an unfinished order due at 14:00. At 14:15 without an update, show the uncertainty. If one active phone remains online and another stops reporting, the online phone alone cannot establish that all changes arrived. Test with a separate owner phone using its own internet connection.
 

@@ -234,6 +234,7 @@ describe("returning to a tab", () => {
     };
 
     fireEvent.click(screen.getByRole("button", { name: "Record payment" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Cash" }));
 
     fireEvent.click(
       screen.getByRole("button", { name: "Yes, record payment" }),
@@ -261,6 +262,9 @@ describe("returning to a tab", () => {
           payment: {
             actionId: "paid",
             amountIdr: 54_000,
+            method: "cash",
+            hasPhoto: false,
+            missingPhotoReason: null,
             staffName: "Ada",
             recordedAt: "2026-12-25T07:12:00.000Z",
           },

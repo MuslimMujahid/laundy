@@ -49,7 +49,7 @@ export function ShopHeader({
 
   return (
     <header
-      className="surface-primary relative z-20 flex lg:sticky lg:top-0 flex-wrap items-center gap-x-6 px-4 lg:min-h-18 lg:flex-nowrap lg:px-8"
+      className="surface-primary relative z-20 flex lg:sticky lg:top-0 flex-wrap items-center gap-x-6 px-4 lg:gap-x-4 lg:min-h-18 xl:gap-x-6 lg:flex-nowrap lg:px-8"
       onKeyDown={(event) => {
         if (event.key === "Escape" && isMenuOpen) {
           setIsMenuOpen(false);
@@ -114,7 +114,7 @@ export function ShopHeader({
       <div
         id="shop-menu"
         className={cn(
-          "surface-primary absolute inset-x-0 top-full min-h-[calc(100dvh-3.75rem)] flex-col px-4 pt-6 pb-8 lg:static lg:flex lg:min-h-0 lg:flex-row lg:items-center lg:gap-6 lg:p-0",
+          "surface-primary absolute inset-x-0 top-full min-h-[calc(100dvh-3.75rem)] flex-col px-4 pt-6 pb-8 lg:static lg:flex lg:min-h-0 lg:flex-row lg:items-center lg:gap-4 lg:p-0 xl:gap-6",
           isMenuOpen ? "flex" : "hidden",
           !isAtShop && "lg:ml-auto",
         )}
@@ -124,7 +124,7 @@ export function ShopHeader({
             <MenuLabel>{session.shop.name}</MenuLabel>
             <nav
               aria-label="Pages"
-              className="flex flex-col lg:flex-row lg:items-center lg:gap-6"
+              className="flex flex-col lg:flex-row lg:items-center lg:gap-4 xl:gap-6"
               onClick={() => setIsMenuOpen(false)}
             >
               {isAtShop ? (
@@ -135,6 +135,7 @@ export function ShopHeader({
               ) : null}
               {isOwner ? (
                 <>
+                  <PageLink to="/payments">Payments</PageLink>
                   <PageLink to="/prices">Prices</PageLink>
                   <PageLink to="/staff">Staff</PageLink>
                   <PageLink to="/computers">Computers</PageLink>
@@ -182,7 +183,7 @@ const CURRENT_PAGE =
   "data-[status=active]:font-bold data-[status=active]:text-tag lg:data-[status=active]:border-tag lg:data-[status=active]:font-semibold lg:data-[status=active]:text-current";
 
 type PageLinkProps = {
-  to: "/" | "/prices" | "/staff" | "/computers" | "/two-step";
+  to: "/" | "/payments" | "/prices" | "/staff" | "/computers" | "/two-step";
   children: ReactNode;
 };
 
@@ -267,7 +268,7 @@ function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
         aria-controls="account-menu"
         className={cn(
           FOCUS,
-          "hidden h-11 max-w-40 cursor-pointer items-center gap-1 rounded-sm font-semibold lg:flex",
+          "hidden h-11 max-w-32 xl:max-w-40 cursor-pointer items-center gap-1 rounded-sm font-semibold lg:flex",
         )}
         onClick={() => setIsOpen(!isOpen)}
       >

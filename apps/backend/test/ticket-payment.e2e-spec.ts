@@ -40,6 +40,7 @@ describe('Full payment (e2e)', () => {
       actionId: randomUUID(),
       membershipId: membership.id,
       amountIdr: TOTAL,
+      method: 'cash',
       ...changes,
     });
   }
@@ -82,6 +83,9 @@ describe('Full payment (e2e)', () => {
       payment: {
         actionId,
         amountIdr: TOTAL,
+        method: 'cash',
+        hasPhoto: false,
+        missingPhotoReason: null,
         staffName: 'Staff',
         recordedAt: expect.any(String) as string,
       },
@@ -374,6 +378,9 @@ describe('Full payment (e2e)', () => {
       await change.savePayment(scope, {
         ticketId: ticket.id,
         amountIdr: TOTAL,
+        method: 'cash',
+        photo: null,
+        missingPhotoReason: null,
         recordedAt: new Date(),
         action: {
           actionId: randomUUID(),
@@ -404,6 +411,9 @@ describe('Full payment (e2e)', () => {
       change.savePayment(scope, {
         ticketId: ticket.id,
         amountIdr: TOTAL,
+        method: 'cash',
+        photo: null,
+        missingPhotoReason: null,
         recordedAt: new Date(),
         action: {
           actionId: randomUUID(),

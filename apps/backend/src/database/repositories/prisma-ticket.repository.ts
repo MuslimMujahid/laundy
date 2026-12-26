@@ -77,6 +77,9 @@ const ticketSelect = {
     select: {
       actionId: true,
       amountIdr: true,
+      method: true,
+      photoKey: true,
+      missingPhotoReason: true,
       action: { select: actionSelect },
     },
   },
@@ -243,6 +246,9 @@ function toTicket({
     payment: payment && {
       actionId: payment.actionId,
       amountIdr: payment.amountIdr,
+      method: payment.method,
+      hasPhoto: payment.photoKey !== null,
+      missingPhotoReason: payment.missingPhotoReason,
       staffName: payment.action.membership.user.name,
       recordedAt: payment.action.createdAt,
     },
@@ -406,7 +412,7 @@ class PrismaTicketTransaction
 
   async savePayment(
     { providerId, shopId }: ShopScope,
-    { ticketId, amountIdr, recordedAt, action }: SavePaymentData,
+    { ticketId, photo, recordedAt, action, ...payment }: SavePaymentData,
   ): Promise<Ticket> {
     const scope = { providerId, shopId, ticketId };
 
@@ -415,7 +421,13 @@ class PrismaTicketTransaction
     });
 
     await this.tx.payment.create({
-      data: { ...scope, actionId: action.actionId, amountIdr },
+      data: {
+        ...scope,
+        ...payment,
+        actionId: action.actionId,
+        photoKey: photo?.key,
+        photoHash: photo?.hash,
+      },
     });
 
     return this.loadTicket(ticketId);

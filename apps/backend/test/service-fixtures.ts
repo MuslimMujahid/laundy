@@ -5,6 +5,7 @@ import type {
   ITicketTransaction,
 } from '../src/database/interfaces';
 import { AuthorizeShopService } from '../src/modules/shop-session/services';
+import { KeepPhotosService } from '../src/modules/payments/services';
 import { ChangeTicketService } from '../src/modules/tickets/services';
 
 /** For parts of a repository that a test must not reach. */
@@ -16,6 +17,13 @@ export const authorizeShop = new AuthorizeShopService({
   explainRefusal: unused,
   findRecoveries: () => Promise.resolve([]),
   moveSessionEnd: unused,
+});
+
+/** For payments without a photo. */
+export const noPhotos = new KeepPhotosService({
+  save: unused,
+  read: unused,
+  remove: unused,
 });
 
 export const userSession = {

@@ -4,12 +4,14 @@ import { chmod, open, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { Client } from 'pg';
+import type { PhotoRecord } from '../../src/database/entities';
 import {
   readLocale,
   readServerMajor,
   withClient,
   type DatabaseConnection,
 } from './connection';
+import { listPhotos } from './photos';
 import {
   LEFT_OUT_TABLES,
   readShops,
@@ -53,6 +55,8 @@ export type CreatedBackup = {
   bytes: number;
   sha256: string;
   header: BackupHeader;
+  /** What the payments in it name. They aren't in the file. */
+  photos: PhotoRecord[];
 };
 
 /** Writes an encrypted backup of one moment, while everyone keeps working. */
@@ -83,6 +87,8 @@ export function createBackup({
       tables: await readTables(client),
       shops: await readShops(client),
     };
+
+    const photos = await listPhotos(client);
 
     signal?.throwIfAborted();
 
@@ -125,7 +131,7 @@ export function createBackup({
       await rename(unfinished, file);
       await syncToDisk(directory);
 
-      return { file, bytes, sha256, header };
+      return { file, bytes, sha256, header, photos };
     } finally {
       await rm(unfinished, { force: true });
     }

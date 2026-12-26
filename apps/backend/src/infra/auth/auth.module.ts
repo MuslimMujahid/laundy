@@ -19,6 +19,8 @@ import { createAuth } from './auth';
           baseURL: config.getOrThrow<string>('BACKEND_AUTH_URL'),
           trustedOrigins: [config.getOrThrow<string>('FRONTEND_URL')],
         }),
+        // A photo of a payment has up to 400,000 bytes, and more in Base64.
+        bodyParser: { json: { limit: '600kb' } },
       }),
     }),
   ],

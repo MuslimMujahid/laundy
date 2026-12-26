@@ -116,9 +116,12 @@ describe('Two-step sign-in (e2e)', () => {
         browser.get('/tickets').query({ membershipId, list: 'unfinished' }),
         browser.get(`/tickets/by-reference/${ticket.reference}`),
         browser.post('/tickets').send({ membershipId, ...exampleOrder(shop) }),
-        browser
-          .post(`/tickets/${ticket.id}/payment`)
-          .send({ membershipId, actionId, amountIdr: ticket.totalIdr }),
+        browser.post(`/tickets/${ticket.id}/payment`).send({
+          membershipId,
+          actionId,
+          amountIdr: ticket.totalIdr,
+          method: 'cash',
+        }),
         browser
           .post(`/tickets/${ticket.id}/collection`)
           .send({ membershipId, actionId }),

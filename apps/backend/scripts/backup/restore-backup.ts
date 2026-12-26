@@ -3,6 +3,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { Client } from 'pg';
+import type { PhotoRecord } from '../../src/database/entities';
 import { RESTORE_MARK } from '../../src/shared/recovery';
 import {
   quoteName,
@@ -12,6 +13,7 @@ import {
   type DatabaseConnection,
 } from './connection';
 import type { BackupHeader } from './create-backup';
+import { listPhotos } from './photos';
 import { findDifferences, LEFT_OUT_TABLES, readTables } from './summary';
 import {
   findPgTool,
@@ -47,6 +49,8 @@ type Comparison = {
   missingMigrations: string[];
   /** How the new database sorts text, if that differs. */
   otherLocale: string | null;
+  /** What the payments name. */
+  photos: PhotoRecord[];
 };
 
 export type RestoredBackup = Comparison & { header: BackupHeader };
@@ -326,5 +330,6 @@ async function compare(
       .map(({ name }) => name)
       .sort(),
     otherLocale: locale === header.locale ? null : locale,
+    photos: await listPhotos(client),
   };
 }

@@ -1,5 +1,11 @@
 import { useState } from "react";
 import { singlePress } from "@/components/forms/single-press";
+import {
+  NO_EVIDENCE,
+  PaymentEvidenceFields,
+  readEvidence,
+  type EvidenceDraft,
+} from "@/components/payments/payment-evidence";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -12,7 +18,7 @@ import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { useRecordPayment } from "@/lib/services/api/tickets/tickets.queries";
 import { formatRupiah } from "@/lib/utils/pricing";
 import { TicketSection } from "./ticket-section";
-import { BandButtons } from "./work-card";
+import { BandButtons, WorkPart } from "./work-card";
 
 const BLOCKED_REASON_ID = "payment-blocked-reason";
 
@@ -42,9 +48,22 @@ export function usePayment({
 
   const [wasCancelled, setWasCancelled] = useState(false);
 
+  // Stays after an attempt that wasn't recorded, so staff don't have to ask the
+  // customer for their screen again.
+  const [draft, setDraft] = useState(NO_EVIDENCE);
+
   if (askingFor !== null && askingFor !== amountIdr) {
     setAskingFor(null);
   }
+
+  // What is filled in belongs to one payment of one amount.
+  const [draftFor, setDraftFor] = useState(amountIdr);
+
+  if (draft !== NO_EVIDENCE && (payment || draftFor !== amountIdr)) {
+    setDraft(NO_EVIDENCE);
+  }
+
+  const { evidence, missing } = readEvidence(draft);
 
   const { state, run, checkAgain } = useOneTimeAction({
     action: "payment",
@@ -52,8 +71,19 @@ export function usePayment({
     ticket,
     isActive,
     recordedId: payment?.actionId ?? null,
-    send: (actionId) =>
-      recordPayment({ ticketId, actionId, membershipId, amountIdr }),
+    send: (actionId) => {
+      if (!evidence) {
+        throw new Error("A payment can't be sent without its method");
+      }
+
+      return recordPayment({
+        ticketId,
+        actionId,
+        membershipId,
+        amountIdr,
+        evidence,
+      });
+    },
   });
 
   const outcome = state.step === "ready" ? state.outcome : null;
@@ -68,11 +98,23 @@ export function usePayment({
     !ticket.cancellation &&
     !ticket.recovery;
 
+  function stopAsking() {
+    setAskingFor(null);
+    setDraft(NO_EVIDENCE);
+  }
+
   return {
     outcome,
     state,
     checkAgain,
     wasAlreadyPaid,
+    draft,
+    changeDraft: (change: Partial<EvidenceDraft>) => {
+      setDraftFor(amountIdr);
+      setDraft((current) => ({ ...current, ...change }));
+    },
+    /** What staff still have to fill in, or null. */
+    missing,
     /** Whether staff can still be asked for a payment. */
     isOpen,
     isAsking: isOpen && askingFor !== null && state.step !== "unknown",
@@ -86,16 +128,20 @@ export function usePayment({
     },
     cancel: () => {
       setWasCancelled(true);
-      setAskingFor(null);
+      stopAsking();
     },
     /** Closes the question for something else, unless it was just answered. */
     close: () => {
       if (state.step !== "sending") {
         setWasCancelled(false);
-        setAskingFor(null);
+        stopAsking();
       }
     },
-    confirm: () => void run().then(() => setAskingFor(null)),
+    confirm: () => {
+      if (evidence) {
+        void run().then(() => setAskingFor(null));
+      }
+    },
   };
 }
 
@@ -185,7 +231,7 @@ type PaymentQuestionProps = {
 
 function PaymentQuestion({
   amountIdr,
-  payment: { state, cancel, confirm },
+  payment: { state, draft, missing, changeDraft, cancel, confirm },
   isTotalUncertain,
 }: PaymentQuestionProps) {
   const isOnline = useIsOnline();
@@ -196,7 +242,7 @@ function PaymentQuestion({
     : null;
 
   const blockedReason = isOnline
-    ? uncertainReason
+    ? (uncertainReason ?? missing)
     : "Disconnected. No payment can be recorded until the connection is back.";
 
   return (
@@ -204,43 +250,50 @@ function PaymentQuestion({
       role="group"
       aria-labelledby="payment-question"
       aria-describedby="payment-warning"
-      className="surface-primary flex flex-col gap-5 px-4 py-5 @2xl:px-6 @2xl:py-6"
     >
-      <div>
-        <p id="payment-question" className="text-xl font-bold @2xl:text-2xl">
-          Have you received {formatRupiah(amountIdr)} in full?
-        </p>
-        <p id="payment-warning" className="mt-2 text-on-primary-soft">
-          A recorded payment can&apos;t be undone.
+      <WorkPart>
+        <PaymentEvidenceFields
+          draft={draft}
+          isLocked={isSending}
+          onChange={changeDraft}
+        />
+      </WorkPart>
+      <div className="surface-primary flex flex-col gap-5 px-4 py-5 @2xl:px-6 @2xl:py-6">
+        <div>
+          <p id="payment-question" className="text-xl font-bold @2xl:text-2xl">
+            Have you received {formatRupiah(amountIdr)} in full?
+          </p>
+          <p id="payment-warning" className="mt-2 text-on-primary-soft">
+            A recorded payment can&apos;t be undone.
+          </p>
+        </div>
+        <BandButtons>
+          <Button
+            variant="on-primary"
+            focusableWhenDisabled
+            disabled={isSending}
+            {...singlePress(cancel)}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="tag"
+            focusableWhenDisabled
+            disabled={isSending || blockedReason !== null}
+            aria-describedby={BLOCKED_REASON_ID}
+            {...singlePress(confirm)}
+          >
+            Yes, record payment
+          </Button>
+        </BandButtons>
+        <p
+          id={BLOCKED_REASON_ID}
+          role="status"
+          className="text-on-primary-soft empty:absolute"
+        >
+          {isSending ? "Saving…" : blockedReason}
         </p>
       </div>
-      <BandButtons>
-        <Button
-          variant="on-primary"
-          autoFocus
-          focusableWhenDisabled
-          disabled={isSending}
-          {...singlePress(cancel)}
-        >
-          Cancel
-        </Button>
-        <Button
-          variant="tag"
-          focusableWhenDisabled
-          disabled={isSending || blockedReason !== null}
-          aria-describedby={BLOCKED_REASON_ID}
-          {...singlePress(confirm)}
-        >
-          Yes, record payment
-        </Button>
-      </BandButtons>
-      <p
-        id={BLOCKED_REASON_ID}
-        role="status"
-        className="text-on-primary-soft empty:absolute"
-      >
-        {isSending ? "Saving…" : blockedReason}
-      </p>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import {
   authorizeShop,
   changeTicketWith,
   LAST_CHANGE,
+  noPhotos,
   startedTicket,
   userSession,
 } from '../../../../test/service-fixtures';
@@ -25,13 +26,18 @@ async function payAt(now: Date, ticket: Ticket = startedTicket) {
     },
   });
 
-  const service = new RecordPaymentService(changeTicket, authorizeShop);
+  const service = new RecordPaymentService(
+    changeTicket,
+    authorizeShop,
+    noPhotos,
+  );
 
   await service.record(userSession, {
     ticketId: 'ticket',
     actionId: 'action',
     membershipId: 'membership',
     amountIdr: ticket.totalIdr,
+    method: 'cash',
   });
 
   return saved;

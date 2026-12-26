@@ -59,6 +59,9 @@ const READY: Ticket = {
   payment: {
     actionId: "paid",
     amountIdr: 54_000,
+    method: "cash",
+    hasPhoto: false,
+    missingPhotoReason: null,
     staffName: "Budi",
     recordedAt: "2026-12-25T07:12:00.000Z",
   },

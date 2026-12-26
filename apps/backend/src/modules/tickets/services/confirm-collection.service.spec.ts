@@ -20,6 +20,9 @@ const readyTicket: Ticket = {
   payment: {
     actionId: 'paid',
     amountIdr: 25_000,
+    method: 'cash',
+    hasPhoto: false,
+    missingPhotoReason: null,
     staffName: 'Staff',
     recordedAt: PAID_AT,
   },

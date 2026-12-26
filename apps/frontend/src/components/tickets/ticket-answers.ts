@@ -1,3 +1,4 @@
+import { describeMethod } from "@/components/payments/payment-labels";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { formatRupiah } from "@/lib/utils/pricing";
 import { describePast } from "@/lib/utils/shop-time";
@@ -114,7 +115,7 @@ function isPaid(ticket: Ticket, { now, doubts }: AnswerContext): Answer {
       answer: "Yes",
       detail: record.startsWith("Recorded")
         ? record
-        : `${formatRupiah(payment.amountIdr)} to ${record}`,
+        : `${formatRupiah(payment.amountIdr)}${describeMethod(payment.method)} to ${record}`,
     };
   }
 

@@ -34,9 +34,27 @@ export type LineChange = {
   changedAt: string;
 };
 
+export const PAYMENT_METHODS = ["cash", "transfer", "qris"] as const;
+
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+/** How the customer paid, and what shows it. Cash needs nothing else. */
+export type PaymentEvidence =
+  | { method: "cash" }
+  | {
+      method: Exclude<PaymentMethod, "cash">;
+      /** A JPEG in Base64. */
+      photo: string;
+    }
+  | { method: Exclude<PaymentMethod, "cash">; missingPhotoReason: string };
+
 export type Payment = {
   actionId: string;
   amountIdr: number;
+  /** Null if staff were never asked for it. */
+  method: PaymentMethod | null;
+  hasPhoto: boolean;
+  missingPhotoReason: string | null;
   staffName: string;
   recordedAt: string;
 };
@@ -213,19 +231,18 @@ export type LineChangeRequest = Omit<
   "ticketId" | "actionId" | "membershipId"
 >;
 
-export type RecordPaymentVariables = {
+export type ConfirmCollectionVariables = {
   ticketId: string;
   actionId: string;
   /** Who the page was opened by. The backend refuses anyone else. */
   membershipId: string;
-  /** What staff confirmed they received. */
-  amountIdr: number;
 };
 
-export type ConfirmCollectionVariables = Omit<
-  RecordPaymentVariables,
-  "amountIdr"
->;
+export type RecordPaymentVariables = ConfirmCollectionVariables & {
+  /** What staff confirmed they received. */
+  amountIdr: number;
+  evidence: PaymentEvidence;
+};
 
 export type OpenHoldVariables = ConfirmCollectionVariables & {
   kind: HoldKind;
@@ -284,11 +301,14 @@ export async function changeLineProgress({
 
 export async function recordPayment({
   ticketId,
+  evidence,
   ...body
 }: RecordPaymentVariables): Promise<ApiResponse<Ticket>> {
   const response = await api.post<ApiResponse<Ticket>>(
     `/tickets/${ticketId}/payment`,
-    body,
+    { ...body, ...evidence },
+    // A photo can take a while on a slow connection.
+    "photo" in evidence ? { timeout: 60_000 } : undefined,
   );
 
   return response.data;

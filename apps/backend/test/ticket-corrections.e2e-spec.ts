@@ -503,6 +503,7 @@ describe('Corrections and cancellation (e2e)', () => {
           actionId: randomUUID(),
           membershipId: staff.membership.id,
           amountIdr: ticket.totalIdr,
+          method: 'cash',
         }),
         400,
         'BAD_REQUEST',
@@ -593,7 +594,7 @@ describe('Corrections and cancellation (e2e)', () => {
 
       const attempts = [
         sendWork(staff, ticket, 'Bed Cover', 'start'),
-        send(staff, 'payment', { amountIdr: totalIdr }),
+        send(staff, 'payment', { amountIdr: totalIdr, method: 'cash' }),
         collect(staff, ticket),
         send(staff, 'holds', { kind: 'lost_ticket', reason: 'Lost' }),
         send(owner, `holds/${holdId}/resolution`, { note: 'Agreed' }),
@@ -687,6 +688,7 @@ describe('Corrections and cancellation (e2e)', () => {
         actionId: randomUUID(),
         membershipId: staff.membership.id,
         amountIdr: totalIdr,
+        method: 'cash',
       });
 
     it('never pays the old total of a corrected ticket', async () => {

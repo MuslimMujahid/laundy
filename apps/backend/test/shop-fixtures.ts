@@ -17,6 +17,7 @@ import type {
   LineProgress,
   Membership,
   OperatingMode,
+  PaymentMethod,
   StaffRole,
   TicketCheckResult,
 } from '../src/generated/prisma/client';
@@ -64,6 +65,9 @@ export type TicketBody = {
   payment: {
     actionId: string;
     amountIdr: number;
+    method: PaymentMethod | null;
+    hasPhoto: boolean;
+    missingPhotoReason: string | null;
     staffName: string;
     recordedAt: string;
   } | null;

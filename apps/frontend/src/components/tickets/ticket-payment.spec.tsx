@@ -15,10 +15,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "@/lib/query-client";
 import { api } from "@/lib/services/api/api";
 import type { OperatingMode } from "@/lib/services/api/shop/shop.api";
-import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
+import type {
+  Payment,
+  PaymentMethod,
+  Ticket,
+} from "@/lib/services/api/tickets/tickets.api";
+import { JPEG, pictureFile, stubPictures } from "@/lib/testing/fake-pictures";
 import {
   answerTo,
   inRouter,
+  openHistory,
   serviceButton,
   stopClock,
 } from "@/lib/testing/ticket-page";
@@ -65,13 +71,21 @@ const UNPAID: Ticket = {
   checks: [],
 };
 
-const paidBy = (staffName: string, actionId: string): Ticket => ({
+const paidBy = (
+  staffName: string,
+  actionId: string,
+  evidence: Partial<Payment> = {},
+): Ticket => ({
   ...UNPAID,
   payment: {
     actionId,
     amountIdr: 54_000,
+    method: "cash",
+    hasPhoto: false,
+    missingPhotoReason: null,
     staffName,
     recordedAt: "2026-12-25T07:12:00.000Z",
+    ...evidence,
   },
 });
 
@@ -124,6 +138,9 @@ type SentPayment = {
   actionId: string;
   membershipId: string;
   amountIdr: number;
+  method: PaymentMethod;
+  photo?: string;
+  missingPhotoReason?: string;
 };
 
 /** Stands in for the network under the real Axios client. */
@@ -143,6 +160,7 @@ class FakeBackend {
   onPayment: () => void = () => undefined;
   /** Refuses payments with this code. */
   refusal: string | null = null;
+  refusalStatus = 409;
 
   handle = async (config: InternalAxiosRequestConfig) => {
     const { method, url, data } = config;
@@ -164,7 +182,7 @@ class FakeBackend {
       await this.hold;
 
       if (this.refusal) {
-        throw refuse(409, this.refusal);
+        throw refuse(this.refusalStatus, this.refusal);
       }
 
       if (this.ticket.cancellation) {
@@ -176,7 +194,11 @@ class FakeBackend {
       }
 
       if (this.arrives) {
-        this.ticket = paidBy("Ada", body.actionId);
+        this.ticket = paidBy("Ada", body.actionId, {
+          method: body.method,
+          hasPhoto: body.photo !== undefined,
+          missingPhotoReason: body.missingPhotoReason ?? null,
+        });
       }
 
       if (!this.arrives || this.loses !== "nothing") {
@@ -223,6 +245,12 @@ class FakeBackend {
       return { ...reply, data: { data: STARTED } };
     }
 
+    if (method === "get" && url?.endsWith("/photo")) {
+      const [payment] = this.sent;
+
+      return { ...reply, data: { data: { jpeg: payment?.photo } } };
+    }
+
     if (method === "get" && url === "/rates/current") {
       return { ...reply, data: { data: { version: 1, services: [] } } };
     }
@@ -235,6 +263,7 @@ const originalAdapter = api.defaults.adapter;
 let backend: FakeBackend;
 
 stopClock();
+stubPictures();
 
 beforeEach(() => {
   backend = new FakeBackend();
@@ -313,8 +342,16 @@ const button = (name: string) =>
 const press = (name: string) => fireEvent.click(button(name), { detail: 1 });
 const isDisabled = (name: string) => button(name).ariaDisabled === "true";
 
-function askAndConfirm() {
+const choose = (method: string) =>
+  fireEvent.click(screen.getByRole("radio", { name: method }));
+
+function ask(method = "Cash") {
   press("Record payment");
+  choose(method);
+}
+
+function askAndConfirm() {
+  ask();
   press("Yes, record payment");
 }
 
@@ -337,7 +374,7 @@ describe("recording a payment", () => {
   it("asks first, then shows who recorded it and when", async () => {
     await openTicket();
     expect(answerTo(PAID)).toBe("Not yet. Rp54,000 to pay");
-    press("Record payment");
+    ask();
 
     expect(
       screen.getByRole("group", {
@@ -347,9 +384,9 @@ describe("recording a payment", () => {
 
     expect(backend.sent).toEqual([]);
     press("Yes, record payment");
-    await screen.findByText("Paid Rp54,000");
+    await screen.findByText("Paid Rp54,000 in cash");
 
-    expect(answerTo(PAID)).toMatch(/^Yes. Rp54,000 to Ada at 14:/);
+    expect(answerTo(PAID)).toMatch(/^Yes. Rp54,000 in cash to Ada at 14:/);
 
     expect(screen.queryByRole("button", { name: /payment/ })).toBeNull();
 
@@ -358,6 +395,7 @@ describe("recording a payment", () => {
         actionId: expect.any(String) as string,
         membershipId: "ada",
         amountIdr: 54_000,
+        method: "cash",
       },
     ]);
 
@@ -379,7 +417,7 @@ describe("recording a payment", () => {
     backend.ticket = paidBy("Budi", "a");
     await openTicket();
 
-    expect(answerTo(PAID)).toMatch(/^Yes. Rp54,000 to Budi/);
+    expect(answerTo(PAID)).toMatch(/^Yes. Rp54,000 in cash to Budi/);
     expect(screen.queryByRole("button", { name: /payment/ })).toBeNull();
   });
 
@@ -408,7 +446,7 @@ describe("recording a payment", () => {
     returnToTab();
     await waitFor(() => expect(backend.slowRead).toBeNull());
     askAndConfirm();
-    await screen.findByText("Paid Rp54,000");
+    await screen.findByText("Paid Rp54,000 in cash");
     answer();
     await settle();
 
@@ -422,7 +460,7 @@ describe("recording a payment", () => {
     await openTicket(true, "web", true);
     fireEvent.click(serviceButton("Start Bed Cover"), { detail: 1 });
     askAndConfirm();
-    await screen.findByText("Paid Rp54,000");
+    await screen.findByText("Paid Rp54,000 in cash");
     answer();
     await screen.findByText("Saved: Started Bed Cover.");
 
@@ -449,7 +487,7 @@ describe("right after a ticket is saved", () => {
     await openSavedTicket();
     askAndConfirm();
 
-    await waitFor(() => screen.getByText(/^Paid to Ada at 14:/));
+    await waitFor(() => screen.getByText(/^Paid in cash to Ada at 14:/));
 
     expect(backend.sent).toHaveLength(1);
   });
@@ -460,7 +498,7 @@ describe("right after a ticket is saved", () => {
     backend.ticket = paidBy("Budi", "a");
     returnToTab();
 
-    await waitFor(() => screen.getByText(/^Paid to Budi at 14:/));
+    await waitFor(() => screen.getByText(/^Paid in cash to Budi at 14:/));
   });
 
   it("says when the ticket can't be loaded again", async () => {
@@ -535,10 +573,157 @@ function openIntake() {
   );
 }
 
+/** Adds a photo to the question that is open. */
+async function addPhoto() {
+  const input = document.querySelector("input[type=file]");
+
+  if (!input) {
+    throw new Error("The page doesn't ask for a photo");
+  }
+
+  fireEvent.change(input, { target: { files: [pictureFile()] } });
+  await screen.findByRole("img");
+}
+
+describe("how the customer paid", () => {
+  it("has to be chosen before the payment can be recorded", async () => {
+    await openTicket();
+    press("Record payment");
+
+    const chosen = screen
+      .getAllByRole("radio")
+      .filter(({ ariaChecked }) => ariaChecked === "true");
+
+    expect(chosen).toEqual([]);
+    expect(isDisabled("Yes, record payment")).toBe(true);
+    screen.getByText("Choose how the customer paid first.");
+
+    press("Yes, record payment");
+    await settle();
+    expect(backend.sent).toEqual([]);
+
+    choose("Cash");
+    expect(isDisabled("Yes, record payment")).toBe(false);
+  });
+
+  it("is sent with the photo, which the history can open", async () => {
+    await openTicket();
+    ask("QRIS");
+    expect(isDisabled("Yes, record payment")).toBe(true);
+    screen.getByText("Add the photo first.");
+    await addPhoto();
+    press("Yes, record payment");
+    await screen.findByText("Paid Rp54,000 by QRIS");
+
+    expect(backend.sent).toMatchObject([{ method: "qris", photo: JPEG }]);
+    expect(answerTo(PAID)).toMatch(/^Yes. Rp54,000 by QRIS to Ada at 14:/);
+    expect(screen.queryByRole("img")).toBeNull();
+
+    openHistory();
+    press("View photo of the payment for W-0001");
+
+    const photo = await screen.findByRole("img");
+
+    expect(photo.getAttribute("src")).toBe(`data:image/jpeg;base64,${JPEG}`);
+  });
+
+  it("shows why there is no photo", async () => {
+    await openTicket();
+    ask("Transfer");
+    press("No photo");
+
+    fireEvent.change(screen.getByLabelText("Why is there no photo?"), {
+      target: { value: "Camera is broken" },
+    });
+
+    press("Yes, record payment");
+    await screen.findByText("Paid Rp54,000 by transfer");
+    screen.getByText("No photo: Camera is broken");
+    expect(backend.sent[0]).not.toHaveProperty("photo");
+  });
+
+  it("doesn't open the photo for staff who only do the laundry", async () => {
+    backend.ticket = paidBy("Budi", "a", { method: "qris", hasPhoto: true });
+    await openTicket(false);
+    openHistory();
+    screen.getByText("With a photo");
+    expect(screen.queryByRole("button", { name: /photo/ })).toBeNull();
+  });
+
+  it("says nothing about the method of an older payment", async () => {
+    backend.ticket = paidBy("Budi", "a", { method: null });
+    await openTicket();
+    expect(answerTo(PAID)).toMatch(/^Yes. Rp54,000 to Budi/);
+  });
+
+  it("keeps the photo after an attempt that wasn't recorded", async () => {
+    backend.arrives = false;
+    await openTicket();
+    ask("QRIS");
+    await addPhoto();
+    press("Yes, record payment");
+    await screen.findByText("The payment was not recorded");
+
+    // Nothing that a customer showed may stay on a shared computer.
+    expect(Object.values(sessionStorage).join()).not.toContain(JPEG);
+
+    backend.arrives = true;
+    press("Record payment");
+    screen.getByRole("img");
+    press("Yes, record payment");
+    await screen.findByText("Paid Rp54,000 by QRIS");
+
+    const [first, second] = backend.sent;
+
+    expect(second).toEqual(first);
+  });
+
+  it("explains at once that the photo can't be stored", async () => {
+    backend.refusal = "PHOTO_STORAGE_UNAVAILABLE";
+    backend.refusalStatus = 503;
+    await openTicket();
+    ask("QRIS");
+    await addPhoto();
+    press("Yes, record payment");
+    await screen.findByText("Refused: PHOTO_STORAGE_UNAVAILABLE");
+    expect(screen.queryByText("Outcome unknown")).toBeNull();
+
+    // Cash doesn't need the storage.
+    backend.refusal = null;
+    askAndConfirm();
+    await screen.findByText("Paid Rp54,000 in cash");
+    expect(backend.sent[1]).not.toHaveProperty("photo");
+  });
+
+  it("forgets the photo when staff cancel", async () => {
+    await openTicket();
+    ask("QRIS");
+    await addPhoto();
+    press("Cancel");
+    ask("QRIS");
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("forgets the photo of an amount that was corrected", async () => {
+    await openTicket();
+    ask("QRIS");
+    await addPhoto();
+    backend.ticket = CORRECTED;
+    returnToTab();
+
+    await vi.waitFor(() =>
+      expect(answerTo(PAID)).toBe("Not yet. Rp61,000 to pay"),
+    );
+
+    ask("QRIS");
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+});
+
 describe("pressing for too long", () => {
   it("doesn't answer the question with a double-click", async () => {
     await openTicket();
-    press("Record payment");
+    ask();
     fireEvent.click(button("Yes, record payment"), { detail: 2 });
     await settle();
 
@@ -574,14 +759,14 @@ describe("pressing for too long", () => {
 
   it("sends one request for two clicks at once", async () => {
     await openTicket();
-    press("Record payment");
+    ask();
 
     act(() => {
       button("Yes, record payment").click();
       button("Yes, record payment").click();
     });
 
-    await screen.findByText("Paid Rp54,000");
+    await screen.findByText("Paid Rp54,000 in cash");
     expect(backend.sent).toHaveLength(1);
   });
 
@@ -596,7 +781,7 @@ describe("pressing for too long", () => {
     expect(isDisabled("Yes, record payment")).toBe(true);
     expect(screen.getByText("Saving…")).toBeTruthy();
     answer();
-    await screen.findByText("Paid Rp54,000");
+    await screen.findByText("Paid Rp54,000 in cash");
   });
 });
 
@@ -605,7 +790,7 @@ describe("a payment without a reply", () => {
     backend.loses = "replies";
     await openTicket();
     askAndConfirm();
-    await screen.findByText("Paid Rp54,000");
+    await screen.findByText("Paid Rp54,000 in cash");
 
     expect(backend.sent).toHaveLength(1);
     expect(sessionStorage.length).toBe(0);
@@ -641,7 +826,7 @@ describe("a payment without a reply", () => {
     backend.ticket = paidBy("Ada", backend.sent[0]?.actionId ?? "");
     backend.loses = "nothing";
     press("Check again");
-    await screen.findByText("Paid Rp54,000");
+    await screen.findByText("Paid Rp54,000 in cash");
     expect(backend.sent).toHaveLength(1);
     expect(sessionStorage.length).toBe(0);
   });
@@ -675,7 +860,7 @@ describe("a payment without a reply", () => {
     await openTicket();
     backend.onPayment = () => (storedWhenSent = pendingPayments());
     askAndConfirm();
-    await screen.findByText("Paid Rp54,000");
+    await screen.findByText("Paid Rp54,000 in cash");
     expect(storedWhenSent).toEqual([PENDING_KEY]);
   });
 
@@ -686,7 +871,7 @@ describe("a payment without a reply", () => {
     askAndConfirm();
 
     await waitFor(() =>
-      expect(answerTo(PAID)).toMatch(/^Yes. Rp54,000 to Budi/),
+      expect(answerTo(PAID)).toMatch(/^Yes. Rp54,000 in cash to Budi/),
     );
   });
 
@@ -712,7 +897,7 @@ describe("a payment without a reply", () => {
     await screen.findByText("The payment was not recorded");
     backend.arrives = true;
     askAndConfirm();
-    await screen.findByText("Paid Rp54,000");
+    await screen.findByText("Paid Rp54,000 in cash");
 
     const [first, second] = backend.sent;
 
@@ -728,7 +913,7 @@ describe("a refused payment", () => {
     askAndConfirm();
     await screen.findByText("This ticket had already been paid");
 
-    expect(answerTo(PAID)).toMatch(/^Yes. Rp54,000 to Budi/);
+    expect(answerTo(PAID)).toMatch(/^Yes. Rp54,000 in cash to Budi/);
     expect(screen.queryByRole("button", { name: /payment/ })).toBeNull();
     expect(sessionStorage.length).toBe(0);
   });
@@ -752,7 +937,7 @@ describe("a refused payment", () => {
     expect(sessionStorage.length).toBe(0);
     backend.refusal = null;
     askAndConfirm();
-    await screen.findByText("Paid Rp54,000");
+    await screen.findByText("Paid Rp54,000 in cash");
   });
 });
 
@@ -771,7 +956,7 @@ it("neither sends nor queues a payment while disconnected", async () => {
 
   // Also when the connection is lost after the question was asked.
   act(() => onlineManager.setOnline(true));
-  press("Record payment");
+  ask();
   act(() => onlineManager.setOnline(false));
   press("Yes, record payment");
   act(() => onlineManager.setOnline(true));
@@ -783,10 +968,15 @@ it("keeps the keyboard focus beside the payment", async () => {
   await openTicket();
   button("Record payment").focus();
   press("Record payment");
-  expect(document.activeElement).toBe(button("Cancel"));
+
+  expect(document.activeElement).toBe(
+    screen.getByRole("radio", { name: "Cash" }),
+  );
+
+  choose("Cash");
   button("Yes, record payment").focus();
   press("Yes, record payment");
-  await screen.findByText("Paid Rp54,000");
+  await screen.findByText("Paid Rp54,000 in cash");
   expect(document.activeElement).toBe(work());
 });
 
@@ -815,7 +1005,7 @@ describe("a ticket that the owner changes meanwhile", () => {
 
   it("shows the new total after the old amount was refused", async () => {
     await openTicket();
-    press("Record payment");
+    ask();
     backend.ticket = CORRECTED;
     press("Yes, record payment");
 
@@ -828,7 +1018,7 @@ describe("a ticket that the owner changes meanwhile", () => {
 
   it("doesn't ask by itself when the total changes back", async () => {
     await openTicket();
-    press("Record payment");
+    ask();
     backend.ticket = CORRECTED;
     returnToTab();
 
@@ -857,7 +1047,7 @@ describe("a ticket that the owner changes meanwhile", () => {
 
   it("tells staff to give the money back after a cancellation", async () => {
     await openTicket();
-    press("Record payment");
+    ask();
     backend.ticket = CANCELLED;
     press("Yes, record payment");
     await screen.findByText("Your payment was not recorded");

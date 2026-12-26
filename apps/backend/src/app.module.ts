@@ -9,6 +9,8 @@ import { AllExceptionsFilter } from './shared/errors';
 import { ResponseInterceptor } from './shared/response';
 import { AuthModule } from './infra/auth';
 import { PrismaModule } from './infra/prisma';
+import { StorageModule } from './infra/storage';
+import { PaymentsModule } from './modules/payments/payments.module';
 import { RatesModule } from './modules/rates/rates.module';
 import { RecoveryModule } from './modules/recovery/recovery.module';
 import { SecondFactorModule } from './modules/second-factor/second-factor.module';
@@ -45,15 +47,15 @@ function requireString(config: Record<string, unknown>, name: string): string {
   return value;
 }
 
-/** Browsers send an origin without a path or trailing slash, so drop both. */
+/** Without a path or trailing slash, as browsers send an origin. */
 function parseOrigin(
   config: Record<string, unknown>,
   name: string,
-  defaultValue: string,
+  defaultValue?: string,
 ): string {
   const value = config[name];
 
-  if (value === undefined || value === '') {
+  if (defaultValue !== undefined && (value === undefined || value === '')) {
     return defaultValue;
   }
 
@@ -87,6 +89,14 @@ export function validateEnvironment(
     BACKEND_DB_USER: requireString(config, 'BACKEND_DB_USER'),
     BACKEND_DB_PASSWORD: requireString(config, 'BACKEND_DB_PASSWORD'),
     BACKEND_DB_NAME: requireString(config, 'BACKEND_DB_NAME'),
+    BACKEND_S3_ENDPOINT: parseOrigin(config, 'BACKEND_S3_ENDPOINT'),
+    BACKEND_S3_ACCESS_KEY: requireString(config, 'BACKEND_S3_ACCESS_KEY'),
+    BACKEND_S3_SECRET_KEY: requireString(config, 'BACKEND_S3_SECRET_KEY'),
+    BACKEND_S3_BUCKET: requireString(config, 'BACKEND_S3_BUCKET'),
+    // What Versity S3 Gateway and most others call their only region.
+    BACKEND_S3_REGION: config.BACKEND_S3_REGION
+      ? requireString(config, 'BACKEND_S3_REGION')
+      : 'us-east-1',
     BACKEND_AUTH_SECRET: requireString(config, 'BACKEND_AUTH_SECRET'),
     BACKEND_AUTH_URL:
       typeof authUrl === 'string' && authUrl.trim() !== ''
@@ -112,11 +122,13 @@ function preventCaching(
       validate: validateEnvironment,
     }),
     PrismaModule,
+    StorageModule,
     AuthModule,
     UsersModule,
     ShopSessionModule,
     ShopComputersModule,
     SecondFactorModule,
+    PaymentsModule,
     RatesModule,
     RecoveryModule,
     StaffModule,

@@ -14,6 +14,7 @@ describe('Staff access at the same moment (e2e)', () => {
       actionId: randomUUID(),
       membershipId: staff.membership.id,
       amountIdr: ticket.totalIdr,
+      method: 'cash',
     });
 
   it('leaves an owner when two take the role from each other', async () => {

@@ -164,6 +164,12 @@ enum TicketCheckResult {
   handed_over
 }
 
+enum PaymentMethod {
+  cash
+  transfer
+  qris
+}
+
 enum LineChangeKind {
   start
   finish
@@ -499,6 +505,8 @@ model Action {
 
   @@id([shopId, actionId])
   @@unique([providerId, shopId, ticketId, actionId])
+  /// For the payments of one day.
+  @@index([shopId, createdAt])
   @@map("action")
 }
 
@@ -528,16 +536,25 @@ model LineChange {
 /// The one full payment of a ticket. Never changed or deleted. Its action holds
 /// who recorded it and when.
 model Payment {
-  shopId     String      @db.Uuid
-  actionId   String      @db.Uuid
-  providerId String      @db.Uuid
-  shop       Shop        @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
-  ticketId   String      @db.Uuid
-  ticket     Ticket      @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
-  action     Action      @relation(fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
+  shopId             String         @db.Uuid
+  actionId           String         @db.Uuid
+  providerId         String         @db.Uuid
+  shop               Shop           @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId           String         @db.Uuid
+  ticket             Ticket         @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  action             Action         @relation(fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
   /// Always the ticket's total.
-  amountIdr  Int
-  collection Collection?
+  amountIdr          Int
+  /// Null if nobody was asked: before there were methods, and for a payment
+  /// that an owner's check recorded.
+  method             PaymentMethod?
+  /// Where the photo is in the object storage. Every transfer and QRIS payment
+  /// has either a photo or a reason why there is none.
+  photoKey           String?
+  /// SHA-256 of the photo, to notice if it was damaged or replaced.
+  photoHash          String?
+  missingPhotoReason String?
+  collection         Collection?
 
   @@id([shopId, actionId])
   @@unique([providerId, shopId, ticketId])

@@ -18,6 +18,7 @@ import {
   type CreatedBackup,
 } from '../scripts/backup/create-backup';
 import { restoreBackup } from '../scripts/backup/restore-backup';
+import { newPhoto, openBucket } from './photo-steps';
 import { exampleOrder, useShopApp, type TicketBody } from './shop-fixtures';
 import { ticketSteps } from './ticket-steps';
 
@@ -68,7 +69,7 @@ describe('Backup and restore (e2e)', () => {
   }, 60_000);
 
   const context = useShopApp();
-  const { setUp, openShop, collect } = ticketSteps(context);
+  const { setUp, openShop, collect, pay } = ticketSteps(context);
 
   afterAll(async () => {
     execFileSync('gpgconf', ['--kill', 'all'], { env: process.env });
@@ -602,6 +603,113 @@ describe('Backup and restore (e2e)', () => {
       expect(checked.output).not.toContain('older version');
       await expect(exists(into)).resolves.toBe(false);
     });
+
+    it('015 A14: bring the photos of payments back', async () => {
+      const opened = await openShop();
+      const { shop, staff } = opened;
+      const photos = [newPhoto(), newPhoto(300_000)];
+
+      for (const photo of photos) {
+        await pay(staff, await context.save(staff, exampleOrder(shop)), {
+          method: 'qris',
+          photo: photo.toString('base64'),
+        });
+      }
+
+      const first = await runBackup().ended;
+
+      expect(first).toMatchObject({ code: 0 });
+      expect(first.output).toContain('All 2 photos of payments are in');
+      expect(first.output).toContain('2 of them new');
+
+      const directoryOfPhotos = path.join(directory, 'photos');
+      const copies = await readdir(directoryOfPhotos);
+
+      expect(copies).toHaveLength(2);
+
+      for (const copy of copies) {
+        const content = await readFile(path.join(directoryOfPhotos, copy));
+
+        expect(photos.some((photo) => content.includes(photo))).toBe(false);
+      }
+
+      const again = await runBackup().ended;
+
+      expect(again).toMatchObject({ code: 0 });
+      expect(again.output).toContain('0 of them new');
+
+      const [, file = ''] = /is in (\S+)/.exec(again.output) ?? [];
+      const emptyBucket = newDatabaseName('bucket').replaceAll('_', '-');
+      const into = newDatabaseName('restore');
+      const target = openBucket(emptyBucket);
+
+      const restoreInto = (name: string, ...options: string[]) =>
+        run('db:restore', ['--from', file, '--into', name, ...options], {
+          BACKEND_S3_BUCKET: emptyBucket,
+        }).ended;
+
+      const checked = await restoreInto(into, '--check');
+
+      expect(checked).toMatchObject({ code: 0 });
+      expect(checked.output).toContain('2 of 2 photos of payments can be read');
+      await expect(target.list(shop.shop.id)).resolves.toEqual([]);
+
+      try {
+        const restored = await restoreInto(into);
+
+        expect(restored).toMatchObject({ code: 0 });
+        expect(restored.output).toContain('2 of 2 photos of payments are in');
+
+        const keys = await target.list(shop.shop.id);
+
+        const contents = await Promise.all(
+          keys.map((key) => target.read(key ?? '')),
+        );
+
+        expect(contents).toHaveLength(2);
+        expect(contents).toEqual(expect.arrayContaining(photos));
+      } finally {
+        await target.removeAll();
+        target.close();
+        await dropDatabase(into);
+      }
+
+      // A photo that is lost must not keep the records from being saved.
+      const source = openBucket();
+      const [lost = ''] = await source.list(shop.shop.id);
+
+      await source.remove(lost);
+      source.close();
+
+      const copy = `${path.basename(lost)}.gpg`;
+
+      await rm(path.join(directoryOfPhotos, copy));
+
+      const incomplete = await runBackup().ended;
+
+      expect(incomplete).toMatchObject({ code: 1 });
+      expect(incomplete.output).toContain('Everything saved before');
+
+      expect(incomplete.output).toContain(
+        'The records are safe, but 1 of 2 photos are missing',
+      );
+
+      const [, last = ''] = /is in (\S+)/.exec(incomplete.output) ?? [];
+      const partly = await runRestore(last, into, '--check').ended;
+
+      expect(partly).toMatchObject({ code: 1 });
+      expect(partly.output).toContain('1 photos are missing or damaged');
+
+      // The other tests here expect that nothing is missing.
+      await context.prisma.payment.updateMany({
+        where: { photoKey: lost },
+        data: {
+          photoKey: null,
+          photoHash: null,
+          missingPhotoReason: 'Lost by a test',
+        },
+      });
+    }, 90_000);
 
     it('013 A1, A2, A3: only start Laundy after the recovery has begun', async () => {
       const { ticket } = await setUp();

@@ -59,6 +59,11 @@ export function isRefused(error: unknown): boolean {
 export function isOutcomeUnknown(error: unknown): boolean {
   const status = getErrorStatus(error);
 
+  // Says that a photo couldn't be stored, so its payment was never saved.
+  if (getApiError(error)?.code === "PHOTO_STORAGE_UNAVAILABLE") {
+    return false;
+  }
+
   return status === null || status === 408 || status >= 500;
 }
 

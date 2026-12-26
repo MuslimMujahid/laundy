@@ -183,7 +183,12 @@ export function TicketWork({
           lineWork.setReopening(line);
         }}
       />
-      <TicketHistory ticket={ticket} now={now}>
+      <TicketHistory
+        ticket={ticket}
+        now={now}
+        membershipId={membershipId}
+        canSeePhoto={isCounterStaff || isOwnerAtShop}
+      >
         {isFormOpen ? null : (
           <TicketActions
             holdWork={holdWork}

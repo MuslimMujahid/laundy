@@ -42,17 +42,21 @@ bun run setup-env --force
 
 Shared variables are prefixed with the app that owns the value (`FRONTEND_*` or `BACKEND_*`). Vite public variables use the `VITE_*` prefix:
 
-| Variable              | Default                           | Consumed by                                       |
-| --------------------- | --------------------------------- | ------------------------------------------------- |
-| `FRONTEND_PORT`       | `3000`                            | Frontend dev server; default for `FRONTEND_URL`   |
-| `FRONTEND_URL`        | `http://localhost:$FRONTEND_PORT` | Origin the backend accepts browser requests from  |
-| `BACKEND_PORT`        | `5000`                            | Backend listen port                               |
-| `VITE_API_URL`        | `http://localhost:5000`           | Frontend API client                               |
-| `BACKEND_DB_HOST`     | `localhost`                       | Backend database connection                       |
-| `BACKEND_DB_PORT`     | `5432`                            | Backend database connection; compose port mapping |
-| `BACKEND_DB_USER`     | `postgres`                        | Backend database connection; compose              |
-| `BACKEND_DB_PASSWORD` | `postgres`                        | Backend database connection; compose              |
-| `BACKEND_DB_NAME`     | `app`                             | Backend database connection; compose              |
+| Variable                | Default                           | Consumed by                                       |
+| ----------------------- | --------------------------------- | ------------------------------------------------- |
+| `FRONTEND_PORT`         | `3000`                            | Frontend dev server; default for `FRONTEND_URL`   |
+| `FRONTEND_URL`          | `http://localhost:$FRONTEND_PORT` | Origin the backend accepts browser requests from  |
+| `BACKEND_PORT`          | `5000`                            | Backend listen port                               |
+| `VITE_API_URL`          | `http://localhost:5000`           | Frontend API client                               |
+| `BACKEND_DB_HOST`       | `localhost`                       | Backend database connection                       |
+| `BACKEND_DB_PORT`       | `5432`                            | Backend database connection; compose port mapping |
+| `BACKEND_DB_USER`       | `postgres`                        | Backend database connection; compose              |
+| `BACKEND_DB_PASSWORD`   | `postgres`                        | Backend database connection; compose              |
+| `BACKEND_DB_NAME`       | `app`                             | Backend database connection; compose              |
+| `BACKEND_S3_ENDPOINT`   | `http://localhost:7072`           | Object storage for photos of payments             |
+| `BACKEND_S3_ACCESS_KEY` | `laundy`                          | Object storage; compose                           |
+| `BACKEND_S3_SECRET_KEY` | none                              | Object storage; compose                           |
+| `BACKEND_S3_BUCKET`     | `laundy`                          | Object storage. Created with the first photo      |
 
 If `FRONTEND_PORT` changes, update the `--port` flag in `apps/frontend/package.json`'s `dev` script to match.
 
@@ -68,11 +72,11 @@ bun run --cwd apps/backend db:generate
 
 Type checks, tests, builds, and the pre-commit hook all need it.
 
-## Development database
+## Development database and object storage
 
-Compose uses `laundy` for development and `laundy-prod` for production. Development PostgreSQL binds only to the local machine.
+Compose uses `laundy` for development and `laundy-prod` for production. Both services for development bind only to the local machine.
 
-`docker/docker-compose.dev.yml` provides a PostgreSQL 18 service for local development. It interpolates the `BACKEND_DB_*` variables from the root `.env`, so pass `--env-file` when running it from the repository root:
+`docker/docker-compose.dev.yml` provides PostgreSQL 18 and [Versity S3 Gateway](https://github.com/versity/versitygw), which stores the photos of payments. It interpolates the `BACKEND_DB_*` and `BACKEND_S3_*` variables from the root `.env`, so pass `--env-file` when running it from the repository root:
 
 ```sh
 docker compose --env-file .env -f docker/docker-compose.dev.yml up -d
@@ -84,7 +88,7 @@ Once it is running, apply the migrations to create the tables. Sign-in fails wit
 bun run --cwd apps/backend db:migrate
 ```
 
-Data persists in the `postgres18-data` volume. Stop it with the same file arguments: `docker compose --env-file .env -f docker/docker-compose.dev.yml down`.
+Data persists in the `postgres18-data` and `s3-data` volumes. If port 7072 is taken, set `BACKEND_S3_PORT` and change `BACKEND_S3_ENDPOINT` with it. Stop it with the same file arguments: `docker compose --env-file .env -f docker/docker-compose.dev.yml down`.
 
 ## Running the applications
 
@@ -142,11 +146,13 @@ In the production image, run `node dist/src/commands/create-shop.js` or `node di
 
 ## Production images
 
-`apps/frontend/Dockerfile` and `apps/backend/Dockerfile` build self-contained production images (turbo prune + Bun install + Node runtime). The frontend image holds only the Nitro build output (`.output`), which has its dependencies bundled. `docker/docker-compose.prod.yml` runs both apps and intentionally excludes the database — point `BACKEND_DB_*` at an external database:
+`apps/frontend/Dockerfile` and `apps/backend/Dockerfile` build self-contained production images (turbo prune + Bun install + Node runtime). The frontend image holds only the Nitro build output (`.output`), which has its dependencies bundled. `docker/docker-compose.prod.yml` runs both apps and Versity S3 Gateway for the photos of payments. It intentionally excludes the database — point `BACKEND_DB_*` at an external database:
 
 ```sh
 docker compose --env-file .env -f docker/docker-compose.prod.yml up -d --build
 ```
+
+The photos are in the `s3-data` volume of that stack. Set `BACKEND_S3_SECRET_KEY` to a random value, such as from `openssl rand -hex 32`. Only the server itself can reach the storage, at the port `BACKEND_S3_PORT` (7072 by default), so that the backup works. Payments without a photo keep working while the storage is down. The camera only works over HTTPS.
 
 `VITE_API_URL` is inlined into the frontend bundle at build time, so the compose file passes it as a build argument; changing it requires a rebuild of the frontend image. To check that a running frontend serves its page, scripts, styles, and fonts, run `scripts/smoke-frontend.sh http://localhost:3000`. To check that a running backend can set up a shop and let its owner sign in and start on two-step sign-in, run `scripts/smoke-backend.sh http://localhost:5000 http://localhost:3000 <container>`, with `FRONTEND_URL` as the second value. It leaves a test shop in the database, so don't run it against real data. The backend reads its configuration (`BACKEND_PORT`, `FRONTEND_PORT`) from the container environment at runtime.
 
@@ -174,7 +180,7 @@ Only name a header that your proxy always overwrites, and make sure the backend 
 
 ## Backups
 
-`db:backup` writes an encrypted file with everything except sessions and password links, while everyone keeps working. `db:restore` brings it back into a new database and compares every record. Run both from the repository, with `BACKEND_DB_*` pointing at the production database, as for the migrations. They need GnuPG, and PostgreSQL's tools in the server's version or Docker. Always give whole paths.
+`db:backup` writes an encrypted file with everything except sessions and password links, while everyone keeps working. `db:restore` brings it back into a new database and compares every record. Both include the photos of payments. Run both from the repository, with `BACKEND_DB_*` pointing at the production database, as for the migrations, and `BACKEND_S3_*` at its object storage. They need GnuPG, and PostgreSQL's tools in the server's version or Docker. Always give whole paths.
 
 1. On your own computer, not on the server, make a key. Choose a strong passphrase, and keep a copy of the private key somewhere else, because without it no backup can be opened:
 
@@ -196,11 +202,13 @@ Only name a header that your proxy always overwrites, and make sure the backend 
    0 23 * * * cd /srv/laundy && /usr/local/bin/bun run --cwd apps/backend db:backup --to /backups --key /etc/laundy/laundy-backup.pub
    ```
 
+   Photos go into the folder `photos` beside the backups, each encrypted and copied only once. They belong to every backup in `/backups`, so never delete that folder with an old backup.
+
    It ends with an exit code other than 0 if anything went wrong, so make sure that someone hears about that. It gives up when a migration runs at the same time.
 
-3. Copy the file away from the server and its hosting account, and keep the printed SHA-256 checksum in a third place. The key doesn't prove who made a file, so compare the checksum before you restore one.
+3. Copy the file and the folder `photos` away from the server and its hosting account, and keep the printed SHA-256 checksum in a third place. The key doesn't prove who made a file, so compare the checksum before you restore one.
 4. Keep `BACKEND_AUTH_SECRET` with the private key. It isn't in the backup, and without it nobody's authenticator app works any more.
-5. Every month, check on your own computer that a backup really works. This uses the PostgreSQL server that your `.env` names, and removes the records again:
+5. Every month, check on your own computer that a backup really works. Keep `photos` beside the file. This uses the PostgreSQL server that your `.env` names, leaves the object storage alone, and removes the records again:
 
    ```sh
    bun run --cwd apps/backend db:restore --from <whole path of the file> --into laundy_check --check
@@ -210,13 +218,13 @@ Only name a header that your proxy always overwrites, and make sure the backend 
 
 Without `--check`, the records stay in the new database, for the recovery below. Until everything is compared, its name ends in `_unfinished`. If a power cut leaves such a database behind, drop it, because it holds customer data.
 
-Nothing deletes old backups. How long to keep them, where, and who looks after them has to be decided before real customer data is stored.
+Nothing deletes old backups or photos. How long to keep them, where, and who looks after them has to be decided before real customer data is stored.
 
 ## Recovery
 
 When the database is lost, everything since the last backup is missing: orders, payments, pickups, and who may still sign in. These steps make sure that nobody gets their laundry or pays twice because of that. Keep the shop on paper until step 5.
 
-1. Stop the backend. Restore the newest backup into a new database, as above but without `--check`. If the old database still exists, leave it as it is.
+1. Stop the backend. Restore the newest backup into a new database, as above but without `--check`. If the old database still exists, leave it as it is. The photos go back into the object storage that `BACKEND_S3_*` names, so start that first. If some are missing, the command says how many and fails, but the records are complete.
 2. Set `BACKEND_DB_NAME` to the new database. If the restore named migrations that are missing, apply them:
 
    ```sh
@@ -282,13 +290,13 @@ Each command runs the corresponding Turborepo task across the workspaces that de
 
 A Husky pre-commit hook runs oxlint fixes and Prettier on staged files, then type checks and unit tests. `bun install` sets it up.
 
-The backend e2e tests run separately and need PostgreSQL, such as the [development database](#development-database):
+The backend e2e tests run separately and need PostgreSQL and Versity S3 Gateway, such as the [development services](#development-database-and-object-storage):
 
 ```sh
 bun run --cwd apps/backend test:e2e
 ```
 
-They create and migrate their own database, named after `BACKEND_DB_NAME` with `_test` added, so they don't touch your development data.
+They create and migrate their own database, named after `BACKEND_DB_NAME` with `_test` added, and use a bucket named after `BACKEND_S3_BUCKET` with `-test` added, so they don't touch your development data.
 
 GitHub Actions runs the same checks, plus builds and backend e2e tests, on pull requests and pushes to `main`. It also builds both production images and starts them, then checks that the frontend's page and assets load and that a new shop's owner can sign in on the backend.
 

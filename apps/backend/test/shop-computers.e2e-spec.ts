@@ -29,6 +29,7 @@ describe('Shop computers (e2e)', () => {
       actionId: randomUUID(),
       membershipId: employee.membership.id,
       amountIdr: ticket.totalIdr,
+      method: 'cash',
     });
 
   it('puts whoever signs in on a registered browser at the shop', async () => {

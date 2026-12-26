@@ -6,6 +6,10 @@ const requiredValues = {
   BACKEND_DB_PASSWORD: 'postgres',
   BACKEND_DB_NAME: 'app',
   BACKEND_AUTH_SECRET: 'secret',
+  BACKEND_S3_ENDPOINT: 'http://localhost:7072',
+  BACKEND_S3_ACCESS_KEY: 'laundy',
+  BACKEND_S3_SECRET_KEY: 'secret',
+  BACKEND_S3_BUCKET: 'laundy',
 };
 
 function frontendUrl(config: Record<string, unknown>): unknown {
@@ -33,6 +37,15 @@ describe('validateEnvironment', () => {
       expect(() => frontendUrl({ FRONTEND_URL: value })).toThrow(
         'FRONTEND_URL must be an http or https URL',
       );
+    },
+  );
+
+  it.each([undefined, '', 'localhost:7072'])(
+    'rejects %s for the object storage',
+    (value) => {
+      expect(() =>
+        validateEnvironment({ ...requiredValues, BACKEND_S3_ENDPOINT: value }),
+      ).toThrow('BACKEND_S3_ENDPOINT must be an http or https URL');
     },
   );
 });

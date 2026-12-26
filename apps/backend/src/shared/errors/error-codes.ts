@@ -31,6 +31,8 @@ export const ErrorCodes = {
   NOT_READY: 'NOT_READY',
   /** The ticket has no payment yet. */
   NOT_PAID: 'NOT_PAID',
+  /** Photos can't be stored or read right now. Nothing was saved. */
+  PHOTO_STORAGE_UNAVAILABLE: 'PHOTO_STORAGE_UNAVAILABLE',
   /** An owner first has to say what became of the ticket since the backup. */
   NOT_CHECKED: 'NOT_CHECKED',
   /** The ticket doesn't wait for a check, or not any more. */

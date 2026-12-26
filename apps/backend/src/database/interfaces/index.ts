@@ -7,3 +7,5 @@ export * from './staff.repository.interface';
 export * from './shop-computer.repository.interface';
 export * from './second-factor.repository.interface';
 export * from './recovery.repository.interface';
+export * from './payment.repository.interface';
+export * from './photo.repository.interface';

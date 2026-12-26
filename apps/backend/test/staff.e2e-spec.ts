@@ -75,6 +75,7 @@ describe('Staff access (e2e)', () => {
           actionId: randomUUID(),
           membershipId: membership.id,
           amountIdr: ticket.totalIdr,
+          method: 'cash',
         })
         .expect(200);
 
@@ -294,6 +295,7 @@ describe('Staff access (e2e)', () => {
           actionId: randomUUID(),
           membershipId: staff.membership.id,
           amountIdr: ticket.totalIdr,
+          method: 'cash',
         })
         .expect(403);
 
@@ -518,6 +520,7 @@ describe('Staff access (e2e)', () => {
           actionId: randomUUID(),
           membershipId: staff.membership.id,
           amountIdr: ticket.totalIdr,
+          method: 'cash',
         })
         .expect(200);
 

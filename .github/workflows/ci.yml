@@ -34,6 +34,23 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      s3:
+        image: versity/versitygw:v1.12.0
+        env:
+          VGW_BACKEND: posix
+          VGW_BACKEND_ARG: /data
+          VGW_HEALTH: /health
+          ROOT_ACCESS_KEY_ID: laundy
+          ROOT_SECRET_ACCESS_KEY: change-me-in-any-deployed-environment
+        ports:
+          - 7072:7070
+        volumes:
+          - /data
+        options: >-
+          --health-cmd "wget -q -O /dev/null http://127.0.0.1:7070/health"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

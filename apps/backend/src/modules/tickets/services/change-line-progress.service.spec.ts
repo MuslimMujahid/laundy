@@ -68,6 +68,9 @@ describe('ChangeLineProgressService', () => {
       payment: {
         actionId: 'paid',
         amountIdr: 25_000,
+        method: 'cash',
+        hasPhoto: false,
+        missingPhotoReason: null,
         staffName: 'Staff',
         recordedAt,
       },

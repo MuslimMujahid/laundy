@@ -56,6 +56,9 @@ const line = (id: string, label: string, progress: LineProgress) => ({
 const PAYMENT = {
   actionId: "paid",
   amountIdr: 54_000,
+  method: "cash" as const,
+  hasPhoto: false,
+  missingPhotoReason: null,
   staffName: "Budi",
   recordedAt: "2026-12-25T07:12:00.000Z",
 };
@@ -395,6 +398,7 @@ describe("confirming a collection", () => {
     expect(screen.queryByRole("button", { name: /collection/ })).toBeNull();
 
     press("Record payment");
+    fireEvent.click(screen.getByRole("radio", { name: "Cash" }));
     press("Yes, record payment");
     await screen.findByRole("button", { name: "Start collection" });
     compareAndConfirm();
@@ -493,6 +497,7 @@ it("drops a refusal once its reason is gone", async () => {
   await screen.findByText("Refused: NOT_PAID");
   backend.refusal = null;
   press("Record payment");
+  fireEvent.click(screen.getByRole("radio", { name: "Cash" }));
   press("Yes, record payment");
   await screen.findByRole("button", { name: "Start collection" });
   expect(screen.queryByText("Refused: NOT_PAID")).toBeNull();

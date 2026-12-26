@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { TrialShop } from '../scripts/trial-shop';
+import type { PaymentEvidenceInput } from '../src/modules/tickets/services/payment-evidence';
 import type { LineChangeKind } from '../src/generated/prisma/client';
 import {
   exampleOrder,
@@ -95,6 +96,7 @@ export function ticketSteps(context: ReturnType<typeof useShopApp>) {
   async function pay(
     { browser, membership }: Staff,
     { id, totalIdr }: TicketBody,
+    evidence: PaymentEvidenceInput = { method: 'cash' },
   ): Promise<TicketBody> {
     const response = await browser
       .post(`/tickets/${id}/payment`)
@@ -102,6 +104,7 @@ export function ticketSteps(context: ReturnType<typeof useShopApp>) {
         actionId: randomUUID(),
         membershipId: membership.id,
         amountIdr: totalIdr,
+        ...evidence,
       })
       .expect(200);
 

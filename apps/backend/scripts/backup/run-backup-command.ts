@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { ConfigService } from '@nestjs/config';
 import { validateEnvironment } from '../../src/app.module';
+import { StorageService } from '../../src/infra/storage';
 import type { DatabaseConnection } from './connection';
 import type { BackupHeader } from './create-backup';
 
@@ -9,6 +10,8 @@ type CommandContext = {
   connection: DatabaseConnection;
   /** Stops the work when the operator presses Ctrl+C, so it can clean up. */
   signal: AbortSignal;
+  /** The object storage that `BACKEND_S3_*` names. */
+  storage: StorageService;
 };
 
 const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
@@ -28,10 +31,15 @@ export async function runBackupCommand(
     process.on(signal, stop);
   }
 
+  let storage: StorageService | undefined;
+
   try {
     const config = new ConfigService(validateEnvironment(process.env));
 
+    storage = new StorageService(config);
+
     await work({
+      storage,
       connection: {
         host: config.getOrThrow<string>('BACKEND_DB_HOST'),
         port: config.getOrThrow<number>('BACKEND_DB_PORT'),
@@ -46,6 +54,8 @@ export async function runBackupCommand(
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
   } finally {
+    storage?.onModuleDestroy();
+
     for (const signal of STOP_SIGNALS) {
       process.off(signal, stop);
     }

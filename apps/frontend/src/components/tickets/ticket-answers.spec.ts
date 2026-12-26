@@ -28,6 +28,9 @@ const line = (
 const payment: NonNullable<Ticket["payment"]> = {
   actionId: "paid",
   amountIdr: 54_000,
+  method: "cash",
+  hasPhoto: false,
+  missingPhotoReason: null,
   staffName: "Ani",
   recordedAt: "2026-12-26T04:48:00.000Z",
 };
@@ -97,7 +100,7 @@ const answersTo = (
 
 const READY = "Ready? Yes. Both services are done";
 const UNPAID = "Paid? Not yet. Rp54,000 to pay";
-const PAID = "Paid? Yes. Rp54,000 to Ani at 11:48";
+const PAID = "Paid? Yes. Rp54,000 in cash to Ani at 11:48";
 
 describe("014 A5: the three answers", () => {
   it.each([

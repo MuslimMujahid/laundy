@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ComputersRouteImport } from './routes/computers'
+import { Route as PaymentsRouteImport } from './routes/payments'
 import { Route as PricesRouteImport } from './routes/prices'
 import { Route as SetPasswordRouteImport } from './routes/set-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
@@ -28,6 +29,11 @@ const IndexRoute = IndexRouteImport.update({
 const ComputersRoute = ComputersRouteImport.update({
   id: '/computers',
   path: '/computers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaymentsRoute = PaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricesRoute = PricesRouteImport.update({
@@ -74,6 +80,7 @@ const TicketsReferenceRoute = TicketsReferenceRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/computers': typeof ComputersRoute
+  '/payments': typeof PaymentsRoute
   '/prices': typeof PricesRoute
   '/set-password': typeof SetPasswordRoute
   '/sign-in': typeof SignInRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/computers': typeof ComputersRoute
+  '/payments': typeof PaymentsRoute
   '/prices': typeof PricesRoute
   '/set-password': typeof SetPasswordRoute
   '/sign-in': typeof SignInRoute
@@ -98,6 +106,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/computers': typeof ComputersRoute
+  '/payments': typeof PaymentsRoute
   '/prices': typeof PricesRoute
   '/set-password': typeof SetPasswordRoute
   '/sign-in': typeof SignInRoute
@@ -112,6 +121,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/computers'
+    | '/payments'
     | '/prices'
     | '/set-password'
     | '/sign-in'
@@ -124,6 +134,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/computers'
+    | '/payments'
     | '/prices'
     | '/set-password'
     | '/sign-in'
@@ -135,6 +146,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/computers'
+    | '/payments'
     | '/prices'
     | '/set-password'
     | '/sign-in'
@@ -148,6 +160,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ComputersRoute: typeof ComputersRoute
+  PaymentsRoute: typeof PaymentsRoute
   PricesRoute: typeof PricesRoute
   SetPasswordRoute: typeof SetPasswordRoute
   SignInRoute: typeof SignInRoute
@@ -170,6 +183,13 @@ declare module '@tanstack/react-router' {
       path: '/computers'
       fullPath: '/computers'
       preLoaderRoute: typeof ComputersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/payments': {
+      id: '/payments'
+      path: '/payments'
+      fullPath: '/payments'
+      preLoaderRoute: typeof PaymentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/prices': {
@@ -247,6 +267,7 @@ const TicketsRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ComputersRoute: ComputersRoute,
+  PaymentsRoute: PaymentsRoute,
   PricesRoute: PricesRoute,
   SetPasswordRoute: SetPasswordRoute,
   SignInRoute: SignInRoute,

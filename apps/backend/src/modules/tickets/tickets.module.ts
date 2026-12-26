@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TICKET_REPOSITORY } from '../../database/interfaces';
 import { PrismaTicketRepository } from '../../database/repositories';
+import { PaymentsModule } from '../payments/payments.module';
 import { ShopSessionModule } from '../shop-session/shop-session.module';
 import { ActionsController } from './actions.controller';
 import {
@@ -24,7 +25,7 @@ import { OverviewController } from './overview.controller';
 import { TicketsController } from './tickets.controller';
 
 @Module({
-  imports: [ShopSessionModule],
+  imports: [PaymentsModule, ShopSessionModule],
   controllers: [TicketsController, ActionsController, OverviewController],
   providers: [
     { provide: TICKET_REPOSITORY, useClass: PrismaTicketRepository },
