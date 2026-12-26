@@ -16,6 +16,7 @@ import { RatesModule } from './modules/rates/rates.module';
 import { RecoveryModule } from './modules/recovery/recovery.module';
 import { SecondFactorModule } from './modules/second-factor/second-factor.module';
 import { ShopComputersModule } from './modules/shop-computers/shop-computers.module';
+import { ShopDetailsModule } from './modules/shop-details/shop-details.module';
 import { ShopSessionModule } from './modules/shop-session/shop-session.module';
 import { StaffModule } from './modules/staff/staff.module';
 import { TicketsModule } from './modules/tickets/tickets.module';
@@ -149,6 +150,7 @@ function preventCaching(
     UsersModule,
     ShopSessionModule,
     ShopComputersModule,
+    ShopDetailsModule,
     SecondFactorModule,
     PaymentsModule,
     RatesModule,

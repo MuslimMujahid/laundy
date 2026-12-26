@@ -299,6 +299,16 @@ function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
             : "Set up two-step sign-in"}
         </Link>
         <Link
+          to="/shop-details"
+          className={cn(MENU_ITEM, "lg:py-1 lg:font-semibold")}
+          onClick={() => {
+            setIsOpen(false);
+            onChoose();
+          }}
+        >
+          Shop details
+        </Link>
+        <Link
           to="/whatsapp"
           className={cn(MENU_ITEM, "lg:py-1 lg:font-semibold")}
           onClick={() => {

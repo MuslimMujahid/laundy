@@ -9,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { getErrorStatus, isRefused } from "@/lib/services/api/api";
+import { shopDetailsQueryOptions } from "@/lib/services/api/shop-details/shop-details.queries";
 import { ticketQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
 import { cn } from "@/lib/utils/cn";
 import { Nota } from "./nota";
@@ -16,19 +17,29 @@ import { whyNoNota } from "./why-no-nota";
 
 const HINT_ID = "print-hint";
 
-type NotaPageProps = { reference: string; shopName: string };
+type NotaPageProps = {
+  reference: string;
+  shopName: string;
+  /** Whether they can fill in what a nota says about the shop. */
+  isOwner: boolean;
+};
 
 /** The nota of one ticket as it is now. Printing leaves out all the rest. */
-export function NotaPage({ reference, shopName }: NotaPageProps) {
+export function NotaPage({ reference, shopName, isOwner }: NotaPageProps) {
   const query = useQuery(ticketQueryOptions(reference));
+  const detailsQuery = useQuery(shopDetailsQueryOptions());
   const isOnline = useIsOnline();
 
   // An answer such as 403 replaces what was shown.
   const ticket = isRefused(query.error) ? undefined : query.data?.data;
   const reasonForNone = ticket ? whyNoNota(ticket) : null;
 
+  const details = isRefused(detailsQuery.error)
+    ? undefined
+    : detailsQuery.data?.data;
+
   // A nota with an old payment status is worse than none.
-  const isStale = !isOnline || query.isError;
+  const isStale = !isOnline || query.isError || detailsQuery.isError;
 
   return (
     <Page className="print:max-w-none print:p-0">
@@ -47,9 +58,12 @@ export function NotaPage({ reference, shopName }: NotaPageProps) {
         <h1 className="text-2xl font-bold lg:text-3xl">
           Nota {ticket?.reference}
         </h1>
-        {ticket && isStale ? (
+        {ticket && details && isStale ? (
           <StaleNotice
-            confirmedAt={query.dataUpdatedAt}
+            confirmedAt={Math.min(
+              query.dataUpdatedAt,
+              detailsQuery.dataUpdatedAt || query.dataUpdatedAt,
+            )}
             timeZone={ticket.timeZone}
           />
         ) : null}
@@ -62,7 +76,7 @@ export function NotaPage({ reference, shopName }: NotaPageProps) {
         </Alert>
       ) : null}
 
-      {ticket && reasonForNone === null ? (
+      {ticket && details && reasonForNone === null ? (
         <>
           <div className="flex flex-col items-start gap-2 print:hidden">
             <Button
@@ -80,12 +94,24 @@ export function NotaPage({ reference, shopName }: NotaPageProps) {
                 ? "This can't be printed until the server confirms that it is up to date."
                 : "Choose the printer and its paper in the next window, or save it as a PDF there."}
             </p>
+            {isOwner && details.version === 0 ? (
+              <p>
+                It has no address, phone number or terms yet.{" "}
+                <Link
+                  to="/shop-details"
+                  className="rounded-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  Add them for every nota
+                </Link>
+              </p>
+            ) : null}
           </div>
           {/* The browser's own menu can print too. */}
           <div className={cn(isStale && "print:hidden")}>
             <Nota
               ticket={ticket}
               shopName={shopName}
+              texts={details}
               confirmedAt={query.dataUpdatedAt}
             />
           </div>
@@ -108,6 +134,19 @@ export function NotaPage({ reference, shopName }: NotaPageProps) {
           isRetrying={query.isFetching}
           onRetry={() => void query.refetch()}
         />
+      ) : null}
+
+      {ticket && !details && reasonForNone === null ? (
+        detailsQuery.isError || !isOnline ? (
+          <LoadFailure
+            title="Couldn't load what the nota says about the shop"
+            error={detailsQuery.error}
+            isRetrying={detailsQuery.isFetching}
+            onRetry={() => void detailsQuery.refetch()}
+          />
+        ) : (
+          <p aria-busy="true">Loading the nota…</p>
+        )
       ) : null}
 
       {!ticket && !query.isError ? (

@@ -11,6 +11,8 @@ export const ErrorCodes = {
   ACTION_CONTENT_MISMATCH: 'ACTION_CONTENT_MISMATCH',
   /** The quote used a rate list that is no longer current. */
   RATES_CHANGED: 'RATES_CHANGED',
+  /** The change was based on older texts about the shop. */
+  DETAILS_CHANGED: 'DETAILS_CHANGED',
   /** The line is no longer in the state that the change was based on. */
   LINE_CHANGED: 'LINE_CHANGED',
   /** The ticket already has its one payment. */

@@ -1,6 +1,7 @@
 import { focusManager, onlineManager } from "@tanstack/react-query";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ShopDetails } from "@/lib/services/api/shop-details/shop-details.api";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { createFakeApi, ok, refused } from "@/lib/testing/fake-api";
 import { button, renderPage } from "@/lib/testing/render-page";
@@ -9,6 +10,25 @@ import { stopClock } from "@/lib/testing/ticket-page";
 import { NotaPage } from "./nota-page";
 
 const TICKET = "GET /tickets/by-reference/W-0017";
+const DETAILS = "GET /shop-details";
+
+const noDetails: ShopDetails = {
+  version: 0,
+  address: null,
+  phone: null,
+  terms: null,
+  setAt: null,
+  staffName: null,
+};
+
+const details: ShopDetails = {
+  version: 2,
+  address: "Jl. Melati No. 5\nSleman",
+  phone: "WA 0812 0000 0099",
+  terms: "Ambil dalam 30 hari.\n\nKlaim dalam 24 jam.",
+  setAt: "2026-12-25T06:00:00.000Z",
+  staffName: "Ratna",
+};
 
 const line = {
   serviceId: "service",
@@ -77,6 +97,7 @@ stopClock();
 
 beforeEach(() => {
   print.mockReset();
+  api.on[DETAILS] = ok(noDetails);
   vi.stubGlobal("print", print);
 });
 
@@ -86,9 +107,14 @@ afterEach(() => {
   focusManager.setFocused(undefined);
 });
 
+const show = (isOwner = false) =>
+  renderPage(() => (
+    <NotaPage reference="W-0017" shopName="Melati" isOwner={isOwner} />
+  ));
+
 async function open(changes: Partial<Ticket> = {}) {
   api.on[TICKET] = ok({ ...ticket, ...changes });
-  await renderPage(() => <NotaPage reference="W-0017" shopName="Melati" />);
+  await show();
 }
 
 const nota = () => screen.queryByRole("article", { name: "Nota W-0017" });
@@ -190,6 +216,13 @@ describe("printing", () => {
         returnToTab();
       },
     ],
+    [
+      "the shop details can't be loaded again",
+      () => {
+        api.on[DETAILS] = "no reply";
+        returnToTab();
+      },
+    ],
   ])("018 A7: isn't possible once %s", async (_, lose) => {
     await open();
     act(lose);
@@ -235,17 +268,74 @@ describe("without a nota", () => {
 
   it("018 A8: an unknown ticket says so", async () => {
     api.on[TICKET] = refused(404);
-    await renderPage(() => <NotaPage reference="W-0017" shopName="Melati" />);
+    await show();
     screen.getByText("No ticket has the reference W-0017");
     expect(printButton()).toBeNull();
   });
 
   it("a ticket that can't be loaded can be tried again", async () => {
     api.on[TICKET] = "no reply";
-    await renderPage(() => <NotaPage reference="W-0017" shopName="Melati" />);
+    await show();
     api.on[TICKET] = ok(ticket);
     fireEvent.click(button("Try again"));
     await settle();
     expect(nota()).not.toBeNull();
+  });
+});
+
+describe("what a nota says about the shop", () => {
+  const link = () => screen.queryByRole("link", { name: /^Add them/ });
+
+  it("019 A14: is above and below the order, as the owner wrote it", async () => {
+    api.on[DETAILS] = ok(details);
+    await open();
+
+    expect(text()).toMatch(
+      /^MelatiJl\. Melati No\. 5\nSlemanTelp\. WA 0812 0000 0099Nota laundry/,
+    );
+
+    expect(text()).toContain(
+      "KetentuanAmbil dalam 30 hari.\n\nKlaim dalam 24 jam.Mohon bawa",
+    );
+
+    expect(screen.getByText(/^Jl\. Melati/).className).toContain(
+      "whitespace-pre-line",
+    );
+  });
+
+  it("leaves out what isn't filled in", async () => {
+    api.on[DETAILS] = ok({ ...details, phone: null, terms: null });
+    await open();
+    expect(text()).toContain("Sleman");
+    expect(text()).not.toMatch(/Telp|Ketentuan/);
+  });
+
+  it("019 A15: must be known before anything can be printed", async () => {
+    api.on[DETAILS] = "no reply";
+    await open();
+    screen.getByText("Couldn't load what the nota says about the shop");
+    expect(nota()).toBeNull();
+    expect(printButton()).toBeNull();
+
+    api.on[DETAILS] = ok(details);
+    fireEvent.click(button("Try again"));
+    await settle();
+    expect(text()).toContain("Sleman");
+  });
+
+  it("019 A16: can be filled in by an owner, who sees where", async () => {
+    api.on[TICKET] = ok(ticket);
+    await show(true);
+    expect(link()?.getAttribute("href")).toBe("/shop-details");
+  });
+
+  it("019 A16: isn't offered to staff, or once it is filled in", async () => {
+    await open();
+    expect(link()).toBeNull();
+    cleanup();
+    api.on[DETAILS] = ok(details);
+    await show(true);
+    expect(nota()).not.toBeNull();
+    expect(link()).toBeNull();
   });
 });

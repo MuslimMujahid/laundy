@@ -187,11 +187,11 @@ A customer who agrees gets one WhatsApp message when the order is taken in, one 
 
 ### NOTA-01 · Give the customer a nota · P1 · Confirmed
 
-Every order has a nota in Indonesian to print or save as a PDF: the shop's name, the reference, the customer's name, both times, each service with its price, the total, and whether it is paid. It fits receipt paper of 58 mm and larger, and A4. It isn't a tax invoice. See [spec 018](../specs/018_nota.md).
+Every order has a nota in Indonesian to print or save as a PDF: the shop's name, address, phone number and terms, the reference, the customer's name, both times, each service with its price, the total, and whether it is paid. It fits receipt paper of 58 mm and larger, and A4. It isn't a tax invoice. An owner writes the shop's address, phone number and terms once, and may leave any of them out. See [spec 018](../specs/018_nota.md) and [spec 019](../specs/019_shop_details.md).
 
-**Acceptance.** The nota says "Lunas" only for a recorded payment. It leaves out the phone number and staff's notes. A cancelled order, and one that an owner still has to check after a recovery, has none. Staff can't print what may be out of date.
+**Acceptance.** The nota says "Lunas" only for a recorded payment. It leaves out the customer's phone number and staff's notes. A cancelled order, and one that an owner still has to check after a recovery, has none. Staff can't print what may be out of date.
 
-**Open.** The shop's address, phone number and terms. Laundy doesn't have them yet, so the nota doesn't either.
+**Open.** What the shop's terms should say. The owner writes them, and Laundy suggests nothing, because consumer law limits what a business can exclude.
 
 ### PAY-01 · Record full payment · P0 · Confirmed
 

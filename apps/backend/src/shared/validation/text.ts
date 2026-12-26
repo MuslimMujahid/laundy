@@ -26,3 +26,23 @@ export function toLowerCase(params: TransformFnParams): unknown {
 
   return typeof value === 'string' ? value.toLowerCase() : value;
 }
+
+/**
+ * For text with line breaks. Drops spaces around each line, and more than one
+ * empty line in a row. Text left blank is the same as no text.
+ */
+export function toLines({ value }: TransformFnParams): unknown {
+  if (typeof value !== 'string') {
+    return value;
+  }
+
+  const lines = value
+    .normalize()
+    .split(/\r\n|\r|\n/)
+    .map((line) => line.trim().replace(/\s+/g, ' '))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  return lines === '' ? undefined : lines;
+}

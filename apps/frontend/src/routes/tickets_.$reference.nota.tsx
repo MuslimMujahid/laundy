@@ -25,6 +25,7 @@ function NotaRoute() {
             key={reference}
             reference={reference}
             shopName={session.shop.name}
+            isOwner={session.roles.includes("owner")}
           />
         ) : (
           <TicketsRefused session={session} />

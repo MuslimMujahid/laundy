@@ -13,7 +13,7 @@ Names of pages and texts below are **proposed**.
 - User and job: Counter staff give a customer something that shows what was taken in, what it costs, and whether it is paid.
 - Observable outcome: A ticket has a page with its nota. Staff print it, or save it as a PDF, with the print window of the browser.
 - In scope: The page, links to it from a saved ticket and from an open one, and a layout for narrow receipt paper and for wide paper.
-- Out of scope: Printing without the print window, sending the nota on WhatsApp, the shop's address, phone number, logo or terms on it, bag labels, and a tax invoice (faktur pajak).
+- Out of scope: Printing without the print window, sending the nota on WhatsApp, a logo, bag labels, and a tax invoice (faktur pajak).
 
 ## Data model
 
@@ -28,25 +28,25 @@ Storage is unaffected: no migration and no new endpoint. Existing tickets have a
 
 - The nota shows the prices and amounts saved with the ticket. Later prices never change it.
 - It says "Lunas" only for a ticket with a recorded payment.
-- It never shows the phone number, a hold, a note, or what was corrected. Someone else may find the paper.
+- It never shows the customer's phone number, a hold, a note, or what was corrected. Someone else may find the paper.
 - Whoever may open a ticket at the shop may open its nota, and nobody else.
 - Opening or printing it changes nothing on the ticket.
 
 ## Edge cases and open decisions
 
-| Starting condition or event                 | Expected behavior                                                                                                 | Decision owner if unresolved                               |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Which language                              | Indonesian, because customers read it. What is around it stays English                                            | Settled with the recommendation                            |
-| Which paper                                 | Staff choose the printer and the paper in the print window. The nota fits the width it gets                       | Settled by the project owner: 58 mm and A4                 |
-| Not paid yet                                | "Belum dibayar", with the time at which that was confirmed, because it can be paid later                          | Settled with the recommendation                            |
-| Paid                                        | "Lunas", with the method and the time. Without the method if nobody was asked for it                              | Settled with the recommendation                            |
-| Collected                                   | The time of the handover, and no more "bring this nota"                                                           | Settled with the recommendation                            |
-| Corrected or paid after it was printed      | A new print shows how it is now. The old paper isn't tracked                                                      | Settled with the recommendation                            |
-| Cancelled                                   | No nota. The page says why                                                                                        | Settled with the recommendation                            |
-| Not checked since a backup was restored     | No nota, because it may have been paid since. An owner checks the ticket first                                    | Settled with the recommendation                            |
-| Disconnected, or the last refresh failed    | The page says that it may be out of date, and prints nothing until the connection is back                         | Settled with the recommendation                            |
-| A lost ticket                               | A nota shows the reference, so it counts as the copy of the ticket that [spec 006](006_holds.md) accepts as proof | Settled in [EXC-01](../docs/PRD.md)                        |
-| The shop's address, phone number, and terms | Laundy doesn't have them, so they aren't on it                                                                    | Open for the shop owner. Recommended: add them to the shop |
+| Starting condition or event                 | Expected behavior                                                                                                 | Decision owner if unresolved                     |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Which language                              | Indonesian, because customers read it. What is around it stays English                                            | Settled with the recommendation                  |
+| Which paper                                 | Staff choose the printer and the paper in the print window. The nota fits the width it gets                       | Settled by the project owner: 58 mm and A4       |
+| Not paid yet                                | "Belum dibayar", with the time at which that was confirmed, because it can be paid later                          | Settled with the recommendation                  |
+| Paid                                        | "Lunas", with the method and the time. Without the method if nobody was asked for it                              | Settled with the recommendation                  |
+| Collected                                   | The time of the handover, and no more "bring this nota"                                                           | Settled with the recommendation                  |
+| Corrected or paid after it was printed      | A new print shows how it is now. The old paper isn't tracked                                                      | Settled with the recommendation                  |
+| Cancelled                                   | No nota. The page says why                                                                                        | Settled with the recommendation                  |
+| Not checked since a backup was restored     | No nota, because it may have been paid since. An owner checks the ticket first                                    | Settled with the recommendation                  |
+| Disconnected, or the last refresh failed    | The page says that it may be out of date, and prints nothing until the connection is back                         | Settled with the recommendation                  |
+| A lost ticket                               | A nota shows the reference, so it counts as the copy of the ticket that [spec 006](006_holds.md) accepts as proof | Settled in [EXC-01](../docs/PRD.md)              |
+| The shop's address, phone number, and terms | On it once an owner has filled them in, see [spec 019](019_shop_details.md)                                       | Settled by the project owner on 27 December 2026 |
 
 ## Acceptance tests
 

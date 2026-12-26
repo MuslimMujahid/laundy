@@ -3,6 +3,7 @@ import type {
   PaymentMethod,
   Ticket,
 } from "@/lib/services/api/tickets/tickets.api";
+import type { ShopTexts } from "@/lib/services/api/shop-details/shop-details.api";
 import {
   formatNotaQuantity,
   formatNotaRupiah,
@@ -15,16 +16,35 @@ const METHODS: Record<PaymentMethod, string> = {
   qris: "QRIS",
 };
 
+/** The part of a ticket that is on a nota. */
+export type NotaTicket = Pick<
+  Ticket,
+  | "reference"
+  | "customerName"
+  | "intakeAt"
+  | "promisedAt"
+  | "timeZone"
+  | "totalIdr"
+> & {
+  lines: Pick<
+    Ticket["lines"][number],
+    "id" | "label" | "unit" | "quantity" | "unitPriceIdr" | "amountIdr"
+  >[];
+  payment: Pick<NonNullable<Ticket["payment"]>, "method" | "recordedAt"> | null;
+  collection: Pick<NonNullable<Ticket["collection"]>, "collectedAt"> | null;
+};
+
 type NotaProps = {
-  ticket: Ticket;
+  ticket: NotaTicket;
   shopName: string;
+  texts: ShopTexts;
   /** When the server last confirmed the ticket, in milliseconds. */
   confirmedAt: number;
 };
 
 /**
  * What a customer takes home, in their language. Someone else may find it, so
- * it has no phone number. Receipt printers only have black, and paper of 58 mm
+ * it doesn't have their phone number. Receipt printers only have black, and paper of 58 mm
  * leaves 48 mm to print on. On wide paper everything is larger.
  */
 export function Nota({
@@ -40,6 +60,7 @@ export function Nota({
     collection,
   },
   shopName,
+  texts: { address, phone, terms },
   confirmedAt,
 }: NotaProps) {
   const time = (instant: string | number) => formatNotaTime(instant, timeZone);
@@ -50,11 +71,17 @@ export function Nota({
       aria-label={`Nota ${reference}`}
       className="@container w-[80mm] max-w-full bg-white text-black shadow-lg print:w-full print:shadow-none"
     >
-      <div className="mx-auto flex max-w-[170mm] flex-col gap-[3mm] p-[5mm] text-[9.5pt] leading-snug @[100mm]:gap-[6mm] @[100mm]:p-[15mm] @[100mm]:text-[13pt]">
+      <div className="mx-auto flex max-w-[170mm] box-decoration-clone flex-col gap-[3mm] p-[5mm] text-[9.5pt] leading-snug @[100mm]:gap-[6mm] @[100mm]:p-[15mm] @[100mm]:text-[13pt]">
         <header className="text-center">
           <p className="text-[1.35em] leading-tight font-bold break-words">
             {shopName}
           </p>
+          {address ? (
+            <p className="mt-[1mm] break-words whitespace-pre-line">
+              {address}
+            </p>
+          ) : null}
+          {phone ? <p className="break-words">Telp. {phone}</p> : null}
           <p>Nota laundry</p>
         </header>
 
@@ -115,6 +142,13 @@ export function Nota({
               : `per ${time(confirmedAt)}`}
           </p>
         </div>
+
+        {terms ? (
+          <div className="border-t border-dashed border-black pt-[2mm] text-[0.9em]">
+            <p className="font-bold">Ketentuan</p>
+            <p className="break-words whitespace-pre-line">{terms}</p>
+          </div>
+        ) : null}
 
         <footer className="text-center">
           {collection ? null : (

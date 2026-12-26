@@ -10,3 +10,4 @@ export * from './prisma-payment.repository';
 export * from './s3-photo.repository';
 export * from './prisma-message.repository';
 export * from './gowa-whatsapp.repository';
+export * from './prisma-shop-details.repository';

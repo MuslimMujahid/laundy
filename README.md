@@ -136,6 +136,7 @@ Nobody can sign up by themselves. Whoever runs Laundy creates a shop with its fi
 2. Set up two-step sign-in with an authenticator app, and keep the recovery codes somewhere safe. This works within 24 hours after choosing the password.
 3. Register the computer on the Computers page, then sign out and in again.
 4. Add the staff on the Staff page. They sign in on that computer with only a password. Anywhere else, only owners get in, with a code from their phone. They see [which orders are late](specs/011_owner_overview.md) there, without the customers' names.
+5. Write the shop's address, phone number and terms on the page **Shop details**, in the menu under their name. They are on every nota from then on.
 
 ```sh
 bun run --cwd apps/backend shop:create --provider "Laundry Co" \

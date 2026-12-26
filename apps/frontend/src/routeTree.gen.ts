@@ -14,6 +14,7 @@ import { Route as ComputersRouteImport } from './routes/computers'
 import { Route as PaymentsRouteImport } from './routes/payments'
 import { Route as PricesRouteImport } from './routes/prices'
 import { Route as SetPasswordRouteImport } from './routes/set-password'
+import { Route as ShopDetailsRouteImport } from './routes/shop-details'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as TicketsRouteImport } from './routes/tickets'
@@ -46,6 +47,11 @@ const PricesRoute = PricesRouteImport.update({
 const SetPasswordRoute = SetPasswordRouteImport.update({
   id: '/set-password',
   path: '/set-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShopDetailsRoute = ShopDetailsRouteImport.update({
+  id: '/shop-details',
+  path: '/shop-details',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/payments': typeof PaymentsRoute
   '/prices': typeof PricesRoute
   '/set-password': typeof SetPasswordRoute
+  '/shop-details': typeof ShopDetailsRoute
   '/sign-in': typeof SignInRoute
   '/staff': typeof StaffRoute
   '/tickets': typeof TicketsRouteWithChildren
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/payments': typeof PaymentsRoute
   '/prices': typeof PricesRoute
   '/set-password': typeof SetPasswordRoute
+  '/shop-details': typeof ShopDetailsRoute
   '/sign-in': typeof SignInRoute
   '/staff': typeof StaffRoute
   '/two-step': typeof TwoStepRoute
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/payments': typeof PaymentsRoute
   '/prices': typeof PricesRoute
   '/set-password': typeof SetPasswordRoute
+  '/shop-details': typeof ShopDetailsRoute
   '/sign-in': typeof SignInRoute
   '/staff': typeof StaffRoute
   '/tickets': typeof TicketsRouteWithChildren
@@ -142,6 +151,7 @@ export interface FileRouteTypes {
     | '/payments'
     | '/prices'
     | '/set-password'
+    | '/shop-details'
     | '/sign-in'
     | '/staff'
     | '/tickets'
@@ -157,6 +167,7 @@ export interface FileRouteTypes {
     | '/payments'
     | '/prices'
     | '/set-password'
+    | '/shop-details'
     | '/sign-in'
     | '/staff'
     | '/two-step'
@@ -171,6 +182,7 @@ export interface FileRouteTypes {
     | '/payments'
     | '/prices'
     | '/set-password'
+    | '/shop-details'
     | '/sign-in'
     | '/staff'
     | '/tickets'
@@ -187,6 +199,7 @@ export interface RootRouteChildren {
   PaymentsRoute: typeof PaymentsRoute
   PricesRoute: typeof PricesRoute
   SetPasswordRoute: typeof SetPasswordRoute
+  ShopDetailsRoute: typeof ShopDetailsRoute
   SignInRoute: typeof SignInRoute
   StaffRoute: typeof StaffRoute
   TicketsRoute: typeof TicketsRouteWithChildren
@@ -230,6 +243,13 @@ declare module '@tanstack/react-router' {
       path: '/set-password'
       fullPath: '/set-password'
       preLoaderRoute: typeof SetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shop-details': {
+      id: '/shop-details'
+      path: '/shop-details'
+      fullPath: '/shop-details'
+      preLoaderRoute: typeof ShopDetailsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -310,6 +330,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaymentsRoute: PaymentsRoute,
   PricesRoute: PricesRoute,
   SetPasswordRoute: SetPasswordRoute,
+  ShopDetailsRoute: ShopDetailsRoute,
   SignInRoute: SignInRoute,
   StaffRoute: StaffRoute,
   TicketsRoute: TicketsRouteWithChildren,
