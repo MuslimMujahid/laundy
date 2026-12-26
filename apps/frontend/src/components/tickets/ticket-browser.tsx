@@ -111,7 +111,7 @@ function TicketLists({
               search={{ list: name === "unfinished" ? undefined : name }}
               activeOptions={{ exact: true }}
               className={cn(
-                "flex h-13 shrink-0 items-center gap-1.5 border-b-4 border-transparent pt-1 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:h-14",
+                "flex h-13 shrink-0 items-center gap-1.5 border-b-4 border-transparent pt-1 text-sm font-medium whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:h-14",
                 lists.length <= 3 && "xl:gap-2 xl:text-base",
                 isCurrent && "border-foreground font-semibold text-foreground",
               )}

@@ -9,7 +9,7 @@ import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { cn } from "@/lib/utils/cn";
 
 const FOCUS =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 /** A row of the menu on a phone, and a word in the header elsewhere. */
 const MENU_ITEM = `${FOCUS} flex min-h-14 w-full cursor-pointer items-center rounded-sm border-b border-primary-light text-xl font-medium lg:min-h-0 lg:w-auto lg:border-b-4 lg:border-transparent lg:pt-1 lg:text-base lg:whitespace-nowrap`;

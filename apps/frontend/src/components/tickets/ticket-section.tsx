@@ -32,7 +32,7 @@ export function TicketSection({
       aria-label={title}
       tabIndex={-1}
       className={cn(
-        "flex flex-col outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "flex flex-col focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         className,
       )}
       {...focusHandlers}

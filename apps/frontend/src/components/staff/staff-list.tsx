@@ -42,7 +42,7 @@ export function StaffList({
             type="button"
             data-staff-id={member.membershipId}
             aria-current={member.membershipId === openId || undefined}
-            className="w-full cursor-pointer px-6 py-4 text-left outline-none hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current]:bg-tag-open"
+            className="w-full cursor-pointer px-6 py-4 text-left hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current]:bg-tag-open"
             onClick={() => onOpen(member.membershipId)}
           >
             <span className="block font-bold break-words">{member.name}</span>{" "}

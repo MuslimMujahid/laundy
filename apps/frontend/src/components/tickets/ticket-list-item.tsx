@@ -32,7 +32,7 @@ export function TicketListItem({ ticket, now, found }: TicketListItemProps) {
         to="/tickets/$reference"
         params={{ reference }}
         search={true}
-        className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-4 py-4 outline-none hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[status=active]:bg-tag-open sm:px-6"
+        className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-4 py-4 hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[status=active]:bg-tag-open sm:px-6"
       >
         <span className="min-w-0 break-words">
           <span className="font-bold whitespace-nowrap">{reference}</span>{" "}

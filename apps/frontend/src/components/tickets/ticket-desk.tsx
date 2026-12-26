@@ -60,7 +60,7 @@ export function TicketDesk({ list, reference, session }: TicketDeskProps) {
             <Link
               to="/tickets"
               search={true}
-              className="flex h-11 items-center gap-1 self-start rounded-sm font-semibold outline-none focus-visible:outline-2 focus-visible:outline-ring lg:hidden"
+              className="flex h-11 items-center gap-1 self-start rounded-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring lg:hidden"
             >
               <ChevronLeftIcon aria-hidden="true" className="size-5" />
               {text === null ? "All tickets" : "Search results"}

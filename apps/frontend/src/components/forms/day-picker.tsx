@@ -93,7 +93,7 @@ export function DayPicker({
             value={date}
             disabled={date < firstDay}
             aria-label={name}
-            className="flex size-11 cursor-pointer items-center justify-center rounded-lg outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring data-checked:bg-primary data-checked:font-bold data-checked:text-primary-foreground data-disabled:pointer-events-none data-disabled:text-input"
+            className="flex size-11 cursor-pointer items-center justify-center rounded-lg hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring data-checked:bg-primary data-checked:font-bold data-checked:text-primary-foreground data-disabled:pointer-events-none data-disabled:text-input"
           >
             {dayOfMonth}
           </RadioPrimitive.Root>

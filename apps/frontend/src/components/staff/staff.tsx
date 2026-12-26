@@ -95,7 +95,7 @@ export function Staff({ membershipId, hasSecondFactor, timeZone }: StaffProps) {
       ref={contentRef}
       aria-label="Staff"
       tabIndex={-1}
-      className="flex flex-1 flex-col outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:flex-row"
+      className="flex flex-1 flex-col focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:flex-row"
       {...focusHandlers}
     >
       <div

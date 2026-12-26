@@ -148,7 +148,7 @@ export function TicketWork({
         ref={cardRef}
         aria-label="What to do"
         tabIndex={-1}
-        className="@container overflow-hidden rounded-lg bg-card outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="@container overflow-hidden rounded-lg bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {ticket.cancellation ? (
           <CancelledNotice ticket={ticket} />

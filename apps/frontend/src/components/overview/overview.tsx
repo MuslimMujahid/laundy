@@ -86,7 +86,7 @@ export function Overview({
       ref={contentRef}
       aria-labelledby="overview-title"
       tabIndex={-1}
-      className="outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       {...focusHandlers}
     >
       <Page className="max-w-360 gap-4 lg:gap-6 lg:py-9">

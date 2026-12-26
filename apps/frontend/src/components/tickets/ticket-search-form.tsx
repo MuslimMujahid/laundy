@@ -97,7 +97,7 @@ export function TicketSearchForm({
               <button
                 type="submit"
                 aria-label="Search"
-                className="absolute inset-y-0 left-0 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none focus-visible:outline-2 focus-visible:outline-ring lg:text-on-primary-muted"
+                className="absolute inset-y-0 left-0 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring lg:text-on-primary-muted"
               >
                 <SearchIcon aria-hidden="true" className="size-4.5" />
               </button>

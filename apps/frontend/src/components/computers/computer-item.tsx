@@ -41,7 +41,7 @@ export function ComputerItem({
       ref={itemRef}
       aria-label={name}
       tabIndex={-1}
-      className="flex flex-col gap-4 rounded-lg py-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+      className="flex flex-col gap-4 rounded-lg py-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       {...focusHandlers}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

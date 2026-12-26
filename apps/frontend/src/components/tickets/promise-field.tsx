@@ -105,7 +105,7 @@ export function PromiseField({
             key={option.value}
             value={option.value}
             className={cn(
-              "flex h-11 cursor-pointer items-center justify-center rounded-lg border-[1.5px] border-input bg-card px-4 font-semibold whitespace-nowrap outline-none select-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground",
+              "flex h-11 cursor-pointer items-center justify-center rounded-lg border-[1.5px] border-input bg-card px-4 font-semibold whitespace-nowrap select-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground",
               // Fills the row that it would otherwise be alone in.
               option.value === OTHER &&
                 options.length % 2 === 0 &&

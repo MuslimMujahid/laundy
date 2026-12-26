@@ -109,7 +109,7 @@ export function StaffPerson({
       ref={sectionRef}
       aria-label={name}
       tabIndex={-1}
-      className="flex flex-col gap-5 rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+      className="flex flex-col gap-5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       {...focusHandlers}
     >
       <Panel>

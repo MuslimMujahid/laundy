@@ -38,6 +38,7 @@ Browser code can only read `import.meta.env.VITE_*`. These values are public and
 ## UI
 
 - Use the primitives in `src/components/ui` before building your own. Add missing ones with the `shadcn` skill: run `bunx --bun shadcn@latest add <name>` in `apps/frontend`, not `npx`, then `bun run lint:fix` from the root.
+- Show the keyboard focus with `focus-visible:outline-2` and an offset. Don't add `outline-none` to the same element: in Tailwind 4 it also hides that outline.
 - Combine conditional classes with `cn`, not string interpolation. Space children with `gap-*` on a flex or grid parent, not `space-*`.
 - Use the theme colours from `src/styles/globals.css`, such as `text-muted-foreground`.
 - Every input needs a label. Link its errors with `aria-describedby` and set `aria-invalid`. Announce errors with `role="alert"`.

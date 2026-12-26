@@ -85,7 +85,7 @@ function Outcome({ title, variant, children }: OutcomeProps) {
       role="status"
       variant={variant}
       tabIndex={-1}
-      className="outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <AlertTitle>{title}</AlertTitle>
       <AlertDescription className="flex flex-col items-start gap-3">

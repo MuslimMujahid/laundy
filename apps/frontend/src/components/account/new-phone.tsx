@@ -50,7 +50,7 @@ export function NewPhone({ membershipId, onEnded }: NewPhoneProps) {
       role="group"
       aria-label="New phone"
       tabIndex={-1}
-      className="flex flex-col items-start gap-4 rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+      className="flex flex-col items-start gap-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       {...focusHandlers}
     >
       {isConfirming ? (
