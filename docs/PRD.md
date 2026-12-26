@@ -247,6 +247,8 @@ Store pending changes across an app restart. Repeating a change must not duplica
 
 **Proposed display rules.** Show reference, promise, unfinished lines, status and last confirmed time. Keep contact details out of this view. Distinguish no overdue work, no data yet, stale data and partial coverage. Show counts as of the last reliable snapshot. If a deadline passed after that snapshot, label the ticket unverified. Do not infer that the staff missed the deadline.
 
+**Confirmed on 26 December 2026, under the project owner's standing agreement to recommended answers.** The web-only coverage and display rules above apply. A customer's name counts as a contact detail and is left out of this view, like the phone number. A snapshot is also stale once it is 2 minutes old.
+
 **Acceptance.** At 13:50 the last snapshot contains an unfinished order due at 14:00. At 14:15 without an update, show the uncertainty. If one active phone remains online and another stops reporting, the online phone alone cannot establish that all changes arrived. Test with a separate owner phone using its own internet connection.
 
 ## 7. Information and protection
