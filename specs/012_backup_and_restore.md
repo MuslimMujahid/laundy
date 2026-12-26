@@ -47,25 +47,29 @@ Left out of every backup: sessions, the old session marks, and password links. R
 
 ## Edge cases and open decisions
 
-| Starting condition or event                                     | Expected behavior                                                                                                                                                              | Decision owner if unresolved                      |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| How often?                                                      | Daily, after closing. The commands work at any time                                                                                                                            | Proposed in REC-01. Acceptable loss is still open |
-| Where, how long, and who?                                       | Not decided here. Real customer data waits for it                                                                                                                              | Operations and shop owner                         |
-| Which encryption?                                               | GnuPG with a public key. It is an established tool, and a server that is broken into doesn't give away older backups                                                           | Settled at approval                               |
-| Someone who can write to the storage puts a forged backup there | The public key isn't secret, so encryption doesn't prove who made a file. The command prints a SHA-256 checksum to keep somewhere else, and the instructions say to compare it | Settled at approval                               |
-| Staff save something while the backup runs                      | It is either completely in the backup or not at all                                                                                                                            | Settled at approval                               |
-| The disk is full, the connection drops or the key is unreadable | The command fails with a reason and an exit code other than 0, and leaves no finished file                                                                                     | Settled at approval                               |
-| The file is damaged, cut off or for another key                 | The restore fails with a reason and leaves no database                                                                                                                         | Settled at approval                               |
-| The target database exists                                      | Refused before anything happens, even if it is empty                                                                                                                           | Settled at approval                               |
-| `pg_dump` is missing or older than the server                   | The commands use Docker with the PostgreSQL image of the server's version. Without Docker they fail and say what is missing                                                    | Settled at approval                               |
-| The backup is from an older version of Laundy                   | It is restored and compared as it was. The command then says that migrations are missing                                                                                       | Settled at approval                               |
-| Regular rehearsal                                               | `--check` restores, compares, reports and removes the new database again                                                                                                       | Settled at approval. Monthly is proposed          |
+| Starting condition or event                                             | Expected behavior                                                                                                                                                              | Decision owner if unresolved                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| How often?                                                              | Daily, after closing. The commands work at any time                                                                                                                            | Proposed in REC-01. Acceptable loss is still open |
+| Where, how long, and who?                                               | Not decided here. Real customer data waits for it                                                                                                                              | Operations and shop owner                         |
+| Which encryption?                                                       | GnuPG with a public key. It is an established tool, and a server that is broken into doesn't give away older backups                                                           | Settled at approval                               |
+| Someone who can write to the storage puts a forged backup there         | The public key isn't secret, so encryption doesn't prove who made a file. The command prints a SHA-256 checksum to keep somewhere else, and the instructions say to compare it | Settled at approval                               |
+| Staff save something while the backup runs                              | It is either completely in the backup or not at all                                                                                                                            | Settled at approval                               |
+| The disk is full, the connection drops or the key is unreadable         | The command fails with a reason and an exit code other than 0, and leaves no finished file                                                                                     | Settled at approval                               |
+| The file is damaged, cut off or for another key                         | The restore fails with a reason and leaves no database                                                                                                                         | Settled at approval                               |
+| Someone stops the command, or the connection to it drops                | It stops the programs that it started, removes what it had made, and ends with an exit code other than 0. If a new database can't be removed, it says so and names it          | Settled at approval                               |
+| A migration runs at the same time                                       | The backup gives up after waiting 10 seconds. Otherwise everyone at the shop would wait behind both                                                                            | Settled at approval                               |
+| The database is from an older version, such as right before a migration | The backup works. Only the counts for each shop may be missing                                                                                                                 | Settled at approval                               |
+| The new server sorts text differently                                   | The records are the same, and the command says that names may be sorted differently                                                                                            | Settled at approval                               |
+| The target database exists                                              | Refused before anything happens, even if it is empty                                                                                                                           | Settled at approval                               |
+| PostgreSQL's tools are missing or in another version than the server    | The commands use Docker with the PostgreSQL image of the server's version. Without Docker they fail and say what is missing                                                    | Settled at approval                               |
+| The backup is from an older version of Laundy                           | It is restored and compared as it was. The command then says that migrations are missing                                                                                       | Settled at approval                               |
+| Regular rehearsal                                                       | `--check` restores, compares, reports and removes the new database again                                                                                                       | Settled at approval. Monthly is proposed          |
 
 ## Acceptance tests
 
 Checks:
 
-- **Commands:** `apps/backend/test/backup.e2e-spec.ts` (planned), against a real PostgreSQL and a key made for the test
+- **Commands:** `apps/backend/test/backup.e2e-spec.ts`, against a real PostgreSQL and a key made for the test
 - **By hand:** the commands themselves on the trial data
 
 | ID  | Given                                                                   | When                                       | Then                                                                                                  | Verification      |
@@ -87,7 +91,13 @@ Checks:
   - `bun run lint:fix`
   - `bunx turbo run lint format:check check-types test build --ui=stream`
   - `bun run --cwd apps/backend test:e2e` (needs PostgreSQL, GnuPG, and Docker or `pg_dump` 18)
-- Evidence for review: A1 to A10 not run. Nothing is built yet.
+- Evidence for review, 26 December 2026:
+  - **A1 to A10:** pass, in `backup.e2e-spec.ts`. It also runs the real commands on a backup of several MB, with failing programs and Ctrl+C.
+  - **By hand on the trial data (A1, A9):** pass. The schema of the restored database is the same too, compared with a separate `pg_dump`.
+  - **In a real terminal:** the passphrase is asked for, and Ctrl+C at 7 different moments left no database, file or container.
+  - **Independent review:** 11 defects, all fixed. The four serious ones: a restore of a large unreadable file ended as a success, a failing `pg_restore` made the command hang, a backup and a migration could block the whole shop, and Ctrl+C could leave customer data behind.
+  - **Planted defects:** 11, all noticed by the tests.
+  - **Not run:** a real schedule, storage at another provider, and a restore on another computer. Where backups are kept and who does this is still open.
 - When expected behavior changes, update the affected criterion and its check in the same review.
 
 ## Further notes

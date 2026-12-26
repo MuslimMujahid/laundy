@@ -172,6 +172,46 @@ advanced: {
 
 Only name a header that your proxy always overwrites, and make sure the backend can't be reached without going through the proxy. Otherwise an attacker can send a fake address with every attempt and avoid the limit.
 
+## Backups
+
+`db:backup` writes an encrypted file with everything except sessions and password links, while everyone keeps working. `db:restore` brings it back into a new database and compares every record. Run both from the repository, with `BACKEND_DB_*` pointing at the production database, as for the migrations. They need GnuPG, and PostgreSQL's tools in the server's version or Docker. Always give whole paths.
+
+1. On your own computer, not on the server, make a key. Choose a strong passphrase, and keep a copy of the private key somewhere else, because without it no backup can be opened:
+
+   ```sh
+   gpg --quick-gen-key "Laundy backups" default default never
+   gpg --armor --export "Laundy backups" > laundy-backup.pub
+   gpg --armor --export-secret-keys "Laundy backups" > laundy-backup.private
+   ```
+
+2. Copy only `laundy-backup.pub` to the server. Make a backup every day after closing, and before every migration:
+
+   ```sh
+   bun run --cwd apps/backend db:backup --to /backups --key /etc/laundy/laundy-backup.pub
+   ```
+
+   With cron, go to the repository first, and give the whole path to `bun`, which `command -v bun` prints:
+
+   ```
+   0 23 * * * cd /srv/laundy && /usr/local/bin/bun run --cwd apps/backend db:backup --to /backups --key /etc/laundy/laundy-backup.pub
+   ```
+
+   It ends with an exit code other than 0 if anything went wrong, so make sure that someone hears about that. It gives up when a migration runs at the same time.
+
+3. Copy the file away from the server and its hosting account, and keep the printed SHA-256 checksum in a third place. The key doesn't prove who made a file, so compare the checksum before you restore one.
+4. Keep `BACKEND_AUTH_SECRET` with the private key. It isn't in the backup, and without it nobody's authenticator app works any more.
+5. Every month, check on your own computer that a backup really works. This uses the PostgreSQL server that your `.env` names, and removes the records again:
+
+   ```sh
+   bun run --cwd apps/backend db:restore --from <whole path of the file> --into laundy_check --check
+   ```
+
+   On another computer, first run `gpg --import laundy-backup.private`.
+
+Without `--check`, the records stay in the new database. **Don't open a shop with them yet:** payments and pickups since the backup are missing, so an order could be paid or handed over twice.
+
+Nothing deletes old backups. How long to keep them, where, and who looks after them has to be decided before real customer data is stored.
+
 ## Common commands
 
 Run these commands from the repository root:

@@ -24,6 +24,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
+    "db:backup": "bun scripts/backup-database.ts",
+    "db:restore": "bun scripts/restore-database.ts",
     "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config ./test/jest-e2e.config.mjs",
     "shop:create": "bun src/commands/create-shop.ts",
     "shop:owner-link": "bun src/commands/create-owner-link.ts",
