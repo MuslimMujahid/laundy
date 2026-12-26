@@ -120,7 +120,7 @@ A counter employee records a customer name, a unique ticket number, optional pho
 
 **Confirmed on 25 December 2026.** Search covers every ticket in the shop, including collected and cancelled ones, and shows each ticket's status. `0812…`, `+62 812…` and `62-812…` count as the same phone number.
 
-**Confirmed on 26 December 2026 by the project owner.** Counter staff don't ask a returning customer for everything again. While they type a name or number at intake, Laundy suggests customers from the shop's own earlier tickets, and choosing one fills in the form. There is still no customer account or separate customer record. See [spec 016](../specs/016_returning_customers.md).
+**Confirmed on 26 December 2026 by the project owner.** Counter staff don't ask a returning customer for everything again. While they type a name or number at intake, Laundy suggests customers from the shop's own earlier tickets, and choosing one fills in the form. Customers who gave no number are suggested too. There is still no customer account or separate customer record. See [spec 016](../specs/016_returning_customers.md).
 
 ### RATE-01 · Preserve the price at intake · P0 · Confirmed
 

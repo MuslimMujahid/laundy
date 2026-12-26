@@ -149,7 +149,8 @@ export type Ticket = Pick<
 /** Somebody who has been here before, as the last ticket has them. */
 export type Customer = {
   name: string;
-  phone: string;
+  /** Null if they gave none. */
+  phone: string | null;
   /** What they said about WhatsApp messages. */
   whatsappUpdates: boolean;
   lastOrderAt: Date;

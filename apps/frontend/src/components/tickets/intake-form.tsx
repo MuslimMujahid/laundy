@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   FieldError,
@@ -81,6 +81,8 @@ export function IntakeForm({
   const { timeZone } = shop;
   const schema = createIntakeSchema(rates.services, timeZone);
   const now = useNow().wall;
+  // The number that came from a chosen customer, rather than from staff.
+  const filledPhone = useRef("");
 
   const form = useAppForm({
     defaultValues,
@@ -140,13 +142,24 @@ export function IntakeForm({
     now,
     onChoose: ({ name, phone, whatsappUpdates }: Customer) => {
       form.setFieldValue("customerName", name);
-      form.setFieldValue("customerPhone", phone);
+
+      // A number that staff typed is news about a customer who had none. One
+      // that was filled in belongs to the customer who was chosen before.
+      if (
+        phone === null &&
+        form.getFieldValue("customerPhone") !== filledPhone.current
+      ) {
+        return;
+      }
+
+      filledPhone.current = phone ?? "";
+      form.setFieldValue("customerPhone", filledPhone.current);
 
       if (shop.sendsWhatsapp) {
         // An old number may be one that can't get messages.
         form.setFieldValue(
           "whatsappUpdates",
-          whatsappUpdates && toWhatsappNumber(phone) !== null,
+          whatsappUpdates && toWhatsappNumber(filledPhone.current) !== null,
         );
       }
     },

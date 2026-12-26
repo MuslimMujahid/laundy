@@ -736,7 +736,6 @@ export class PrismaTicketRepository implements ITicketRepository {
         FROM "ticket"
         WHERE "providerId" = ${providerId}::uuid
           AND "shopId" = ${shopId}::uuid
-          AND "customerPhoneDigits" IS NOT NULL
           AND (
             "customerName" ILIKE ${contains(name)}
             OR "customerPhoneDigits" LIKE ${phone && contains(phone.part)}

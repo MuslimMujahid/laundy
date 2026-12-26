@@ -27,6 +27,13 @@ const WAYAN: Customer = {
   lastOrderAt: "2026-12-24T03:00:00.000Z",
 };
 
+const SARI: Customer = {
+  name: "Ibu Sari",
+  phone: null,
+  whatsappUpdates: false,
+  lastOrderAt: "2026-12-24T03:00:00.000Z",
+};
+
 const api = createFakeApi();
 
 stopClock();
@@ -175,6 +182,53 @@ describe("a customer who has been here before", () => {
     expect(savedTickets()).toMatchObject([
       { customerName: "Ibu Ayu", customerPhone: "0899 0000 1111" },
     ]);
+  });
+});
+
+describe("a customer without a phone number", () => {
+  beforeEach(() => {
+    api.on[SEARCH] = ok([SARI, WAYAN]);
+  });
+
+  it("016 A14: is suggested, and leaves the number empty", async () => {
+    await open();
+    await write(NAME, "sa");
+
+    expect(suggestions()[0]).toBe(
+      "Ibu Sari No phone number, last here yesterday, 10:00",
+    );
+
+    fireEvent.keyDown(field(NAME), { key: "ArrowDown" });
+    await settle();
+    fireEvent.keyDown(field(NAME), { key: "Enter" });
+    await settle();
+    expect(values()).toEqual(["Ibu Sari", ""]);
+    await completeAndSave();
+    expect(savedTickets()).toMatchObject([{ customerName: "Ibu Sari" }]);
+    expect(savedTickets()[0]).not.toHaveProperty("customerPhone");
+  });
+
+  it("016 A15: doesn't get the number of whoever was chosen before", async () => {
+    await open({ sendsWhatsapp: true });
+    await write(NAME, "wa");
+    await choose(/Pak Wayan/);
+    expect(isTicked()).toBe(true);
+    await write(NAME, "sa");
+    await choose(/Ibu Sari/);
+    expect(values()).toEqual(["Ibu Sari", ""]);
+    expect(isTicked()).toBe(false);
+  });
+
+  it("016 A16: keeps a number that staff have typed", async () => {
+    await open({ sendsWhatsapp: true });
+    api.on[SEARCH] = ok([]);
+    await write(PHONE, "0899 0000 1111");
+    await tick();
+    api.on[SEARCH] = ok([SARI]);
+    await write(NAME, "sa");
+    await choose(/Ibu Sari/);
+    expect(values()).toEqual(["Ibu Sari", "0899 0000 1111"]);
+    expect(isTicked()).toBe(true);
   });
 });
 

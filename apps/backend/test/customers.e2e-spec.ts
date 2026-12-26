@@ -4,7 +4,7 @@ import { exampleOrder, useShopApp, type Staff } from './shop-fixtures';
 
 type CustomerBody = {
   name: string;
-  phone: string;
+  phone: string | null;
   whatsappUpdates: boolean;
   lastOrderAt: string;
 };
@@ -68,13 +68,15 @@ describe('Returning customers (e2e)', () => {
     await expect(search('0813')).resolves.toEqual([]);
   });
 
-  it('keeps namesakes and families apart, and needs a number', async () => {
+  it('keeps namesakes and families apart, also without a number', async () => {
     await order('Budi', '0811 1111 1111');
     await order('Budi', '0822 2222 2222');
     await order('Budi');
+    await order('budi');
     await order('Citra', '0811 1111 1111');
 
     expect(namesOf(await search('budi'))).toEqual([
+      'budi null',
       'Budi 0822 2222 2222',
       'Budi 0811 1111 1111',
     ]);

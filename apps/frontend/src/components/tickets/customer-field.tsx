@@ -57,7 +57,7 @@ export function CustomerField({
         items={customers}
         // The server has already done it.
         filter={null}
-        itemToStringValue={(customer: Customer) => customer[part]}
+        itemToStringValue={(customer: Customer) => customer[part] ?? ""}
         value={value}
         open={isOpen && customers.length > 0}
         onOpenChange={setIsOpen}
@@ -111,7 +111,7 @@ export function CustomerField({
                       {customer.name}
                     </span>{" "}
                     <span className="text-sm break-words text-muted-foreground">
-                      {customer.phone}, last here{" "}
+                      {customer.phone ?? "No phone number"}, last here{" "}
                       {describeDayAndTime(customer.lastOrderAt, timeZone, now)}
                     </span>
                   </Autocomplete.Item>

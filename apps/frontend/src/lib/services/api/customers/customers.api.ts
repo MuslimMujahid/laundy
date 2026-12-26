@@ -4,7 +4,8 @@ import type { ApiResponse } from "@/lib/services/api/api.types";
 /** Someone who has been here before, as written on their last ticket. */
 export type Customer = {
   name: string;
-  phone: string;
+  /** Null if they gave none. */
+  phone: string | null;
   /** What they said about WhatsApp messages. */
   whatsappUpdates: boolean;
   lastOrderAt: string;
