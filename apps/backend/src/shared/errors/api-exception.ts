@@ -26,5 +26,8 @@ export class ApiException extends HttpException {
     );
 
     this.code = code;
+    // Nest only finds a message at the top level of the response. The operator's
+    // commands print this one.
+    this.message = message;
   }
 }

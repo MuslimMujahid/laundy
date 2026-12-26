@@ -50,6 +50,35 @@ export async function accountsIn(auth: Auth, tx: Prisma.TransactionClient) {
       await accounts.deleteUserSessions(userId);
     },
 
+    async endOtherSessions(userId: string, sessionId: string): Promise<void> {
+      await adapter.deleteMany({
+        model: 'session',
+        where: [
+          { field: 'userId', value: userId },
+          { field: 'id', operator: 'ne', value: sessionId },
+        ],
+      });
+    },
+
+    /** Does nothing if the session has just ended. */
+    async moveSessionEnd(sessionId: string, expiresAt: Date): Promise<void> {
+      await adapter.updateMany({
+        model: 'session',
+        where: [{ field: 'id', value: sessionId }],
+        update: { expiresAt },
+      });
+    },
+
+    /** From now on, a password is enough to sign in. */
+    async endSecondFactor(userId: string): Promise<void> {
+      await adapter.deleteMany({
+        model: 'twoFactor',
+        where: [{ field: 'userId', value: userId }],
+      });
+
+      await accounts.updateUser(userId, { twoFactorEnabled: false });
+    },
+
     endPasswordLinks,
 
     /** Returns the token, which is stored only as a hash. Ends earlier links. */

@@ -104,17 +104,25 @@ Create two trial shops with made-up staff accounts in the development database. 
 TRIAL_PASSWORD=... bun run --cwd apps/backend trial:seed
 ```
 
-Sign in at [http://localhost:3000](http://localhost:3000) as `counter-a@trial.example`. Use `combined-a@trial.example` to also start and finish services. The API refuses shop data until the session is marked as being at the shop, so mark it and reload the page. Do this after every sign-in. `owner-a@trial.example` can set the [prices](specs/008_service_prices.md) and the [staff](specs/009_staff_access.md), and may be marked as `remote`:
+The script refuses to run when `NODE_ENV` is `production`.
 
-```sh
-bun run --cwd apps/backend trial:mark-session counter-a@trial.example shop
-```
+Shop data opens only on a [registered computer](specs/010_real_sessions.md), so register your browser first at [http://localhost:3000](http://localhost:3000):
 
-Both scripts refuse to run when `NODE_ENV` is `production`. To check that a save survives a lost reply, use `scripts/drop-reply-proxy.mjs`; its header explains how. The specs for [intake](specs/001_ticket_intake.md), [service progress](specs/002_service_progress.md) and [lists and search](specs/003_ticket_lists_and_search.md) list what is covered.
+1. Sign in as `owner-a@trial.example` and set up two-step sign-in. You need an authenticator app on your phone. If the page says that you can't set it up now, the password is more than a day old: run `bun run --cwd apps/backend shop:owner-link owner-a@trial.example` and choose a new one.
+2. Open Computers, register this computer, and sign out.
+
+Everyone from that shop can now sign in on this browser. `counter-a@trial.example` takes in orders, and `combined-a@trial.example` also starts and finishes services. `owner-a@trial.example` can set the [prices](specs/008_service_prices.md) and the [staff](specs/009_staff_access.md).
+
+To check that a save survives a lost reply, use `scripts/drop-reply-proxy.mjs`; its header explains how. The specs for [intake](specs/001_ticket_intake.md), [service progress](specs/002_service_progress.md) and [lists and search](specs/003_ticket_lists_and_search.md) list what is covered.
 
 ## Setting up a shop
 
-Nobody can sign up by themselves. Whoever runs Laundy creates a shop with its first owner, and passes the printed link on. The owner chooses a password with it, within 24 hours, and then adds the staff on the Staff page:
+Nobody can sign up by themselves. Whoever runs Laundy creates a shop with its first owner, and passes the printed link on. The owner does the rest at the shop's computer:
+
+1. Open the link within 24 hours, choose a password, and sign in.
+2. Set up two-step sign-in with an authenticator app, and keep the recovery codes somewhere safe. This works within 24 hours after choosing the password.
+3. Register the computer on the Computers page, then sign out and in again.
+4. Add the staff on the Staff page. They sign in on that computer with only a password. Anywhere else, only owners get in, with a code from their phone.
 
 ```sh
 bun run --cwd apps/backend shop:create --provider "Laundry Co" \
@@ -128,9 +136,9 @@ If a shop's only owner forgets their password, make them a new link. Check first
 bun run --cwd apps/backend shop:owner-link rina@example.com
 ```
 
-In the production image, run `node dist/src/commands/create-shop.js` or `node dist/src/commands/create-owner-link.js` with `docker exec`.
+If they also lost their phone and their recovery codes, add `--reset-second-factor`.
 
-A new session still has no access to the shop until it is marked, which only the trial script can do. Real shops have to wait for [the next step](docs/IMPLEMENTATION_PLAN.md).
+In the production image, run `node dist/src/commands/create-shop.js` or `node dist/src/commands/create-owner-link.js` with `docker exec`.
 
 ## Production images
 
@@ -140,7 +148,7 @@ A new session still has no access to the shop until it is marked, which only the
 docker compose --env-file .env -f docker/docker-compose.prod.yml up -d --build
 ```
 
-`VITE_API_URL` is inlined into the frontend bundle at build time, so the compose file passes it as a build argument; changing it requires a rebuild of the frontend image. To check that a running frontend serves its page, scripts, styles, and fonts, run `scripts/smoke-frontend.sh http://localhost:3000`. To check that a running backend can set up a shop and let its owner sign in, run `scripts/smoke-backend.sh http://localhost:5000 http://localhost:3000 <container>`, with `FRONTEND_URL` as the second value. It leaves a test shop in the database, so don't run it against real data. The backend reads its configuration (`BACKEND_PORT`, `FRONTEND_PORT`) from the container environment at runtime.
+`VITE_API_URL` is inlined into the frontend bundle at build time, so the compose file passes it as a build argument; changing it requires a rebuild of the frontend image. To check that a running frontend serves its page, scripts, styles, and fonts, run `scripts/smoke-frontend.sh http://localhost:3000`. To check that a running backend can set up a shop and let its owner sign in and start on two-step sign-in, run `scripts/smoke-backend.sh http://localhost:5000 http://localhost:3000 <container>`, with `FRONTEND_URL` as the second value. It leaves a test shop in the database, so don't run it against real data. The backend reads its configuration (`BACKEND_PORT`, `FRONTEND_PORT`) from the container environment at runtime.
 
 The backend image doesn't apply database migrations. Before you start a new version, run them from the repository, with `BACKEND_DB_*` pointing at the production database. Sign-in fails on a database without the tables:
 

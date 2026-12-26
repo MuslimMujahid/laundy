@@ -14,12 +14,14 @@ import {
   AddStaffMemberDto,
   ChangeAccessDto,
   CreatePasswordLinkDto,
+  ResetSecondFactorDto,
 } from './dto';
 import {
   AddStaffMemberService,
   ChangeAccessService,
   CreatePasswordLinkService,
   ListStaffService,
+  ResetSecondFactorService,
 } from './services';
 
 const toResponse = ({
@@ -29,6 +31,7 @@ const toResponse = ({
   roles,
   active,
   hasPassword,
+  secondFactor,
   revision,
 }: StaffMember) => ({
   membershipId,
@@ -37,6 +40,7 @@ const toResponse = ({
   roles,
   active,
   signIn: hasPassword ? 'ready' : 'no_password',
+  secondFactor,
   revision,
 });
 
@@ -47,6 +51,7 @@ export class StaffController {
     private readonly addStaffMember: AddStaffMemberService,
     private readonly changeAccess: ChangeAccessService,
     private readonly createPasswordLink: CreatePasswordLinkService,
+    private readonly resetSecondFactor: ResetSecondFactorService,
   ) {}
 
   @Get()
@@ -80,5 +85,17 @@ export class StaffController {
     @Body() { membershipId }: CreatePasswordLinkDto,
   ) {
     return this.createPasswordLink.create(session, { membershipId, staffId });
+  }
+
+  @Post(':staffId/second-factor/reset')
+  @HttpCode(HttpStatus.OK)
+  async reset(
+    @Session() session: UserSession,
+    @Param('staffId', ParseUUIDPipe) staffId: string,
+    @Body() body: ResetSecondFactorDto,
+  ) {
+    return toResponse(
+      await this.resetSecondFactor.reset(session, { ...body, staffId }),
+    );
   }
 }

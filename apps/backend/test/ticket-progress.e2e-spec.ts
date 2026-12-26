@@ -4,16 +4,13 @@ import {
   TICKET_REPOSITORY,
   type ITicketRepository,
 } from '../src/database/interfaces';
-import type {
-  LineChangeKind,
-  SessionContextKind,
-  StaffRole,
-} from '../src/generated/prisma/client';
+import type { LineChangeKind, StaffRole } from '../src/generated/prisma/client';
 import {
   exampleOrder,
   useShopApp,
   type Staff,
   type TicketBody,
+  type SignInPlace,
 } from './shop-fixtures';
 
 type Change = {
@@ -487,11 +484,15 @@ describe('Service progress (e2e)', () => {
       expect(line).toMatchObject({ progress: 'received', revision: 1 });
     }
 
-    it.each<[string, StaffRole[], SessionContextKind | null]>([
+    it.each<[string, StaffRole[], SignInPlace]>([
       ['counter-only staff', ['counter'], 'shop'],
       ['an owner without the processing role', ['owner'], 'shop'],
       ['a remote session', ['owner', 'processing'], 'remote'],
-      ['a session without context', ['processing'], null],
+      [
+        'someone elsewhere with only a password',
+        ['processing'],
+        'password only elsewhere',
+      ],
     ])('refuses %s', async (_, roles, kind) => {
       const { shop, ticket } = await setUp();
 

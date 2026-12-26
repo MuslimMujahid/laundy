@@ -58,8 +58,14 @@ export class SetUpShopService {
     });
   }
 
-  /** The way back for an owner whom no other owner can make a link for. */
-  async createOwnerLink(email: string): Promise<PasswordLink> {
+  /**
+   * The way back for an owner whom no other owner can help. Two-step sign-in
+   * stays on unless their phone and recovery codes are lost too.
+   */
+  async createOwnerLink(
+    email: string,
+    { resetSecondFactor }: { resetSecondFactor: boolean },
+  ): Promise<PasswordLink & { needsSecondFactor: boolean }> {
     const found = await this.staffRepository.findByEmail(email);
 
     if (!found) {
@@ -77,6 +83,13 @@ export class SetUpShopService {
         );
       }
 
+      if (resetSecondFactor && member.secondFactor) {
+        await change.resetSecondFactor(found, member, {
+          author: null,
+          action: null,
+        });
+      }
+
       const expiresAt = passwordLinkExpiry();
 
       const token = await change.createPasswordLink(found, member, {
@@ -84,7 +97,11 @@ export class SetUpShopService {
         expiresAt,
       });
 
-      return { token, expiresAt };
+      return {
+        token,
+        expiresAt,
+        needsSecondFactor: member.secondFactor && !resetSecondFactor,
+      };
     });
   }
 }

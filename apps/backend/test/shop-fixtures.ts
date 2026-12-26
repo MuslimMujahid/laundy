@@ -8,7 +8,6 @@ import {
   addMember,
   createAccount,
   createTrialShop,
-  markSession,
   type TrialShop,
 } from '../scripts/trial-shop';
 import type {
@@ -18,11 +17,16 @@ import type {
   LineProgress,
   Membership,
   OperatingMode,
-  SessionContextKind,
   StaffRole,
 } from '../src/generated/prisma/client';
 import type { Auth } from '../src/infra/auth';
 import { PrismaService } from '../src/infra/prisma';
+import {
+  createShopComputerKey,
+  hashShopComputerKey,
+  SHOP_COMPUTER_COOKIE,
+  SHOP_COMPUTER_COOKIE_AGE,
+} from '../src/shared/sessions';
 import { createTestApp } from './create-test-app';
 
 export const PASSWORD = 'correct-horse-battery';
@@ -110,6 +114,10 @@ type TicketDetailsBody = {
   totalIdr: number;
 };
 
+/** Only the first two have access to the shop. */
+export type SignInPlace =
+  'shop' | 'shop with a code' | 'remote' | 'password only elsewhere';
+
 export type Staff = {
   browser: ReturnType<typeof request.agent>;
   sessionId: string;
@@ -156,9 +164,41 @@ export function useShopApp() {
     return request.agent(app.getHttpServer()).set('Origin', frontendUrl);
   }
 
+  /** A browser that an owner registered. Who signs in on it is at the shop. */
+  async function openShopBrowser({
+    id,
+    providerId,
+    shopId,
+  }: Pick<Membership, 'id' | 'providerId' | 'shopId'>) {
+    const key = createShopComputerKey();
+
+    const { name } = (await auth.$context).createAuthCookie(
+      SHOP_COMPUTER_COOKIE,
+      SHOP_COMPUTER_COOKIE_AGE,
+    );
+
+    const { id: computerId } = await prisma.shopComputer.create({
+      data: {
+        providerId,
+        shopId,
+        name: 'Counter',
+        keyHash: hashShopComputerKey(key),
+        registeredById: id,
+        registeredSessionId: 'test',
+        actionId: randomUUID(),
+        fingerprint: 'test',
+      },
+    });
+
+    return {
+      browser: openBrowser().set('Cookie', `${name}=${key}`),
+      computerId,
+      key,
+    };
+  }
+
   /** The database outlives the test run, so everyone gets a new email. */
-  async function signInAs(name: string) {
-    const browser = openBrowser();
+  async function createPerson(name: string) {
     const email = `${randomUUID()}@example.com`;
 
     const userId = await createAccount(
@@ -168,28 +208,56 @@ export function useShopApp() {
       passwordHash,
     );
 
+    return { email, userId };
+  }
+
+  async function signInAs(name: string) {
+    const person = await createPerson(name);
+    const browser = openBrowser();
+    const sessionId = await signInOn(browser, person.email);
+
+    return { ...person, browser, sessionId };
+  }
+
+  /** Returns the ID of the new session. */
+  async function signInOn(
+    browser: ReturnType<typeof openBrowser>,
+    email: string,
+  ): Promise<string> {
     await browser
       .post('/api/auth/sign-in/email')
       .send({ email, password: PASSWORD })
       .expect(200);
 
-    const { id: sessionId } = await prisma.session.findFirstOrThrow({
-      where: { userId },
+    const { id } = await prisma.session.findFirstOrThrow({
+      where: { user: { email } },
+      orderBy: { createdAt: 'desc' },
     });
 
-    return { browser, email, userId, sessionId };
+    return id;
   }
 
   async function signInStaff(
     trialShop: TrialShop,
     roles: StaffRole[] = ['counter'],
-    context: SessionContextKind | null = 'shop',
+    where: SignInPlace = 'shop',
   ): Promise<Staff> {
-    const { browser, userId, sessionId } = await signInAs('Staff');
+    const { email, userId } = await createPerson('Staff');
     const membership = await addMember(prisma, trialShop, userId, roles);
 
-    if (context) {
-      await markSession(prisma, sessionId, membership, context);
+    const browser =
+      where === 'shop' || where === 'shop with a code'
+        ? (await openShopBrowser(membership)).browser
+        : openBrowser();
+
+    const sessionId = await signInOn(browser, email);
+
+    if (where === 'remote' || where === 'shop with a code') {
+      // What entering a code does. `second-factor.e2e-spec.ts` really does so.
+      await prisma.session.update({
+        where: { id: sessionId },
+        data: { secondFactor: true },
+      });
     }
 
     return { browser, sessionId, membership };
@@ -223,7 +291,9 @@ export function useShopApp() {
       return prisma;
     },
     openBrowser,
+    openShopBrowser,
     signInAs,
+    signInOn,
     signInStaff,
     createShop,
     save,

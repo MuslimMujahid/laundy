@@ -402,14 +402,14 @@ describe('Service prices (e2e)', () => {
       ['counter staff', ['counter'], true],
       ['processing staff', ['processing'], true],
       ['someone without a role', [], true],
-      ['an owner whose session has no place', ['owner'], false],
-    ])('is %s', async (_, roles, hasContext) => {
+      ['an owner elsewhere with only a password', ['owner'], false],
+    ])('is %s', async (_, roles, isAtShop) => {
       const { shop, owner, list } = await setUp();
 
       const other = await context.signInStaff(
         shop,
         roles,
-        hasContext ? 'shop' : null,
+        isAtShop ? 'shop' : 'password only elsewhere',
       );
 
       await other.browser.get('/rates').expect(403);

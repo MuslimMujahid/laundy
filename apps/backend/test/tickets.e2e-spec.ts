@@ -4,11 +4,13 @@ import {
   TICKET_REPOSITORY,
   type ITicketRepository,
 } from '../src/database/interfaces';
-import type {
-  SessionContextKind,
-  StaffRole,
-} from '../src/generated/prisma/client';
-import { exampleOrder, useShopApp, type Staff } from './shop-fixtures';
+import type { StaffRole } from '../src/generated/prisma/client';
+import {
+  exampleOrder,
+  useShopApp,
+  type Staff,
+  type SignInPlace,
+} from './shop-fixtures';
 
 describe('Ticket intake (e2e)', () => {
   const context = useShopApp();
@@ -211,7 +213,7 @@ describe('Ticket intake (e2e)', () => {
   });
 
   describe('access', () => {
-    it.each<[string, StaffRole[], SessionContextKind]>([
+    it.each<[string, StaffRole[], SignInPlace]>([
       ['processing-only staff', ['processing'], 'shop'],
       ['an owner without the counter role', ['owner'], 'shop'],
       ['a remote owner with the counter role', ['owner', 'counter'], 'remote'],
@@ -288,7 +290,7 @@ describe('Ticket intake (e2e)', () => {
         const { browser } =
           missing === 'no membership'
             ? await signInAs('Nobody')
-            : await signInStaff(shop, ['counter'], null);
+            : await signInStaff(shop, ['counter'], 'password only elsewhere');
 
         await browser.get('/shop-session').expect(403);
         await browser.get('/rates/current').expect(403);
@@ -364,6 +366,9 @@ describe('Ticket intake (e2e)', () => {
           membershipId: membership.id,
           roles: ['counter'],
           context: 'shop',
+          computerName: 'Counter',
+          idleMinutes: 30,
+          secondFactor: false,
         },
       });
 

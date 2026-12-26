@@ -10,6 +10,8 @@ import { ResponseInterceptor } from './shared/response';
 import { AuthModule } from './infra/auth';
 import { PrismaModule } from './infra/prisma';
 import { RatesModule } from './modules/rates/rates.module';
+import { SecondFactorModule } from './modules/second-factor/second-factor.module';
+import { ShopComputersModule } from './modules/shop-computers/shop-computers.module';
 import { ShopSessionModule } from './modules/shop-session/shop-session.module';
 import { StaffModule } from './modules/staff/staff.module';
 import { TicketsModule } from './modules/tickets/tickets.module';
@@ -112,6 +114,8 @@ function preventCaching(
     AuthModule,
     UsersModule,
     ShopSessionModule,
+    ShopComputersModule,
+    SecondFactorModule,
     RatesModule,
     StaffModule,
     TicketsModule,

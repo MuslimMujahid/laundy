@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 import { conflict, ErrorCodes } from '../../../shared/errors';
+import { AuthorizeShopService } from '../../shop-session/services';
 import { ChangeStaffService } from './change-staff.service';
 import { passwordLinkExpiry } from './password-link-expiry';
 
@@ -9,7 +10,10 @@ export type PasswordLink = { token: string; expiresAt: Date };
 
 @Injectable()
 export class CreatePasswordLinkService {
-  constructor(private readonly changeStaff: ChangeStaffService) {}
+  constructor(
+    private readonly changeStaff: ChangeStaffService,
+    private readonly authorizeShop: AuthorizeShopService,
+  ) {}
 
   /** Lets someone choose a password, once. Ends their earlier links. */
   create(
@@ -30,6 +34,11 @@ export class CreatePasswordLinkService {
             ErrorCodes.STAFF_CHANGED,
             'This person is deactivated, so they can have no password link',
           );
+        }
+
+        // Whoever opens it can also set up two-step sign-in.
+        if (member.roles.includes('owner')) {
+          this.authorizeShop.requireSecondFactor(access);
         }
 
         const expiresAt = passwordLinkExpiry();

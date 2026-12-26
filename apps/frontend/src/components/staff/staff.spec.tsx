@@ -24,6 +24,7 @@ const memberOf = (changes: Partial<StaffMember>): StaffMember => ({
   roles: ["counter"],
   active: true,
   signIn: "ready",
+  secondFactor: false,
   revision: 1,
   ...changes,
 });
@@ -55,6 +56,7 @@ class FakeBackend {
   staff = STAFF;
   roles: StaffRole[] = ["owner"];
   context: "shop" | "remote" = "shop";
+  secondFactor = true;
   /** What happens to each change. Later ones succeed. */
   outcomes: Outcome[] = [];
   sent: Sent[] = [];
@@ -98,6 +100,9 @@ class FakeBackend {
         membershipId: "ratna",
         roles: this.roles,
         context: this.context,
+        computerName: "Counter",
+        idleMinutes: null,
+        secondFactor: this.secondFactor,
       });
     }
 
@@ -200,6 +205,21 @@ class FakeBackend {
       ({ membershipId }) => membershipId === staffId,
     );
 
+    if (!("expectedRevision" in body)) {
+      if (!member?.secondFactor) {
+        return null;
+      }
+
+      // Their roles and activity stay, and so does the revision.
+      this.staff = this.staff.map((one) =>
+        one === member ? { ...one, secondFactor: false } : one,
+      );
+
+      this.savedIds.set(actionId, staffId);
+
+      return staffId;
+    }
+
     if (member?.revision !== body.expectedRevision) {
       return null;
     }
@@ -264,8 +284,12 @@ async function openPage() {
     routeTree: createRootRoute({
       component: () => (
         <ShopLayout>
-          {({ shop, membershipId }) => (
-            <Staff membershipId={membershipId} timeZone={shop.timeZone} />
+          {({ shop, membershipId, secondFactor }) => (
+            <Staff
+              membershipId={membershipId}
+              hasSecondFactor={secondFactor}
+              timeZone={shop.timeZone}
+            />
           )}
         </ShopLayout>
       ),
@@ -554,7 +578,7 @@ describe("changing someone's access", () => {
     backend.change("dewi", { roles: ["processing"] });
     fireEvent.click(box("Owner"));
     await press("Save access");
-    screen.getByText("Someone else changed their access first.");
+    screen.getByText("Someone else changed this person first.");
     expect(screen.queryByRole("form")).toBeNull();
     expect(person("Dewi").textContent).toContain("Processing");
     expect(document.activeElement).toBe(person("Dewi"));
@@ -645,6 +669,93 @@ describe("deactivating someone", () => {
     expect(backend.sent).toEqual([]);
     button("Deactivate Dewi");
   });
+});
+
+describe("resetting two-step sign-in", () => {
+  beforeEach(() => {
+    backend.staff = [
+      memberOf({ roles: ["owner"], secondFactor: true }),
+      ...STAFF.slice(1),
+    ];
+  });
+
+  const RESET = "Reset two-step sign-in of Dewi";
+
+  it("asks first, then says what they can do", async () => {
+    await openPage();
+    expect(person("Dewi").textContent).toContain("Owner · Two-step sign-in");
+    expect(person("Bu Ratna").textContent).not.toContain("Two-step sign-in");
+    await press(RESET);
+    expect(document.activeElement).toBe(button("Cancel"));
+    await press("Cancel");
+    expect(backend.sent).toEqual([]);
+    await press(RESET);
+    await press("Yes, reset");
+
+    expect(backend.sent).toEqual([
+      {
+        url: "/staff/dewi/second-factor/reset",
+        actionId: expect.any(String) as string,
+        membershipId: "ratna",
+      },
+    ]);
+
+    screen.getByText("The two-step sign-in of Dewi is off");
+    expect(screen.queryByRole("button", { name: RESET })).toBeNull();
+    expect(screen.queryByText("Yes, reset")).toBeNull();
+    expect(document.activeElement).toBe(person("Dewi"));
+  });
+
+  it("checks a lost reply with the same request", async () => {
+    backend.outcomes = ["lost after"];
+    await openPage();
+    await press(RESET);
+    await press("Yes, reset");
+    screen.getByText("Outcome unknown");
+    await press("Check again");
+    expect(backend.sent[1]).toEqual(backend.sent[0]);
+    screen.getByText("The two-step sign-in of Dewi is off");
+  });
+
+  it("is only offered after signing in with a code, for who has it", async () => {
+    backend.staff = [
+      ...backend.staff,
+      memberOf({ membershipId: "budi", name: "Budi" }),
+    ];
+
+    await openPage();
+    button(RESET);
+
+    expect(
+      screen.queryByRole("button", { name: /sign-in of Budi/ }),
+    ).toBeNull();
+
+    backend.secondFactor = false;
+    await act(() => queryClient.invalidateQueries());
+    await settle();
+    expect(screen.queryByRole("button", { name: RESET })).toBeNull();
+  });
+});
+
+it("lets nobody make owners after only a password", async () => {
+  const NOTE = /you need two-step sign-in/;
+
+  backend.staff = [
+    memberOf({ roles: ["owner"] }),
+    memberOf({ membershipId: "budi", name: "Budi" }),
+    ...STAFF.slice(1),
+  ];
+
+  await openPage();
+  button(/password link for Dewi/);
+  expect(document.body.textContent).not.toMatch(NOTE);
+  backend.secondFactor = false;
+  await act(() => queryClient.invalidateQueries());
+  await settle();
+  expect(document.body.textContent).toMatch(NOTE);
+  expect(screen.queryByRole("button", { name: /link for Dewi/ })).toBeNull();
+  button(/password link for Budi/);
+  button("Change access of Dewi");
 });
 
 describe("a password link", () => {

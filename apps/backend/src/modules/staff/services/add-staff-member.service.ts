@@ -3,6 +3,7 @@ import type { UserSession } from '@thallesp/nestjs-better-auth';
 import type { StaffMember, StaffRole } from '../../../database/entities';
 import { fingerprintOf, requireSameFingerprint } from '../../../shared/actions';
 import { conflict, ErrorCodes } from '../../../shared/errors';
+import { AuthorizeShopService } from '../../shop-session/services';
 import { ChangeStaffService } from './change-staff.service';
 import { findMember } from './find-member';
 
@@ -17,7 +18,10 @@ export type AddStaffMemberInput = {
 
 @Injectable()
 export class AddStaffMemberService {
-  constructor(private readonly changeStaff: ChangeStaffService) {}
+  constructor(
+    private readonly changeStaff: ChangeStaffService,
+    private readonly authorizeShop: AuthorizeShopService,
+  ) {}
 
   /** Adds someone once per action ID, and returns them as they are now. */
   add(
@@ -37,6 +41,10 @@ export class AddStaffMemberService {
           requireSameFingerprint(existing, fingerprint);
 
           return findMember(change, access, existing.membershipId);
+        }
+
+        if (roles.includes('owner')) {
+          this.authorizeShop.requireSecondFactor(access);
         }
 
         if (await change.isEmailInUse(email)) {

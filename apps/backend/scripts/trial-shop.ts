@@ -4,7 +4,6 @@ import type {
   Membership,
   OperatingMode,
   PrismaClient,
-  SessionContextKind,
   Shop,
   StaffRole,
 } from '../src/generated/prisma/client';
@@ -131,25 +130,4 @@ export async function addMember(
   });
 
   return membership;
-}
-
-/** Marks one session as being at the shop or remote. */
-export async function markSession(
-  prisma: PrismaClient,
-  sessionId: string,
-  membership: Membership,
-  context: SessionContextKind,
-): Promise<void> {
-  const data = {
-    providerId: membership.providerId,
-    shopId: membership.shopId,
-    membershipId: membership.id,
-    context,
-  };
-
-  await prisma.sessionContext.upsert({
-    where: { sessionId },
-    create: { sessionId, ...data },
-    update: data,
-  });
 }

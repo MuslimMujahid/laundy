@@ -1,16 +1,19 @@
 import type {
   AddStaffMemberVariables,
   ChangeAccessVariables,
+  ResetSecondFactorVariables,
   StaffMember,
 } from "@/lib/services/api/staff/staff.api";
 import {
   useAddStaffMember,
   useChangeAccess,
+  useResetSecondFactor,
 } from "@/lib/services/api/staff/staff.queries";
 import { useRepeatableSave, type SaveState } from "./use-repeatable-save";
 
-/** Only a change of someone's access says who they are. */
-export type StaffRequest = AddStaffMemberVariables | ChangeAccessVariables;
+/** Only an addition doesn't say who it is about, and only new access a revision. */
+export type StaffRequest =
+  AddStaffMemberVariables | ChangeAccessVariables | ResetSecondFactorVariables;
 
 export type StaffSaveState = SaveState<StaffRequest, StaffMember>;
 
@@ -20,11 +23,16 @@ type OwnValues = "actionId" | "membershipId";
 export function useStaffSave(membershipId: string, onAdded: () => void) {
   const { mutateAsync: addStaffMember } = useAddStaffMember();
   const { mutateAsync: changeAccess } = useChangeAccess();
+  const { mutateAsync: resetSecondFactor } = useResetSecondFactor();
 
   const { save, ...others } = useRepeatableSave(
     async (request: StaffRequest) => {
-      if ("staffId" in request) {
+      if ("expectedRevision" in request) {
         return (await changeAccess(request)).data;
+      }
+
+      if ("staffId" in request) {
+        return (await resetSecondFactor(request)).data;
       }
 
       const { data } = await addStaffMember(request);
@@ -34,7 +42,7 @@ export function useStaffSave(membershipId: string, onAdded: () => void) {
       return data;
     },
     {
-      STAFF_CHANGED: "Someone else changed their access first.",
+      STAFF_CHANGED: "Someone else changed this person first.",
       EMAIL_TAKEN:
         "Someone already signs in with this email address. Use another one.",
     },
@@ -48,5 +56,6 @@ export function useStaffSave(membershipId: string, onAdded: () => void) {
       save({ ...values, ...own() }),
     changeAccess: (values: Omit<ChangeAccessVariables, OwnValues>) =>
       save({ ...values, ...own() }),
+    resetSecondFactor: (staffId: string) => save({ staffId, ...own() }),
   };
 }

@@ -1,7 +1,7 @@
 import type {
   Membership,
-  SessionContextKind,
   Shop,
+  ShopComputer,
   StaffRole as PrismaStaffRole,
 } from '../../generated/prisma/client';
 
@@ -23,5 +23,12 @@ export type ShopAccess = ShopScope & {
   operatingMode: Shop['operatingMode'];
   membershipId: Membership['id'];
   roles: StaffRole[];
-  context: SessionContextKind;
+  /** The registered computer of a session at the shop. An owner elsewhere has none. */
+  computer: Pick<ShopComputer, 'id' | 'name'> | null;
+  /** Whether the session began with a code from an authenticator app. */
+  secondFactor: boolean;
 };
+
+/** Why a session has no access to a shop. */
+export type AccessRefusal =
+  'not_a_member' | 'computer_not_registered' | 'second_factor_required';

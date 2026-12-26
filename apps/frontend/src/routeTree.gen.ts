@@ -10,16 +10,23 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ComputersRouteImport } from './routes/computers'
 import { Route as PricesRouteImport } from './routes/prices'
 import { Route as SetPasswordRouteImport } from './routes/set-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as StaffRouteImport } from './routes/staff'
+import { Route as TwoStepRouteImport } from './routes/two-step'
 import { Route as TicketsIndexRouteImport } from './routes/tickets.index'
 import { Route as TicketsReferenceRouteImport } from './routes/tickets.$reference'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComputersRoute = ComputersRouteImport.update({
+  id: '/computers',
+  path: '/computers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricesRoute = PricesRouteImport.update({
@@ -42,6 +49,11 @@ const StaffRoute = StaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TwoStepRoute = TwoStepRouteImport.update({
+  id: '/two-step',
+  path: '/two-step',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TicketsIndexRoute = TicketsIndexRouteImport.update({
   id: '/tickets/',
   path: '/tickets/',
@@ -55,29 +67,35 @@ const TicketsReferenceRoute = TicketsReferenceRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/computers': typeof ComputersRoute
   '/prices': typeof PricesRoute
   '/set-password': typeof SetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/staff': typeof StaffRoute
+  '/two-step': typeof TwoStepRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
   '/tickets/': typeof TicketsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/computers': typeof ComputersRoute
   '/prices': typeof PricesRoute
   '/set-password': typeof SetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/staff': typeof StaffRoute
+  '/two-step': typeof TwoStepRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
   '/tickets': typeof TicketsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/computers': typeof ComputersRoute
   '/prices': typeof PricesRoute
   '/set-password': typeof SetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/staff': typeof StaffRoute
+  '/two-step': typeof TwoStepRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
   '/tickets/': typeof TicketsIndexRoute
 }
@@ -85,38 +103,46 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/computers'
     | '/prices'
     | '/set-password'
     | '/sign-in'
     | '/staff'
+    | '/two-step'
     | '/tickets/$reference'
     | '/tickets/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/computers'
     | '/prices'
     | '/set-password'
     | '/sign-in'
     | '/staff'
+    | '/two-step'
     | '/tickets/$reference'
     | '/tickets'
   id:
     | '__root__'
     | '/'
+    | '/computers'
     | '/prices'
     | '/set-password'
     | '/sign-in'
     | '/staff'
+    | '/two-step'
     | '/tickets/$reference'
     | '/tickets/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ComputersRoute: typeof ComputersRoute
   PricesRoute: typeof PricesRoute
   SetPasswordRoute: typeof SetPasswordRoute
   SignInRoute: typeof SignInRoute
   StaffRoute: typeof StaffRoute
+  TwoStepRoute: typeof TwoStepRoute
   TicketsReferenceRoute: typeof TicketsReferenceRoute
   TicketsIndexRoute: typeof TicketsIndexRoute
 }
@@ -128,6 +154,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/computers': {
+      id: '/computers'
+      path: '/computers'
+      fullPath: '/computers'
+      preLoaderRoute: typeof ComputersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/prices': {
@@ -158,6 +191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/two-step': {
+      id: '/two-step'
+      path: '/two-step'
+      fullPath: '/two-step'
+      preLoaderRoute: typeof TwoStepRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tickets/': {
       id: '/tickets/'
       path: '/tickets'
@@ -177,10 +217,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ComputersRoute: ComputersRoute,
   PricesRoute: PricesRoute,
   SetPasswordRoute: SetPasswordRoute,
   SignInRoute: SignInRoute,
   StaffRoute: StaffRoute,
+  TwoStepRoute: TwoStepRoute,
   TicketsReferenceRoute: TicketsReferenceRoute,
   TicketsIndexRoute: TicketsIndexRoute,
 }

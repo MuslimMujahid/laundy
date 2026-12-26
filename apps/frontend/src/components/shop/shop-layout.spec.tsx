@@ -29,6 +29,9 @@ function sessionOf(membershipId: string, shopId = "shop-a"): Reply {
         membershipId,
         roles: ["counter"],
         context: "shop",
+        computerName: "Counter",
+        idleMinutes: null,
+        secondFactor: false,
       },
     },
   };

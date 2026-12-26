@@ -27,8 +27,10 @@ The linter enforces these import rules.
 
 - Better Auth registers a global guard, so **every route needs a signed-in user by default**. Don't add another guard for that. Use `@AllowAnonymous()` for public routes and `@OptionalAuth()` where a session is optional.
 - Read the user with `@Session() session: UserSession`.
-- Better Auth owns the user, session, account, and verification tables. Never write to them with Prisma. `accountsIn` in `src/infra/auth` lets Better Auth write to them inside one of our transactions.
-- Only the Better Auth endpoints in `OPEN_PATHS` in `auth.ts` are reachable. Add one there before the frontend uses it.
+- Better Auth owns the user, session, account, verification, and two-factor tables. Never write to them with Prisma. `accountsIn` in `src/infra/auth` lets Better Auth write to them inside one of our transactions.
+- Only the Better Auth endpoints in `OPEN_PATHS` in `auth.ts` are reachable. Add one there before the frontend uses it. Those in `SERVER_ONLY_PATHS` work only through `auth.api`, for endpoints of ours that first check more.
+- Where a session is, at the shop or elsewhere, follows from its shop computer, its second factor, and the membership. It is worked out for every request in `ShopAccessRepository.find`, and never stored.
+- Only `POST /shop-session/activity` moves the end of a session, because only input by a person counts. Don't extend it anywhere else.
 - After waiting for the shop's lock, access may have ended. Use `AuthorizeShopService.lockShop`, which reads it again.
 - `main.ts` sets `bodyParser: false` because Better Auth needs the raw body. The integration restores parsing for other routes, so leave this as it is.
 

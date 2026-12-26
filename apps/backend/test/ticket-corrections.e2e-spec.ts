@@ -4,16 +4,13 @@ import {
   TICKET_REPOSITORY,
   type ITicketRepository,
 } from '../src/database/interfaces';
-import type {
-  OperatingMode,
-  SessionContextKind,
-  StaffRole,
-} from '../src/generated/prisma/client';
+import type { OperatingMode, StaffRole } from '../src/generated/prisma/client';
 import {
   exampleOrder,
   useShopApp,
   type Staff,
   type TicketBody,
+  type SignInPlace,
 } from './shop-fixtures';
 import { ticketSteps, type OpenedShop, type Preparation } from './ticket-steps';
 
@@ -838,11 +835,15 @@ describe('Corrections and cancellation (e2e)', () => {
   });
 
   describe('access', () => {
-    it.each<[string, StaffRole[], SessionContextKind | null]>([
+    it.each<[string, StaffRole[], SignInPlace]>([
       ['counter staff', ['counter'], 'shop'],
       ['processing staff', ['processing'], 'shop'],
       ['a remote owner', ['owner', 'counter'], 'remote'],
-      ['an owner without context', ['owner', 'counter'], null],
+      [
+        'an owner elsewhere with only a password',
+        ['owner', 'counter'],
+        'password only elsewhere',
+      ],
     ])('refuses %s', async (_, roles, kind) => {
       const { shop, ticket } = await setUp();
       const person = await signInStaff(shop, roles, kind);

@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { addMember, markSession } from '../scripts/trial-shop';
+import { addMember } from '../scripts/trial-shop';
 import type { StaffRole } from '../src/generated/prisma/client';
-import { exampleOrder, useShopApp, type Staff } from './shop-fixtures';
+import {
+  exampleOrder,
+  useShopApp,
+  type Staff,
+  type SignInPlace,
+} from './shop-fixtures';
 import { staffSteps, type StaffMemberBody } from './staff-steps';
 
 const MIXED_CASE = 'Dewi.Two@Example.com';
@@ -13,7 +18,7 @@ describe('Staff access (e2e)', () => {
 
   async function setUp(providerId?: string) {
     const shop = await createShop(providerId);
-    const owner = await signInStaff(shop, ['owner']);
+    const owner = await signInStaff(shop, ['owner'], 'shop with a code');
 
     return { shop, owner };
   }
@@ -45,6 +50,7 @@ describe('Staff access (e2e)', () => {
         roles: ['counter', 'processing'],
         active: true,
         signIn: 'no_password',
+        secondFactor: false,
         revision: 1,
       });
 
@@ -54,24 +60,13 @@ describe('Staff access (e2e)', () => {
 
       await steps.choosePassword(token).expect(200);
 
-      const browser = context.openBrowser();
-
-      await browser
-        .post('/api/auth/sign-in/email')
-        .send({ email: dewi.email, password: 'correct-horse-battery' })
-        .expect(200);
-
-      const session = await context.prisma.session.findFirstOrThrow({
-        where: { user: { email: dewi.email } },
-      });
-
       const membership = await context.prisma.membership.findUniqueOrThrow({
         where: { id: dewi.membershipId },
       });
 
-      await markSession(context.prisma, session.id, membership, 'shop');
-
-      const staff: Staff = { browser, sessionId: session.id, membership };
+      const { browser } = await context.openShopBrowser(membership);
+      const sessionId = await context.signInOn(browser, dewi.email);
+      const staff: Staff = { browser, sessionId, membership };
       const ticket = await save(staff, exampleOrder(shop));
 
       const paid = await browser
@@ -325,6 +320,52 @@ describe('Staff access (e2e)', () => {
       ]);
     });
 
+    it('takes a code to let an owner in, and only then', async () => {
+      const { shop, owner } = await setUp();
+      const passwordOnly = await signInStaff(shop, ['owner']);
+      const member = await steps.add(passwordOnly);
+      const other = await steps.add(owner, { roles: ['owner'] });
+      const former = await steps.add(owner, { roles: ['owner'] });
+
+      const deactivated = await steps.setAccess(owner, former.membershipId, {
+        active: false,
+      });
+
+      const newOwner = steps.newMember({ roles: ['counter', 'owner'] });
+
+      for (const response of await Promise.all([
+        steps.sendMember(passwordOnly, newOwner),
+        steps.sendAccess(passwordOnly, member, { roles: ['owner'] }),
+        steps.sendAccess(passwordOnly, deactivated, { active: true }),
+        steps.sendLink(passwordOnly, other.membershipId),
+      ])) {
+        expect(response.status).toBe(403);
+
+        expect(response.body).toMatchObject({
+          error: { code: 'SECOND_FACTOR_REQUIRED' },
+        });
+      }
+
+      await expect(steps.list(owner)).resolves.toHaveLength(5);
+
+      await expect(steps.find(owner, member.membershipId)).resolves.toEqual(
+        member,
+      );
+
+      // Everything else about the staff is still possible.
+      await steps.createLink(passwordOnly, member.membershipId);
+
+      await steps.setAccess(passwordOnly, other.membershipId, {
+        roles: ['owner', 'counter'],
+      });
+
+      await steps.setAccess(passwordOnly, other.membershipId, {
+        roles: ['counter'],
+      });
+
+      await steps.sendMember(owner, newOwner).expect(201);
+    });
+
     it('is possible for an owner who is elsewhere', async () => {
       const shop = await createShop();
       const owner = await signInStaff(shop, ['owner'], 'remote');
@@ -446,18 +487,9 @@ describe('Staff access (e2e)', () => {
       await steps.setAccess(owner, staff.membership.id, { active: false });
       await staff.browser.get('/shop-session').expect(401);
 
-      const browser = context.openBrowser();
+      const { browser } = await context.openShopBrowser(staff.membership);
 
-      await browser
-        .post('/api/auth/sign-in/email')
-        .send({ email, password: 'correct-horse-battery' })
-        .expect(200);
-
-      const session = await context.prisma.session.findFirstOrThrow({
-        where: { user: { email } },
-      });
-
-      await markSession(context.prisma, session.id, staff.membership, 'shop');
+      await context.signInOn(browser, email);
       await browser.get('/shop-session').expect(403);
       await steps.setAccess(owner, staff.membership.id, { active: true });
       await browser.get('/shop-session').expect(200);
@@ -521,11 +553,11 @@ describe('Staff access (e2e)', () => {
       history: await historyOf(target.membershipId),
     });
 
-    it.each<[string, StaffRole[], 'shop' | 'remote' | null]>([
+    it.each<[string, StaffRole[], SignInPlace]>([
       ['counter staff', ['counter'], 'shop'],
       ['processing staff', ['processing'], 'shop'],
       ['combined staff elsewhere', ['counter', 'processing'], 'remote'],
-      ['an owner without a context', ['owner'], null],
+      ['an owner with only a password', ['owner'], 'password only elsewhere'],
     ])('refuses %s', async (_, roles, kind) => {
       const { shop, owner } = await setUp();
       const target = await steps.add(owner);

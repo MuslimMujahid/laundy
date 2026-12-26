@@ -27,8 +27,7 @@
     "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config ./test/jest-e2e.config.mjs",
     "shop:create": "bun src/commands/create-shop.ts",
     "shop:owner-link": "bun src/commands/create-owner-link.ts",
-    "trial:seed": "bun scripts/seed-trial.ts",
-    "trial:mark-session": "bun scripts/mark-session.ts"
+    "trial:seed": "bun scripts/seed-trial.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.6",

@@ -28,8 +28,14 @@ function mustDrop({ method, url }) {
     (url === "/tickets" ||
       url === "/rates" ||
       url === "/staff" ||
+      url === "/shop-computers" ||
+      url.startsWith("/api/auth/two-factor/") ||
+      url.startsWith("/second-factor/") ||
       url === "/api/auth/reset-password" ||
-      /^\/staff\/[^/]+\/(access|password-link)$/.test(url) ||
+      /^\/staff\/[^/]+\/(access|password-link|second-factor\/reset)$/.test(
+        url,
+      ) ||
+      /^\/shop-computers\/[^/]+\/remove$/.test(url) ||
       /^\/tickets\/[^/]+\/(lines\/[^/]+\/progress|payment|collection|correction|cancellation|holds(\/[^/]+\/resolution)?)$/.test(
         url,
       ));

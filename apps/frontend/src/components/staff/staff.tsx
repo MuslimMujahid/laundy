@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { StaleNotice } from "@/components/shop/stale-notice";
@@ -18,6 +19,8 @@ const BLOCKED_REASON_ID = "staff-blocked-reason";
 
 type StaffProps = {
   membershipId: string;
+  /** Whether the owner signed in with a code. */
+  hasSecondFactor: boolean;
   timeZone: string;
 };
 
@@ -26,17 +29,15 @@ type Opened =
   { panel: "add" } | { panel: OpenPanel; staffId: string; revision: number };
 
 /** Where the owner decides who gets access, and to what. */
-export function Staff({ membershipId, timeZone }: StaffProps) {
+export function Staff({ membershipId, hasSecondFactor, timeZone }: StaffProps) {
   const staffQuery = useQuery(staffQueryOptions());
   const isOnline = useIsOnline();
   const contentRef = useRef<HTMLElement>(null);
   const focusHandlers = useFocusRecovery(contentRef);
   const [opened, setOpened] = useState<Opened | null>(null);
 
-  const { state, add, changeAccess, checkAgain, clear } = useStaffSave(
-    membershipId,
-    () => setOpened(null),
-  );
+  const { state, add, changeAccess, resetSecondFactor, checkAgain, clear } =
+    useStaffSave(membershipId, () => setOpened(null));
 
   // An answer such as 403 replaces the list shown before.
   const staff = isRefused(staffQuery.error) ? undefined : staffQuery.data?.data;
@@ -112,6 +113,13 @@ export function Staff({ membershipId, timeZone }: StaffProps) {
                 {blockedReason}
               </p>
 
+              {hasSecondFactor ? null : (
+                <p className="text-sm text-muted-foreground">
+                  To give someone the owner role, or an owner a password link,
+                  you need <Link to="/two-step">two-step sign-in</Link>.
+                </p>
+              )}
+
               {isAdding ? (
                 <AddStaffForm
                   blockedReason={blockedReason}
@@ -136,6 +144,7 @@ export function Staff({ membershipId, timeZone }: StaffProps) {
                     key={member.membershipId}
                     member={member}
                     ownMembershipId={membershipId}
+                    canLetOwnersIn={hasSecondFactor}
                     timeZone={timeZone}
                     openPanel={getOpenPanel(member)}
                     blockedReason={blockedReason}
@@ -157,6 +166,10 @@ export function Staff({ membershipId, timeZone }: StaffProps) {
                         ...access,
                       })
                     }
+                    onResetSecondFactor={async () => {
+                      await resetSecondFactor(member.membershipId);
+                      setOpened(null);
+                    }}
                   />
                 ))}
               </ul>

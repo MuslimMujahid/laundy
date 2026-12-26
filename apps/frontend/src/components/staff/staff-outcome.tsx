@@ -40,7 +40,20 @@ function SavedNotice({
   request,
   result: { name, active, roles, revision },
 }: Extract<StaffSaveState, { step: "saved" }>) {
-  const revisionAfter = "staffId" in request ? request.expectedRevision + 1 : 1;
+  if ("staffId" in request && !("expectedRevision" in request)) {
+    return (
+      <Alert role="status">
+        <AlertTitle>The two-step sign-in of {name} is off</AlertTitle>
+        <AlertDescription>
+          They were signed out everywhere. To set it up again, they need a new
+          password link.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  const isAddition = !("staffId" in request);
+  const revisionAfter = isAddition ? 1 : request.expectedRevision + 1;
 
   if (revision !== revisionAfter) {
     return (
@@ -54,7 +67,7 @@ function SavedNotice({
     );
   }
 
-  if (!("staffId" in request)) {
+  if (isAddition) {
     return (
       <Alert role="status">
         <AlertTitle>{name} was added</AlertTitle>

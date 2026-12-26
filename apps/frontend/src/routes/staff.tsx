@@ -11,9 +11,13 @@ export const Route = createFileRoute("/staff")({
 function StaffPage() {
   return (
     <ShopLayout>
-      {({ shop, membershipId, roles }) =>
+      {({ shop, membershipId, roles, secondFactor }) =>
         roles.includes("owner") ? (
-          <Staff membershipId={membershipId} timeZone={shop.timeZone} />
+          <Staff
+            membershipId={membershipId}
+            hasSecondFactor={secondFactor}
+            timeZone={shop.timeZone}
+          />
         ) : (
           <Alert>
             <AlertTitle>Staff can&apos;t be changed here</AlertTitle>

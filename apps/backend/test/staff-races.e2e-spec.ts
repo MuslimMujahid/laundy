@@ -20,8 +20,8 @@ describe('Staff access at the same moment (e2e)', () => {
     const shop = await createShop();
 
     const [first, second] = await Promise.all([
-      signInStaff(shop, ['owner']),
-      signInStaff(shop, ['owner']),
+      signInStaff(shop, ['owner'], 'shop with a code'),
+      signInStaff(shop, ['owner'], 'shop with a code'),
     ]);
 
     for (let round = 0; round < ROUNDS; round += 1) {

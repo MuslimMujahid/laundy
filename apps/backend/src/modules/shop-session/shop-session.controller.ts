@@ -1,14 +1,18 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
-import { AuthorizeShopService } from './services';
+import { IDLE_MINUTES } from '../../shared/sessions';
+import { AuthorizeShopService, RecordActivityService } from './services';
 
 @Controller('shop-session')
 export class ShopSessionController {
-  constructor(private readonly authorizeShop: AuthorizeShopService) {}
+  constructor(
+    private readonly authorizeShop: AuthorizeShopService,
+    private readonly recordActivity: RecordActivityService,
+  ) {}
 
   @Get()
   async get(@Session() session: UserSession) {
-    const access = await this.authorizeShop.member(session);
+    const access = await this.authorizeShop.open(session);
 
     return {
       shop: {
@@ -19,7 +23,16 @@ export class ShopSessionController {
       },
       membershipId: access.membershipId,
       roles: access.roles,
-      context: access.context,
+      context: access.computer ? 'shop' : 'remote',
+      computerName: access.computer?.name ?? null,
+      idleMinutes: access.computer ? IDLE_MINUTES : null,
+      secondFactor: access.secondFactor,
     };
+  }
+
+  @Post('activity')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  activity(@Session() session: UserSession): Promise<void> {
+    return this.recordActivity.record(session);
   }
 }

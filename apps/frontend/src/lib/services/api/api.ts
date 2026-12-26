@@ -62,6 +62,13 @@ export function getApiError(error: unknown): ApiErrorResponse["error"] | null {
     : null;
 }
 
+/** Better Auth's own error code, for requests to `/api/auth`. */
+export function getAuthErrorCode(error: unknown): string | null {
+  return axios.isAxiosError<{ code?: string }>(error)
+    ? (error.response?.data?.code ?? null)
+    : null;
+}
+
 export function toApiError(error: unknown, fallbackMessage: string): Error {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
     return new Error(extractApiErrorMessage(error) ?? fallbackMessage);

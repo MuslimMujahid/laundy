@@ -11,12 +11,14 @@ import { AccessForm } from "./access-form";
 import { PasswordLinkFailure, PasswordLinkNotice } from "./password-link";
 import { ROLE_LABELS } from "./staff-roles";
 
-export type OpenPanel = "access" | "deactivate";
+export type OpenPanel = "access" | "deactivate" | "second-factor";
 
 type StaffItemProps = {
   member: StaffMember;
   /** Who the page was opened by. */
   ownMembershipId: string;
+  /** Takes a session that began with a code. */
+  canLetOwnersIn: boolean;
   timeZone: string;
   openPanel: OpenPanel | null;
   /** Why nothing can be sent right now, or null. */
@@ -26,11 +28,13 @@ type StaffItemProps = {
   outcome: ReactNode;
   onOpen: (panel: OpenPanel | null) => void;
   onChange: (access: Pick<StaffMember, "roles" | "active">) => Promise<void>;
+  onResetSecondFactor: () => Promise<void>;
 };
 
 export function StaffItem({
   member,
   ownMembershipId,
+  canLetOwnersIn,
   timeZone,
   openPanel,
   blockedReason,
@@ -38,13 +42,25 @@ export function StaffItem({
   outcome,
   onOpen,
   onChange,
+  onResetSecondFactor,
 }: StaffItemProps) {
-  const { membershipId, name, email, roles, active, signIn, revision } = member;
+  const {
+    membershipId,
+    name,
+    email,
+    roles,
+    active,
+    signIn,
+    secondFactor,
+    revision,
+  } = member;
+
   const itemRef = useRef<HTMLLIElement>(null);
   const focusHandlers = useFocusRecovery(itemRef);
   const passwordLink = useCreatePasswordLink();
   /** The person's revision when the link was made. */
   const [linkRevision, setLinkRevision] = useState<number | null>(null);
+  const mayMakeLink = canLetOwnersIn || !roles.includes("owner");
   const isSelf = membershipId === ownMembershipId;
 
   function open(panel: OpenPanel | null) {
@@ -81,6 +97,7 @@ export function StaffItem({
         <p className="text-sm">
           {active ? toRoleText(roles) : "Deactivated"}
           {active && signIn === "no_password" ? " · No password yet" : null}
+          {active && secondFactor ? " · Two-step sign-in" : null}
         </p>
         {isSelf ? (
           <p className="text-sm text-muted-foreground">
@@ -101,23 +118,35 @@ export function StaffItem({
               >
                 Change access
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                {...blocked}
-                disabled={blocked.disabled || passwordLink.isPending}
-                aria-label={`${linkLabel} for ${name}`}
-                onClick={() => {
-                  setLinkRevision(revision);
+              {mayMakeLink ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  {...blocked}
+                  disabled={blocked.disabled || passwordLink.isPending}
+                  aria-label={`${linkLabel} for ${name}`}
+                  onClick={() => {
+                    setLinkRevision(revision);
 
-                  passwordLink.mutate({
-                    staffId: membershipId,
-                    membershipId: ownMembershipId,
-                  });
-                }}
-              >
-                {passwordLink.isPending ? "Making…" : linkLabel}
-              </Button>
+                    passwordLink.mutate({
+                      staffId: membershipId,
+                      membershipId: ownMembershipId,
+                    });
+                  }}
+                >
+                  {passwordLink.isPending ? "Making…" : linkLabel}
+                </Button>
+              ) : null}
+              {secondFactor && canLetOwnersIn ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={`Reset two-step sign-in of ${name}`}
+                  onClick={() => open("second-factor")}
+                >
+                  Reset two-step sign-in
+                </Button>
+              ) : null}
               <Button
                 variant="outline"
                 size="sm"
@@ -178,6 +207,37 @@ export function StaffItem({
                 {...singlePress(() => void change({ roles, active: false }))}
               >
                 Yes, deactivate
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {openPanel === "second-factor" ? (
+        <Alert>
+          <AlertTitle>Reset the two-step sign-in of {name}?</AlertTitle>
+          <AlertDescription className="flex flex-col items-start gap-3">
+            <p>
+              Do this when they lost their phone and their recovery codes. First
+              make sure that you are really talking to them. They are signed out
+              everywhere, and their password alone is then enough at the shop.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                autoFocus
+                variant="outline"
+                size="sm"
+                onClick={() => open(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                {...blocked}
+                {...singlePress(() => void onResetSecondFactor())}
+              >
+                Yes, reset
               </Button>
             </div>
           </AlertDescription>

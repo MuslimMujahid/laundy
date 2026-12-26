@@ -1,47 +1,129 @@
 import { Injectable } from '@nestjs/common';
+import { AuthService } from '@thallesp/nestjs-better-auth';
 import type { Prisma } from '../../generated/prisma/client';
+import { accountsIn, type Auth } from '../../infra/auth';
 import { PrismaService } from '../../infra/prisma';
-import { ShopAccess } from '../entities';
+import { AccessRefusal, ShopAccess } from '../entities';
 import type { IShopAccessRepository } from '../interfaces';
+
+const SESSION_FIELDS = {
+  secondFactor: true,
+  shopComputer: {
+    select: { id: true, name: true, shopId: true, removedAt: true },
+  },
+  user: {
+    select: {
+      memberships: {
+        where: { active: true },
+        select: {
+          id: true,
+          providerId: true,
+          shopId: true,
+          shop: { select: { name: true, timeZone: true, operatingMode: true } },
+          roles: { select: { role: true } },
+        },
+      },
+    },
+  },
+} satisfies Prisma.SessionSelect;
+
+type SessionRow = Prisma.SessionGetPayload<{ select: typeof SESSION_FIELDS }>;
+
+type MembershipRow = SessionRow['user']['memberships'][number];
+
+const isOwner = ({ roles }: MembershipRow) =>
+  roles.some(({ role }) => role === 'owner');
+
+/** Works out where the session is, and so whose access counts. */
+function findMembership({
+  shopComputer,
+  secondFactor,
+  user: { memberships },
+}: SessionRow): MembershipRow | undefined {
+  if (shopComputer) {
+    return shopComputer.removedAt
+      ? undefined
+      : memberships.find(({ shopId }) => shopId === shopComputer.shopId);
+  }
+
+  if (!secondFactor) {
+    return undefined;
+  }
+
+  const owned = memberships.filter(isOwner);
+
+  // Nobody can own two shops yet. Guessing which one they mean isn't safe.
+  return owned.length === 1 ? owned[0] : undefined;
+}
 
 export async function findShopAccess(
   db: Prisma.TransactionClient,
   sessionId: string,
   userId: string,
 ): Promise<ShopAccess | null> {
-  const row = await db.sessionContext.findFirst({
-    where: { sessionId, membership: { userId, active: true } },
-    select: {
-      providerId: true,
-      shopId: true,
-      membershipId: true,
-      context: true,
-      shop: { select: { name: true, timeZone: true, operatingMode: true } },
-      membership: { select: { roles: { select: { role: true } } } },
-    },
+  const session = await db.session.findFirst({
+    where: { id: sessionId, userId },
+    select: SESSION_FIELDS,
   });
 
-  if (!row) {
+  const membership = session && findMembership(session);
+
+  if (!membership) {
     return null;
   }
 
+  const { shopComputer, secondFactor } = session;
+
   return {
-    providerId: row.providerId,
-    shopId: row.shopId,
-    shopName: row.shop.name,
-    timeZone: row.shop.timeZone,
-    operatingMode: row.shop.operatingMode,
-    membershipId: row.membershipId,
-    roles: row.membership.roles.map(({ role }) => role),
-    context: row.context,
+    providerId: membership.providerId,
+    shopId: membership.shopId,
+    shopName: membership.shop.name,
+    timeZone: membership.shop.timeZone,
+    operatingMode: membership.shop.operatingMode,
+    membershipId: membership.id,
+    roles: membership.roles.map(({ role }) => role),
+    computer: shopComputer && { id: shopComputer.id, name: shopComputer.name },
+    secondFactor,
   };
 }
 
 @Injectable()
 export class PrismaShopAccessRepository implements IShopAccessRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly authService: AuthService<Auth>,
+  ) {}
 
   find(sessionId: string, userId: string): Promise<ShopAccess | null> {
     return findShopAccess(this.prisma, sessionId, userId);
+  }
+
+  async explainRefusal(
+    sessionId: string,
+    userId: string,
+  ): Promise<AccessRefusal> {
+    const session = await this.prisma.session.findFirst({
+      where: { id: sessionId, userId },
+      select: SESSION_FIELDS,
+    });
+
+    if (!session?.user.memberships.length) {
+      return 'not_a_member';
+    }
+
+    const needsSecondFactor =
+      !session.shopComputer &&
+      !session.secondFactor &&
+      session.user.memberships.some(isOwner);
+
+    return needsSecondFactor
+      ? 'second_factor_required'
+      : 'computer_not_registered';
+  }
+
+  async moveSessionEnd(sessionId: string, expiresAt: Date): Promise<void> {
+    const accounts = await accountsIn(this.authService.instance, this.prisma);
+
+    await accounts.moveSessionEnd(sessionId, expiresAt);
   }
 }

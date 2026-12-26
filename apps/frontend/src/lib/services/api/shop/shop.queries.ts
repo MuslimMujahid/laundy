@@ -8,6 +8,7 @@ import {
   getCurrentRates,
   getPriceList,
   getShopSession,
+  reportActivity,
   setPrices,
 } from "./shop.api";
 
@@ -36,6 +37,10 @@ export const currentRatesQueryOptions = () =>
 
 export const priceListQueryOptions = () =>
   queryOptions({ queryKey: shopQueryKeys.prices(), queryFn: getPriceList });
+
+/** A lost report is no problem. The next one counts just as much. */
+export const useReportActivity = () =>
+  useMutation({ mutationFn: reportActivity, networkMode: "always" });
 
 /** Fails at once while offline, so a price can't change after the owner left. */
 export function useSetPrices() {

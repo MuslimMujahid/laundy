@@ -74,6 +74,9 @@ class FakeBackend {
     membershipId: "ada",
     roles: ["counter"],
     context: "shop",
+    computerName: "Counter",
+    idleMinutes: null,
+    secondFactor: false,
   };
 
   lists: Record<TicketList, FoundTicket[]> = {

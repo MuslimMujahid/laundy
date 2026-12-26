@@ -19,7 +19,7 @@ describe('Password links (e2e)', () => {
 
   async function setUp() {
     const shop = await createShop();
-    const owner = await signInStaff(shop, ['owner']);
+    const owner = await signInStaff(shop, ['owner'], 'shop with a code');
 
     return { shop, owner, member: await steps.add(owner) };
   }
@@ -126,8 +126,26 @@ describe('Password links (e2e)', () => {
     const { owner, member } = await setUp();
     const { token } = await steps.createLink(owner, member.membershipId);
 
-    await steps.setAccess(owner, member.membershipId, { roles: ['owner'] });
+    await steps.setAccess(owner, member.membershipId, {
+      roles: ['processing'],
+    });
+
     await steps.choosePassword(token).expect(200);
+  });
+
+  it('ends when someone becomes an owner', async () => {
+    const { owner, member } = await setUp();
+    const { membershipId } = member;
+    const first = await steps.createLink(owner, membershipId);
+
+    await steps.setAccess(owner, membershipId, { roles: ['owner'] });
+    await steps.choosePassword(first.token).expect(400);
+
+    // One that was made for them as an owner goes on.
+    const second = await steps.createLink(owner, membershipId);
+
+    await steps.setAccess(owner, membershipId, { roles: ['owner', 'counter'] });
+    await steps.choosePassword(second.token).expect(200);
   });
 
   it('is stored nowhere, and who made it is', async () => {
@@ -312,7 +330,9 @@ describe('Password links (e2e)', () => {
       await steps.setAccess(owner, former.membership.id, { active: false });
 
       for (const address of [member.email, email, 'nobody@example.com']) {
-        await expect(setUpShop.createOwnerLink(address)).rejects.toMatchObject({
+        await expect(
+          setUpShop.createOwnerLink(address, { resetSecondFactor: true }),
+        ).rejects.toMatchObject({
           code: 'BAD_REQUEST',
         });
       }

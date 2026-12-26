@@ -17,6 +17,12 @@ export type ShopSession = {
   membershipId: string;
   roles: StaffRole[];
   context: "shop" | "remote";
+  /** The computer they signed in on. Null elsewhere. */
+  computerName: string | null;
+  /** After how long without input the session ends. Null elsewhere. */
+  idleMinutes: number | null;
+  /** Whether they signed in with a code too. */
+  secondFactor: boolean;
 };
 
 export type ServiceUnit = "kg" | "piece";
@@ -54,6 +60,11 @@ export async function getShopSession(): Promise<ApiResponse<ShopSession>> {
   const response = await api.get<ApiResponse<ShopSession>>("/shop-session");
 
   return response.data;
+}
+
+/** Says that someone uses the computer, which keeps the session going. */
+export async function reportActivity(): Promise<void> {
+  await api.post("/shop-session/activity", {});
 }
 
 export async function getCurrentRates(): Promise<ApiResponse<CurrentRates>> {

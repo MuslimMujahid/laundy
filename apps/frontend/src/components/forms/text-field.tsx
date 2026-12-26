@@ -14,7 +14,7 @@ type TextFieldProps = FieldProps & {
   type?: "text" | "tel" | "datetime-local" | "email" | "password";
   inputMode?: "numeric";
   /** What the browser may fill in. By default nothing, on a shared computer. */
-  autoComplete?: "off" | "new-password";
+  autoComplete?: "off" | "new-password" | "current-password" | "one-time-code";
   autoFocus?: boolean;
   readOnly?: boolean;
 };

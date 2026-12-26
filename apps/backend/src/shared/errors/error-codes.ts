@@ -37,6 +37,14 @@ export const ErrorCodes = {
   STAFF_CHANGED: 'STAFF_CHANGED',
   /** Owners can't change their own access, so a shop always keeps one. */
   OWN_ACCESS: 'OWN_ACCESS',
+  /** The person doesn't work at a shop, or not any more. */
+  NOT_A_MEMBER: 'NOT_A_MEMBER',
+  /** They signed in outside the shop, or on a computer that was removed. */
+  COMPUTER_NOT_REGISTERED: 'COMPUTER_NOT_REGISTERED',
+  /** An owner signed in with only a password, where that isn't enough. */
+  SECOND_FACTOR_REQUIRED: 'SECOND_FACTOR_REQUIRED',
+  /** The code from the authenticator app isn't right. */
+  WRONG_CODE: 'WRONG_CODE',
   /** The page belongs to someone who is no longer signed in. */
   SESSION_CHANGED: 'SESSION_CHANGED',
 } as const;

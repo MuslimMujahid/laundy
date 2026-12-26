@@ -6,7 +6,6 @@ import {
 import type {
   HoldKind,
   OperatingMode,
-  SessionContextKind,
   StaffRole,
 } from '../src/generated/prisma/client';
 import {
@@ -14,6 +13,7 @@ import {
   useShopApp,
   type Staff,
   type TicketBody,
+  type SignInPlace,
 } from './shop-fixtures';
 import { ticketSteps, type OpenedShop, type Preparation } from './ticket-steps';
 
@@ -507,11 +507,15 @@ describe('Holds (e2e)', () => {
       await expect(stored(ticket)).resolves.toEqual(OPEN);
     }
 
-    it.each<[string, StaffRole[], SessionContextKind | null]>([
+    it.each<[string, StaffRole[], SignInPlace]>([
       ['processing-only staff', ['processing'], 'shop'],
       ['a remote owner', ['owner', 'counter'], 'remote'],
       ['remote counter staff', ['counter'], 'remote'],
-      ['a session without context', ['owner', 'counter'], null],
+      [
+        'someone elsewhere with only a password',
+        ['owner', 'counter'],
+        'password only elsewhere',
+      ],
     ])('refuses %s', async (_, roles, kind) => {
       const prepared = await setUpHeld();
       const person = await signInStaff(prepared.shop, roles, kind);

@@ -11,7 +11,11 @@ import { ChangeTicketService } from '../src/modules/tickets/services';
 export const unused = () => Promise.reject(new Error('not used'));
 
 /** Services that read access in a transaction never use its repository. */
-export const authorizeShop = new AuthorizeShopService({ find: unused });
+export const authorizeShop = new AuthorizeShopService({
+  find: unused,
+  explainRefusal: unused,
+  moveSessionEnd: unused,
+});
 
 export const userSession = {
   session: { id: 'session' },
@@ -27,7 +31,8 @@ export function accessAs(role: StaffRole): ShopAccess {
     operatingMode: 'web',
     membershipId: 'membership',
     roles: [role],
-    context: 'shop',
+    computer: { id: 'computer', name: 'Counter' },
+    secondFactor: false,
   };
 }
 

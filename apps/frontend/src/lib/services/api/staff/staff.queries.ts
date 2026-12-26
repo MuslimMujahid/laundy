@@ -11,6 +11,7 @@ import {
   changeAccess,
   createPasswordLink,
   getStaff,
+  resetSecondFactor,
   type StaffMember,
 } from "./staff.api";
 
@@ -75,6 +76,8 @@ function useStaffMutation<Variables>(
 export const useAddStaffMember = () => useStaffMutation(addStaffMember);
 
 export const useChangeAccess = () => useStaffMutation(changeAccess);
+
+export const useResetSecondFactor = () => useStaffMutation(resetSecondFactor);
 
 /** Nothing keeps the link once the page has let go of it. */
 export function useCreatePasswordLink() {

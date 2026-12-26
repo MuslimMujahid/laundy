@@ -3,6 +3,7 @@ import type { UserSession } from '@thallesp/nestjs-better-auth';
 import type { StaffMember, StaffRole } from '../../../database/entities';
 import { fingerprintOf, requireSameFingerprint } from '../../../shared/actions';
 import { badRequest, conflict, ErrorCodes } from '../../../shared/errors';
+import { AuthorizeShopService } from '../../shop-session/services';
 import { ChangeStaffService } from './change-staff.service';
 
 export type ChangeAccessInput = {
@@ -19,7 +20,10 @@ export type ChangeAccessInput = {
 
 @Injectable()
 export class ChangeAccessService {
-  constructor(private readonly changeStaff: ChangeStaffService) {}
+  constructor(
+    private readonly changeStaff: ChangeStaffService,
+    private readonly authorizeShop: AuthorizeShopService,
+  ) {}
 
   /**
    * Sets what someone may do once per action ID, and returns them as they are
@@ -68,6 +72,12 @@ export class ChangeAccessService {
 
         if (hasSameRoles && member.active === active) {
           throw badRequest('Nothing has changed');
+        }
+
+        const wasOwner = member.active && member.roles.includes('owner');
+
+        if (active && roles.includes('owner') && !wasOwner) {
+          this.authorizeShop.requireSecondFactor(access);
         }
 
         return change.saveStaffAccess(access, member, {

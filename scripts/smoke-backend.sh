@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks that a running production backend can create a shop, let its owner
-# choose a password and sign in, and read them back from its database. It leaves
-# that shop behind, so don't run it against real data.
+# choose a password, sign in and start on two-step sign-in, and that a password
+# alone doesn't open the shop. It leaves that shop behind, so don't run it against real data.
 #   scripts/smoke-backend.sh [base-url] [frontend-url] [container]
 set -euo pipefail
 
@@ -44,3 +44,23 @@ if [[ "$user" != *"\"email\":\"$email\""* ]]; then
 fi
 
 echo "ok read the user back"
+
+# Not with `request`, because this has to fail.
+refusal="$(curl --silent --show-error --max-time 10 --cookie "$cookies" \
+  --write-out ' %{http_code}' "$base/shop-session")"
+
+if [[ "$refusal" != *SECOND_FACTOR_REQUIRED*" 403" ]]; then
+  echo "/shop-session did not ask for a second factor: $refusal" >&2
+  exit 1
+fi
+
+echo "ok kept the shop closed to a password alone"
+
+setup="$(request "$base/second-factor/set-up" --data "{\"password\":\"$password\"}")"
+
+if [[ "$setup" != *otpauth://totp/Laundy* ]]; then
+  echo "/second-factor/set-up did not return a secret" >&2
+  exit 1
+fi
+
+echo "ok started on two-step sign-in"

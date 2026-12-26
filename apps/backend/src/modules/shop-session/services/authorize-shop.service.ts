@@ -1,16 +1,42 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
-import type { ShopAccess, StaffRole } from '../../../database/entities';
+import type {
+  AccessRefusal,
+  ShopAccess,
+  StaffRole,
+} from '../../../database/entities';
 import {
   SHOP_ACCESS_REPOSITORY,
   type IShopAccessRepository,
   type IShopTransaction,
 } from '../../../database/interfaces';
-import { ApiException, ErrorCodes } from '../../../shared/errors';
+import {
+  ApiException,
+  ErrorCodes,
+  type ErrorCode,
+} from '../../../shared/errors';
 
-function forbidden(message: string): ApiException {
+const REFUSALS: Record<AccessRefusal, { code: ErrorCode; message: string }> = {
+  not_a_member: {
+    code: ErrorCodes.NOT_A_MEMBER,
+    message: "This person doesn't work at a shop",
+  },
+  computer_not_registered: {
+    code: ErrorCodes.COMPUTER_NOT_REGISTERED,
+    message: 'This is only possible after signing in on a computer of the shop',
+  },
+  second_factor_required: {
+    code: ErrorCodes.SECOND_FACTOR_REQUIRED,
+    message: 'Outside the shop, an owner needs two-step sign-in',
+  },
+};
+
+function forbidden(
+  message: string,
+  code: ErrorCode = ErrorCodes.FORBIDDEN,
+): ApiException {
   return new ApiException({
-    code: ErrorCodes.FORBIDDEN,
+    code,
     message,
     status: HttpStatus.FORBIDDEN,
   });
@@ -23,7 +49,24 @@ export class AuthorizeShopService {
     private readonly shopAccessRepository: IShopAccessRepository,
   ) {}
 
-  /** The session's shop, whatever its role or context. */
+  /** The same as `member`, but says why there is no access. */
+  async open(session: UserSession): Promise<ShopAccess> {
+    const { id } = session.session;
+    const access = await this.shopAccessRepository.find(id, session.user.id);
+
+    if (!access) {
+      const { code, message } =
+        REFUSALS[
+          await this.shopAccessRepository.explainRefusal(id, session.user.id)
+        ];
+
+      throw forbidden(message, code);
+    }
+
+    return access;
+  }
+
+  /** The session's shop, whatever its role, at the shop or elsewhere. */
   async member(session: UserSession): Promise<ShopAccess> {
     return this.requireMember(
       await this.shopAccessRepository.find(session.session.id, session.user.id),
@@ -39,7 +82,7 @@ export class AuthorizeShopService {
   requireAtShop(access: ShopAccess | null, roles: StaffRole[]): ShopAccess {
     const member = this.requireMember(access);
 
-    if (member.context !== 'shop') {
+    if (!member.computer) {
       throw forbidden('This is only possible from a session at the shop');
     }
 
@@ -63,6 +106,19 @@ export class AuthorizeShopService {
   /** The same check for a change sent from a page. */
   requireOwnerAs(membershipId: string, access: ShopAccess | null): ShopAccess {
     return this.requireRole(this.requireSame(membershipId, access), ['owner']);
+  }
+
+  /**
+   * For what could give someone the access of an owner elsewhere. A password
+   * that a colleague saw at the counter isn't enough for that.
+   */
+  requireSecondFactor({ secondFactor }: ShopAccess): void {
+    if (!secondFactor) {
+      throw forbidden(
+        'This takes two-step sign-in. Sign in with a code first',
+        ErrorCodes.SECOND_FACTOR_REQUIRED,
+      );
+    }
   }
 
   /**

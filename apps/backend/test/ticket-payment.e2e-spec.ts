@@ -6,7 +6,6 @@ import {
 import type {
   LineChangeKind,
   OperatingMode,
-  SessionContextKind,
   StaffRole,
 } from '../src/generated/prisma/client';
 import {
@@ -14,6 +13,7 @@ import {
   useShopApp,
   type Staff,
   type TicketBody,
+  type SignInPlace,
 } from './shop-fixtures';
 
 const TOTAL = 54_000;
@@ -261,11 +261,15 @@ describe('Full payment (e2e)', () => {
       expect(response.body).toMatchObject({ error: { code } });
     }
 
-    it.each<[string, StaffRole[], SessionContextKind | null]>([
+    it.each<[string, StaffRole[], SignInPlace]>([
       ['processing-only staff', ['processing'], 'shop'],
       ['an owner without the counter role', ['owner'], 'shop'],
       ['a remote owner', ['owner', 'counter'], 'remote'],
-      ['a session without context', ['counter'], null],
+      [
+        'someone elsewhere with only a password',
+        ['counter'],
+        'password only elsewhere',
+      ],
     ])('refuses %s', async (_, roles, kind) => {
       const { shop, ticket } = await setUp();
       const staff = await signInStaff(shop, roles, kind);

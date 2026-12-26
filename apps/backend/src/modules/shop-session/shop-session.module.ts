@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { SHOP_ACCESS_REPOSITORY } from '../../database/interfaces';
 import { PrismaShopAccessRepository } from '../../database/repositories';
-import { AuthorizeShopService } from './services';
+import { AuthorizeShopService, RecordActivityService } from './services';
 import { ShopSessionController } from './shop-session.controller';
 
 @Module({
@@ -9,6 +9,7 @@ import { ShopSessionController } from './shop-session.controller';
   providers: [
     { provide: SHOP_ACCESS_REPOSITORY, useClass: PrismaShopAccessRepository },
     AuthorizeShopService,
+    RecordActivityService,
   ],
   exports: [AuthorizeShopService],
 })

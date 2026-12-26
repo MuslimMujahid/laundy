@@ -13,4 +13,6 @@ export type StaffMember = {
   revision: Membership['revision'];
   /** False until they have chosen a password with a link. */
   hasPassword: boolean;
+  /** Whether signing in also takes a code from their authenticator app. */
+  secondFactor: boolean;
 };

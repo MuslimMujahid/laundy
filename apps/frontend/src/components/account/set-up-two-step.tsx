@@ -1,0 +1,310 @@
+import { QRCodeSVG } from "qrcode.react";
+import { useEffect, useRef, useState } from "react";
+import { z } from "zod";
+import { TextField } from "@/components/forms/text-field";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { useAppForm } from "@/lib/hooks/forms";
+import { isOutcomeUnknown, toApiError } from "@/lib/services/api/api";
+import { WrongCodeError } from "@/lib/services/api/auth/auth.api";
+import type { SecondFactorSetUp } from "@/lib/services/api/second-factor/second-factor.api";
+import {
+  useConfirmSecondFactor,
+  useSetUpSecondFactor,
+} from "@/lib/services/api/second-factor/second-factor.queries";
+import { appCodeSchema, WRONG_APP_CODE } from "./code-schema";
+
+type SetUpTwoStepProps = {
+  /** Whether it just took the place of something that had the focus. */
+  startsFocused?: boolean;
+  onDone: () => void;
+};
+
+/** Asks for the password, then shows what the app needs, once. */
+export function SetUpTwoStep({
+  startsFocused = false,
+  onDone,
+}: SetUpTwoStepProps) {
+  const [shown, setShown] = useState<SecondFactorSetUp | null>(null);
+
+  return shown ? (
+    <ConfirmApp shown={shown} onDone={onDone} />
+  ) : (
+    <PasswordForm startsFocused={startsFocused} onAccepted={setShown} />
+  );
+}
+
+type PasswordFormProps = {
+  startsFocused: boolean;
+  onAccepted: (shown: SecondFactorSetUp) => void;
+};
+
+function PasswordForm({ startsFocused, onAccepted }: PasswordFormProps) {
+  const setUp = useSetUpSecondFactor();
+
+  const form = useAppForm({
+    defaultValues: { password: "" },
+    validators: {
+      onSubmit: z.object({
+        password: z.string().min(1, "Enter your password"),
+      }),
+    },
+    onSubmit: async ({ value }) => {
+      try {
+        onAccepted((await setUp.mutateAsync(value.password)).data);
+      } catch {
+        // `setUp.error` shows it.
+      }
+    },
+  });
+
+  return (
+    <form
+      noValidate
+      aria-label="Start two-step sign-in"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <FieldGroup>
+        <p>
+          With this on, signing in takes your password and a code from your
+          phone. Nobody can then get in with only your password, and you can
+          work from outside the shop. You need an authenticator app on your
+          phone, such as Google Authenticator, and something to write on.
+        </p>
+        <form.Field name="password">
+          {(field) => (
+            <TextField
+              autoFocus={startsFocused}
+              id="two-step-password"
+              type="password"
+              autoComplete="current-password"
+              label="Your password"
+              value={field.state.value}
+              errors={field.state.meta.errors}
+              onBlur={field.handleBlur}
+              onChange={field.handleChange}
+            />
+          )}
+        </form.Field>
+
+        {setUp.isError ? (
+          <Alert variant="destructive">
+            <AlertDescription>
+              {isOutcomeUnknown(setUp.error)
+                ? "The server's answer didn't arrive. Nothing is on yet, so try again."
+                : toApiError(setUp.error, "Please try again").message}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button
+              type="submit"
+              className="self-start"
+              focusableWhenDisabled
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Checking…" : "Continue"}
+            </Button>
+          )}
+        </form.Subscribe>
+      </FieldGroup>
+    </form>
+  );
+}
+
+const confirmSchema = z.object({
+  hasSavedCodes: z
+    .boolean()
+    .refine(Boolean, "Write the codes down first, then confirm it here"),
+  code: appCodeSchema,
+});
+
+type ConfirmAppProps = Pick<SetUpTwoStepProps, "onDone"> & {
+  shown: SecondFactorSetUp;
+};
+
+function ConfirmApp({
+  shown: { uri, recoveryCodes },
+  onDone,
+}: ConfirmAppProps) {
+  const confirmCode = useConfirmSecondFactor();
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => ref.current?.focus(), []);
+
+  const form = useAppForm({
+    defaultValues: { hasSavedCodes: false, code: "" },
+    validators: { onSubmit: confirmSchema },
+    onSubmit: async ({ value }) => {
+      try {
+        const { code } = confirmSchema.parse(value);
+
+        await confirmCode.mutateAsync(code);
+        onDone();
+      } catch {
+        // `confirmCode.error` shows it.
+      }
+    },
+  });
+
+  return (
+    <div
+      ref={ref}
+      role="group"
+      aria-label="Set up your phone"
+      tabIndex={-1}
+      className="flex flex-col gap-6 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-offset-8"
+    >
+      <Alert>
+        <AlertTitle>It isn&apos;t on yet</AlertTitle>
+        <AlertDescription>
+          Do all three steps. What you see here is shown only now, and only you
+          should see it.
+        </AlertDescription>
+      </Alert>
+
+      <section aria-labelledby="scan" className="flex flex-col gap-3">
+        <h2 id="scan" className="font-medium">
+          1. Add Laundy to your authenticator app
+        </h2>
+        <p>Scan this picture with the app.</p>
+        <QRCodeSVG
+          value={uri}
+          size={208}
+          marginSize={4}
+          title="Picture to scan with an authenticator app"
+          className="self-start rounded-lg"
+        />
+        <p className="text-sm text-muted-foreground">
+          If you can&apos;t scan it, choose to enter a key in the app, and type
+          this one:
+        </p>
+        <code className="font-mono text-sm break-words">
+          {readableSecret(uri)}
+        </code>
+      </section>
+
+      <section aria-labelledby="recovery" className="flex flex-col gap-3">
+        <h2 id="recovery" className="font-medium">
+          2. Write down your recovery codes
+        </h2>
+        <p>
+          If you lose your phone, each of these lets you sign in once. Keep them
+          on paper in a safe place, not at the counter.
+        </p>
+        <ul className="grid grid-cols-2 gap-2 font-mono text-sm">
+          {recoveryCodes.map((code) => (
+            <li key={code}>{code}</li>
+          ))}
+        </ul>
+      </section>
+
+      <form
+        noValidate
+        aria-labelledby="confirm"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
+        <FieldGroup>
+          <h2 id="confirm" className="font-medium">
+            3. Try it out
+          </h2>
+          <form.Field name="hasSavedCodes">
+            {(field) => {
+              const { errors } = field.state.meta;
+              const hasError = errors.length > 0;
+
+              return (
+                <div className="flex flex-col gap-2">
+                  <Field orientation="horizontal" data-invalid={hasError}>
+                    <Checkbox
+                      id="has-saved-codes"
+                      checked={field.state.value}
+                      aria-invalid={hasError}
+                      aria-describedby={
+                        hasError ? "has-saved-codes-error" : undefined
+                      }
+                      onCheckedChange={field.handleChange}
+                    />
+                    <FieldLabel htmlFor="has-saved-codes">
+                      I have written down the recovery codes
+                    </FieldLabel>
+                  </Field>
+                  <FieldError id="has-saved-codes-error" errors={errors} />
+                </div>
+              );
+            }}
+          </form.Field>
+          <form.Field name="code">
+            {(field) => (
+              <TextField
+                id="two-step-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                label="Code from your app"
+                hint="The 6 digits that the app shows for Laundy now."
+                value={field.state.value}
+                errors={field.state.meta.errors}
+                onBlur={field.handleBlur}
+                onChange={field.handleChange}
+              />
+            )}
+          </form.Field>
+
+          {confirmCode.isError ? (
+            <Alert variant="destructive">
+              <AlertDescription>
+                {toMessage(confirmCode.error)}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <Button
+                type="submit"
+                className="self-start"
+                focusableWhenDisabled
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Checking…" : "Turn on two-step sign-in"}
+              </Button>
+            )}
+          </form.Subscribe>
+        </FieldGroup>
+      </form>
+    </div>
+  );
+}
+
+/** In groups of four, which are easier to type over. */
+function readableSecret(uri: string): string {
+  const secret = new URL(uri).searchParams.get("secret") ?? "";
+
+  return secret.match(/.{1,4}/g)?.join(" ") ?? "";
+}
+
+function toMessage(error: Error): string {
+  if (error instanceof WrongCodeError) {
+    return WRONG_APP_CODE;
+  }
+
+  // If it is on after all, this session is over and trying again says so.
+  return isOutcomeUnknown(error)
+    ? "The server's answer didn't arrive. Check the connection, then try again. If you are asked to sign in, use a code from the app."
+    : toApiError(error, "Please try again").message;
+}

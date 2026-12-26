@@ -10,6 +10,7 @@ import type {
   CreateShopData,
   IStaffRepository,
   IStaffTransaction,
+  ResetSecondFactorData,
   SaveStaffAccessData,
   StaffAction,
   StaffChangeAuthor,
@@ -27,6 +28,7 @@ const MEMBER_FIELDS = {
       id: true,
       name: true,
       email: true,
+      twoFactorEnabled: true,
       // Only whether there is one. The hash itself isn't read.
       accounts: { where: { password: { not: null } }, select: { id: true } },
     },
@@ -50,6 +52,7 @@ const toStaffMember = ({
   active,
   revision,
   hasPassword: user.accounts.length > 0,
+  secondFactor: user.twoFactorEnabled ?? false,
 });
 
 type StaffChangeData = {
@@ -130,9 +133,12 @@ class PrismaStaffTransaction
 
   async saveStaffAccess(
     scope: ShopScope,
-    { membershipId, userId }: StaffMember,
+    { membershipId, userId, ...before }: StaffMember,
     { roles, active, author, action }: SaveStaffAccessData,
   ): Promise<StaffMember> {
+    const wasOwner = before.active && before.roles.includes('owner');
+    const becomesOwner = active && roles.includes('owner') && !wasOwner;
+
     await this.tx.membership.update({
       where: { id: membershipId },
       data: { active, revision: { increment: 1 } },
@@ -147,6 +153,9 @@ class PrismaStaffTransaction
       // both at the same moment would wait for each other.
       await this.accounts.endPasswordLinks(userId);
       await this.accounts.endSessions(userId);
+    } else if (becomesOwner) {
+      // Made for an employee, which takes less than one for an owner.
+      await this.accounts.endPasswordLinks(userId);
     }
 
     return this.saveChange(scope, membershipId, {
@@ -174,6 +183,33 @@ class PrismaStaffTransaction
     });
 
     return token;
+  }
+
+  async resetSecondFactor(
+    scope: ShopScope,
+    { membershipId, userId, roles, active }: StaffMember,
+    { author, action }: ResetSecondFactorData,
+  ): Promise<StaffMember> {
+    if (!author) {
+      // Links first, as above. The operator's command makes a new one.
+      await this.accounts.endPasswordLinks(userId);
+    }
+
+    await this.accounts.endSecondFactor(userId);
+
+    if (author) {
+      await this.accounts.endOtherSessions(userId, author.sessionId);
+    } else {
+      await this.accounts.endSessions(userId);
+    }
+
+    return this.saveChange(scope, membershipId, {
+      kind: 'second_factor_reset',
+      roles,
+      active,
+      author,
+      action,
+    });
   }
 
   async createShop({

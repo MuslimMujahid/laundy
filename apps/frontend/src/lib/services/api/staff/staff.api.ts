@@ -11,6 +11,8 @@ export type StaffMember = {
   active: boolean;
   /** Without a password nobody can sign in, so they need a link. */
   signIn: "ready" | "no_password";
+  /** Whether signing in also takes a code from their phone. */
+  secondFactor: boolean;
   revision: number;
 };
 
@@ -39,6 +41,12 @@ export type CreatePasswordLinkVariables = {
   membershipId: string;
 };
 
+export type ResetSecondFactorVariables = {
+  staffId: string;
+  actionId: string;
+  membershipId: string;
+};
+
 export type PasswordLink = { token: string; expiresAt: string };
 
 export async function getStaff(): Promise<ApiResponse<StaffMember[]>> {
@@ -64,6 +72,18 @@ export async function changeAccess({
 }: ChangeAccessVariables): Promise<ApiResponse<StaffMember>> {
   const response = await api.post<ApiResponse<StaffMember>>(
     `/staff/${staffId}/access`,
+    body,
+  );
+
+  return response.data;
+}
+
+export async function resetSecondFactor({
+  staffId,
+  ...body
+}: ResetSecondFactorVariables): Promise<ApiResponse<StaffMember>> {
+  const response = await api.post<ApiResponse<StaffMember>>(
+    `/staff/${staffId}/second-factor/reset`,
     body,
   );
 

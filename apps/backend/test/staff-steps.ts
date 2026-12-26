@@ -9,6 +9,7 @@ export type StaffMemberBody = {
   roles: StaffRole[];
   active: boolean;
   signIn: 'ready' | 'no_password';
+  secondFactor: boolean;
   revision: number;
 };
 

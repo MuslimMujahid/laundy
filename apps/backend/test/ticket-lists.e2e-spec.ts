@@ -551,7 +551,7 @@ describe('Ticket lists and search (e2e)', () => {
       const refused = [
         await signInStaff(shop, ['owner'], 'remote'),
         await signInStaff(shop, ['owner', 'counter'], 'remote'),
-        await signInStaff(shop, ['counter'], null),
+        await signInStaff(shop, ['counter'], 'password only elsewhere'),
         { ...(await signInAs('Nobody')), membership: { id: randomUUID() } },
       ];
 

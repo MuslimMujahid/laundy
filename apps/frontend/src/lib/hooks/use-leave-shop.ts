@@ -1,7 +1,10 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { hashKey, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { getApiError, getErrorStatus } from "@/lib/services/api/api";
-import { shopQueryKeys } from "@/lib/services/api/shop/shop.queries";
+import {
+  shopQueryKeys,
+  shopSessionQueryOptions,
+} from "@/lib/services/api/shop/shop.queries";
 
 /**
  * Removes shop data from a shared computer when the session ends or passes to
@@ -10,10 +13,15 @@ import { shopQueryKeys } from "@/lib/services/api/shop/shop.queries";
  */
 export function useLeaveShop(membershipId: string | undefined) {
   const queryClient = useQueryClient();
-  const [hasSignedOut, setHasSignedOut] = useState(false);
+  const [signInPage, setSignInPage] = useState<string | null>(null);
   const [isRefusedAsSomeoneElse, setIsRefusedAsSomeoneElse] = useState(false);
   const [firstMembershipId, setFirstMembershipId] = useState(membershipId);
-  const leave = useCallback(() => setHasSignedOut(true), []);
+
+  const leave = useCallback(
+    (page: "/sign-in" | "/sign-in?reason=idle" = "/sign-in") =>
+      setSignInPage(page),
+    [],
+  );
 
   if (firstMembershipId === undefined && membershipId !== undefined) {
     setFirstMembershipId(membershipId);
@@ -26,22 +34,35 @@ export function useLeaveShop(membershipId: string | undefined) {
       membershipId !== undefined &&
       membershipId !== firstMembershipId);
 
-  const isLeaving = hasSignedOut || isSomeoneElse;
+  const isLeaving = signInPage !== null || isSomeoneElse;
 
-  // Any 401 means the session is over, whichever request noticed it.
+  // Any 401 means the session is over, whichever request noticed it. After a
+  // 403 the session decides whether anything of the shop may still be shown.
   useEffect(() => {
+    const { queryKey } = shopSessionQueryOptions();
+
     function handleError(error: unknown) {
       if (getErrorStatus(error) === 401) {
         leave();
       } else if (getApiError(error)?.code === "SESSION_CHANGED") {
         setIsRefusedAsSomeoneElse(true);
+      } else if (getErrorStatus(error) === 403) {
+        void queryClient.invalidateQueries({ queryKey });
       }
     }
+
+    const sessionHash = hashKey(queryKey);
 
     const unsubscribers = [
       queryClient.getQueryCache().subscribe((event) => {
         if (event.type === "updated" && event.action.type === "error") {
-          handleError(event.action.error);
+          const { error } = event.action;
+          const isSession = event.query.queryHash === sessionHash;
+
+          // Asking for the session again because of its own 403 never ends.
+          if (!isSession || getErrorStatus(error) !== 403) {
+            handleError(error);
+          }
         }
       }),
       queryClient.getMutationCache().subscribe((event) => {
@@ -71,9 +92,9 @@ export function useLeaveShop(membershipId: string | undefined) {
   useEffect(() => {
     if (isLeaving) {
       queryClient.clear();
-      window.location.replace(hasSignedOut ? "/sign-in" : "/");
+      window.location.replace(signInPage ?? "/");
     }
-  }, [isLeaving, hasSignedOut, queryClient]);
+  }, [isLeaving, signInPage, queryClient]);
 
   // Back can restore a page from memory without asking the backend anything.
   useEffect(() => {

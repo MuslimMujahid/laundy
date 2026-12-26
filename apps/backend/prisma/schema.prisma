@@ -14,31 +14,39 @@ datasource db {
 // better-auth owns these tables and generates record IDs itself.
 
 model User {
-  id            String       @id
-  name          String
-  email         String       @unique
-  emailVerified Boolean      @default(false)
-  image         String?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @default(now()) @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  memberships   Membership[]
+  id               String       @id
+  name             String
+  email            String       @unique
+  emailVerified    Boolean      @default(false)
+  image            String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @default(now()) @updatedAt
+  sessions         Session[]
+  accounts         Account[]
+  memberships      Membership[]
+  /// Whether signing in also takes a code from an authenticator app.
+  twoFactorEnabled Boolean?     @default(false)
+  twoFactor        TwoFactor?
 
   @@map("user")
 }
 
 model Session {
-  id        String          @id
-  expiresAt DateTime
-  token     String          @unique
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @default(now()) @updatedAt
-  ipAddress String?
-  userAgent String?
-  userId    String
-  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  context   SessionContext?
+  id             String          @id
+  expiresAt      DateTime
+  token          String          @unique
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @default(now()) @updatedAt
+  ipAddress      String?
+  userAgent      String?
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The shop computer on which this person signed in.
+  shopComputerId String?         @db.Uuid
+  shopComputer   ShopComputer?   @relation(fields: [shopComputerId], references: [id], onDelete: Restrict)
+  /// Whether this session began with a code from an authenticator app.
+  secondFactor   Boolean         @default(false)
+  context        SessionContext?
 
   @@map("session")
 }
@@ -73,6 +81,23 @@ model Verification {
   @@map("verification")
 }
 
+/// The authenticator app of someone who uses one. The secret and the recovery
+/// codes are encrypted.
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  /// Unique, so that setting up twice at once can't leave two secrets.
+  userId                  String    @unique
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// False until the first code has been entered.
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+
+  @@map("two_factor")
+}
+
 // Shop records.
 //
 // Every shop record carries providerId and shopId, and foreign keys between
@@ -105,6 +130,7 @@ enum StaffChangeKind {
   added
   access
   password_link
+  second_factor_reset
 }
 
 /// Which devices the shop runs on, and so who may approve payments.
@@ -172,29 +198,32 @@ model Shop {
   lineCorrections  LineCorrection[]
   cancellations    Cancellation[]
   staffChanges     StaffChange[]
+  computers        ShopComputer[]
 
   @@unique([providerId, id])
   @@map("shop")
 }
 
 model Membership {
-  id              String           @id @default(uuid()) @db.Uuid
-  providerId      String           @db.Uuid
-  shopId          String           @db.Uuid
-  shop            Shop             @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
-  userId          String
-  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  active          Boolean          @default(true)
+  id                  String           @id @default(uuid()) @db.Uuid
+  providerId          String           @db.Uuid
+  shopId              String           @db.Uuid
+  shop                Shop             @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  userId              String
+  user                User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  active              Boolean          @default(true)
   /// Goes up with every change of roles or activity, so a change based on an
   /// old page is refused.
-  revision        Int              @default(1)
-  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
-  roles           MembershipRole[]
-  sessionContexts SessionContext[]
-  actions         Action[]
-  rateLists       RateList[]
-  changes         StaffChange[]    @relation("changed")
-  changesMade     StaffChange[]    @relation("author")
+  revision            Int              @default(1)
+  createdAt           DateTime         @default(now()) @db.Timestamptz(3)
+  roles               MembershipRole[]
+  sessionContexts     SessionContext[]
+  actions             Action[]
+  rateLists           RateList[]
+  changes             StaffChange[]    @relation("changed")
+  changesMade         StaffChange[]    @relation("author")
+  computersRegistered ShopComputer[]   @relation("registeredBy")
+  computersRemoved    ShopComputer[]   @relation("removedBy")
 
   @@unique([userId, shopId])
   @@unique([providerId, shopId, id])
@@ -242,8 +271,39 @@ model StaffChange {
   @@map("staff_change")
 }
 
-/// Says whether a session is at the shop. Without a row, access is denied.
-/// Only trial scripts and test setup write it; no endpoint does.
+/// A browser that an owner registered as a computer in the shop. Who signs in
+/// on it is at the shop. Never deleted.
+model ShopComputer {
+  id                  String      @id @default(uuid()) @db.Uuid
+  providerId          String      @db.Uuid
+  shopId              String      @db.Uuid
+  shop                Shop        @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  name                String
+  /// SHA-256 of the key that the browser keeps in a cookie.
+  keyHash             String      @unique
+  registeredById      String      @db.Uuid
+  registeredBy        Membership  @relation("registeredBy", fields: [providerId, shopId, registeredById], references: [providerId, shopId, id], onDelete: Restrict)
+  /// Without a foreign key, like that of an action.
+  registeredSessionId String
+  registeredAt        DateTime    @default(now()) @db.Timestamptz(3)
+  /// Generated by the browser before it submits.
+  actionId            String      @db.Uuid
+  /// SHA-256 of the submitted content, to tell a repeat from a changed request.
+  fingerprint         String
+  /// This and the next two are set together, once.
+  removedAt           DateTime?   @db.Timestamptz(3)
+  removedById         String?     @db.Uuid
+  removedBy           Membership? @relation("removedBy", fields: [providerId, shopId, removedById], references: [providerId, shopId, id], onDelete: Restrict)
+  removedSessionId    String?
+  sessions            Session[]
+
+  @@unique([shopId, actionId])
+  @@map("shop_computer")
+}
+
+/// No longer read or written. Whether a session is at the shop now follows from
+/// `Session`. Kept so that the version before this one still works if a release
+/// has to be taken back.
 model SessionContext {
   sessionId    String             @id
   session      Session            @relation(fields: [sessionId], references: [id], onDelete: Cascade)

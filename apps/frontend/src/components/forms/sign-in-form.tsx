@@ -20,6 +20,7 @@ export const signInSchema = z.object({
 export type SignInInput = z.infer<typeof signInSchema>;
 
 type SignInFormProps = {
+  startsFocused?: boolean;
   onSubmit: (values: SignInInput) => Promise<unknown>;
 };
 
@@ -51,7 +52,10 @@ function toMessage(error: unknown): string {
   }
 }
 
-export function SignInForm({ onSubmit }: SignInFormProps) {
+export function SignInForm({
+  startsFocused = false,
+  onSubmit,
+}: SignInFormProps) {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useAppForm({
@@ -92,6 +96,7 @@ export function SignInForm({ onSubmit }: SignInFormProps) {
                     name={name}
                     type={type}
                     autoComplete={autoComplete}
+                    autoFocus={startsFocused && name === "email"}
                     value={field.state.value}
                     aria-invalid={hasError}
                     aria-describedby={hasError ? errorId : undefined}

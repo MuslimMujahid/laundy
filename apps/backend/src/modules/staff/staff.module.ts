@@ -8,6 +8,7 @@ import {
   ChangeStaffService,
   CreatePasswordLinkService,
   ListStaffService,
+  ResetSecondFactorService,
   SetUpShopService,
 } from './services';
 import { StaffController } from './staff.controller';
@@ -22,6 +23,7 @@ import { StaffController } from './staff.controller';
     ChangeStaffService,
     CreatePasswordLinkService,
     ListStaffService,
+    ResetSecondFactorService,
     SetUpShopService,
   ],
 })

@@ -28,6 +28,12 @@ export type CreatePasswordLinkData = {
   expiresAt: Date;
 };
 
+/** Signs the person out, except from the session of the author. */
+export type ResetSecondFactorData = {
+  author: StaffChangeAuthor;
+  action: StaffAction;
+};
+
 export type CreateShopData = ShopSettings & { providerName: string };
 
 export interface IStaffTransaction extends IShopTransaction {
@@ -67,6 +73,13 @@ export interface IStaffTransaction extends IShopTransaction {
     member: StaffMember,
     data: CreatePasswordLinkData,
   ): Promise<string>;
+
+  /** Lets them sign in with only a password, and set up a second factor again. */
+  resetSecondFactor(
+    scope: ShopScope,
+    member: StaffMember,
+    data: ResetSecondFactorData,
+  ): Promise<StaffMember>;
 
   /** Saves a new provider with one shop, which has no staff or prices yet. */
   createShop(data: CreateShopData): Promise<ShopScope>;
