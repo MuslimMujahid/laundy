@@ -1,6 +1,10 @@
 # Laundy
 
-Ticket intake for a laundry shop, for trial use only. Based on [the Bun monorepo template](https://github.com/MuslimMujahid/tanstack-start-nestjs-monorepo-boilerplate/tree/1d72bbbbb87adfa9241f2d0d7bf428c72d605321). Other laundry workflows and mobile clients are planned.
+Laundy runs the counter of a laundry shop in a browser: orders, service progress, payments, pickups, WhatsApp messages to customers, and an overview for the owner. An Android app that works without internet is planned.
+
+**Not used in a real shop yet.** Everything so far was tested with made-up shops and customers. [Decisions before real use](docs/STAGE_1_EVIDENCE.md#decisions-before-real-use) lists what has to be settled first, such as hosting, backups and how long to keep customer data.
+
+Based on [the Bun monorepo template](https://github.com/MuslimMujahid/tanstack-start-nestjs-monorepo-boilerplate/tree/1d72bbbbb87adfa9241f2d0d7bf428c72d605321).
 
 [Product](PRODUCT.md) · [Requirements](docs/PRD.md) · [Architecture](ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
 
