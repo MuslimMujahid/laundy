@@ -703,6 +703,12 @@ describe("018 A10: the nota", () => {
     expect(findLink()?.getAttribute("href")).toBe("/tickets/W-0001/nota");
   });
 
+  it("is there for staff who can't do anything else with it", async () => {
+    await openTicket(false);
+    expect(screen.queryByRole("button", { name: "Put on hold" })).toBeNull();
+    expect(findLink()).not.toBeNull();
+  });
+
   it.each([
     [
       "cancelled",

@@ -152,14 +152,24 @@ export function SavedTicket({
           >
             New ticket
           </Button>
-          <NotaLink ticket={ticket} variant="outline" size="lg" />
-          <Link
-            to="/tickets/$reference"
-            params={{ reference }}
-            className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
-          >
-            Open {reference}
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <NotaLink
+              ticket={ticket}
+              variant="outline"
+              size="lg"
+              className="flex-1"
+            />
+            <Link
+              to="/tickets/$reference"
+              params={{ reference }}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "flex-1",
+              )}
+            >
+              Open {reference}
+            </Link>
+          </div>
           {canAsk ? (
             <p
               id={BLOCKED_REASON_ID}

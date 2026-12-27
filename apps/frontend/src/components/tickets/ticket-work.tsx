@@ -200,6 +200,7 @@ export function TicketWork({
       >
         {isFormOpen ? null : (
           <TicketActions
+            ticket={ticket}
             holdWork={holdWork}
             orderWork={orderWork}
             onOpen={closeEverything}

@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { NotaLink } from "@/components/nota/nota-link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
@@ -193,12 +192,6 @@ export function TicketServices({
           {formatRupiah(totalIdr)}
         </span>
       </p>
-      <NotaLink
-        ticket={ticket}
-        variant="link"
-        size="inline"
-        className="mb-2 min-h-11 self-start"
-      />
       {canChange ? (
         <p
           id={BLOCKED_REASON_ID}

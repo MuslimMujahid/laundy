@@ -330,6 +330,14 @@ describe("putting a ticket on hold", () => {
     expect(within(section()).queryAllByRole("button")).toEqual([]);
   });
 
+  it("018 A10: is offered beside the nota", async () => {
+    await openTicket();
+
+    expect(button("Put on hold").previousElementSibling).toBe(
+      screen.getByRole("link", { name: "Print nota" }),
+    );
+  });
+
   it("starts at the first choice and ends at the hold", async () => {
     await openTicket();
     button("Put on hold").focus();

@@ -1,5 +1,7 @@
 import { singlePress } from "@/components/forms/single-press";
+import { NotaLink } from "@/components/nota/nota-link";
 import { Button } from "@/components/ui/button";
+import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import type { OrderForm, OrderWork } from "./ticket-corrections";
 import { NEW_HOLD, type HoldWork } from "./ticket-holds";
 
@@ -11,6 +13,7 @@ const ORDER_ACTIONS: { form: OrderForm; label: string }[] = [
 ];
 
 type TicketActionsProps = {
+  ticket: Ticket;
   holdWork: HoldWork;
   orderWork: OrderWork;
   /** Call before a form opens. */
@@ -19,6 +22,7 @@ type TicketActionsProps = {
 
 /** What isn't part of the ordinary way of a ticket. */
 export function TicketActions({
+  ticket,
   holdWork,
   orderWork,
   onOpen,
@@ -26,21 +30,14 @@ export function TicketActions({
   const { canAdd, openHolds } = holdWork;
   const { canChange, closedNote } = orderWork;
 
-  if (!canAdd && !canChange) {
-    return closedNote ? (
-      <p className="text-sm text-muted-foreground @2xl:ml-auto @2xl:max-w-105 @2xl:text-right">
-        {closedNote}
-      </p>
-    ) : null;
-  }
-
   const blockedReason =
     (canAdd ? holdWork.blockedReason : null) ??
     (canChange ? orderWork.blockedReason : null);
 
   return (
     <div className="flex flex-col gap-2 @2xl:ml-auto @2xl:items-end">
-      <div className="flex flex-col gap-3 @2xl:flex-row @2xl:flex-wrap @2xl:justify-end">
+      <div className="flex flex-col gap-3 empty:hidden @2xl:flex-row @2xl:flex-wrap @2xl:justify-end">
+        <NotaLink ticket={ticket} variant="outline" />
         {canAdd ? (
           <Button
             variant="outline"

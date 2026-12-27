@@ -22,7 +22,7 @@ import { Route as TwoStepRouteImport } from './routes/two-step'
 import { Route as WhatsappRouteImport } from './routes/whatsapp'
 import { Route as TicketsIndexRouteImport } from './routes/tickets.index'
 import { Route as TicketsReferenceRouteImport } from './routes/tickets.$reference'
-import { Route as TicketsReferenceNotaRouteImport } from './routes/tickets_.$reference.nota'
+import { Route as TicketsReferenceNotaRouteImport } from './routes/tickets.$reference.nota'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -90,9 +90,9 @@ const TicketsReferenceRoute = TicketsReferenceRouteImport.update({
   getParentRoute: () => TicketsRoute,
 } as any)
 const TicketsReferenceNotaRoute = TicketsReferenceNotaRouteImport.update({
-  id: '/tickets_/$reference/nota',
-  path: '/tickets/$reference/nota',
-  getParentRoute: () => rootRouteImport,
+  id: '/nota',
+  path: '/nota',
+  getParentRoute: () => TicketsReferenceRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -107,7 +107,7 @@ export interface FileRoutesByFullPath {
   '/tickets': typeof TicketsRouteWithChildren
   '/two-step': typeof TwoStepRoute
   '/whatsapp': typeof WhatsappRoute
-  '/tickets/$reference': typeof TicketsReferenceRoute
+  '/tickets/$reference': typeof TicketsReferenceRouteWithChildren
   '/tickets/': typeof TicketsIndexRoute
   '/tickets/$reference/nota': typeof TicketsReferenceNotaRoute
 }
@@ -122,7 +122,7 @@ export interface FileRoutesByTo {
   '/staff': typeof StaffRoute
   '/two-step': typeof TwoStepRoute
   '/whatsapp': typeof WhatsappRoute
-  '/tickets/$reference': typeof TicketsReferenceRoute
+  '/tickets/$reference': typeof TicketsReferenceRouteWithChildren
   '/tickets': typeof TicketsIndexRoute
   '/tickets/$reference/nota': typeof TicketsReferenceNotaRoute
 }
@@ -139,9 +139,9 @@ export interface FileRoutesById {
   '/tickets': typeof TicketsRouteWithChildren
   '/two-step': typeof TwoStepRoute
   '/whatsapp': typeof WhatsappRoute
-  '/tickets/$reference': typeof TicketsReferenceRoute
+  '/tickets/$reference': typeof TicketsReferenceRouteWithChildren
   '/tickets/': typeof TicketsIndexRoute
-  '/tickets_/$reference/nota': typeof TicketsReferenceNotaRoute
+  '/tickets/$reference/nota': typeof TicketsReferenceNotaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -190,7 +190,7 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/tickets/$reference'
     | '/tickets/'
-    | '/tickets_/$reference/nota'
+    | '/tickets/$reference/nota'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -205,7 +205,6 @@ export interface RootRouteChildren {
   TicketsRoute: typeof TicketsRouteWithChildren
   TwoStepRoute: typeof TwoStepRoute
   WhatsappRoute: typeof WhatsappRoute
-  TicketsReferenceNotaRoute: typeof TicketsReferenceNotaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -301,23 +300,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TicketsReferenceRouteImport
       parentRoute: typeof TicketsRoute
     }
-    '/tickets_/$reference/nota': {
-      id: '/tickets_/$reference/nota'
-      path: '/tickets/$reference/nota'
+    '/tickets/$reference/nota': {
+      id: '/tickets/$reference/nota'
+      path: '/nota'
       fullPath: '/tickets/$reference/nota'
       preLoaderRoute: typeof TicketsReferenceNotaRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof TicketsReferenceRoute
     }
   }
 }
 
+interface TicketsReferenceRouteChildren {
+  TicketsReferenceNotaRoute: typeof TicketsReferenceNotaRoute
+}
+
+const TicketsReferenceRouteChildren: TicketsReferenceRouteChildren = {
+  TicketsReferenceNotaRoute: TicketsReferenceNotaRoute,
+}
+
+const TicketsReferenceRouteWithChildren =
+  TicketsReferenceRoute._addFileChildren(TicketsReferenceRouteChildren)
+
 interface TicketsRouteChildren {
-  TicketsReferenceRoute: typeof TicketsReferenceRoute
+  TicketsReferenceRoute: typeof TicketsReferenceRouteWithChildren
   TicketsIndexRoute: typeof TicketsIndexRoute
 }
 
 const TicketsRouteChildren: TicketsRouteChildren = {
-  TicketsReferenceRoute: TicketsReferenceRoute,
+  TicketsReferenceRoute: TicketsReferenceRouteWithChildren,
   TicketsIndexRoute: TicketsIndexRoute,
 }
 
@@ -336,7 +346,6 @@ const rootRouteChildren: RootRouteChildren = {
   TicketsRoute: TicketsRouteWithChildren,
   TwoStepRoute: TwoStepRoute,
   WhatsappRoute: WhatsappRoute,
-  TicketsReferenceNotaRoute: TicketsReferenceNotaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

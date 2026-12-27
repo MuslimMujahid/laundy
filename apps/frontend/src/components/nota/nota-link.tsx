@@ -21,6 +21,7 @@ export function NotaLink({ ticket, className, ...look }: NotaLinkProps) {
     <Link
       to="/tickets/$reference/nota"
       params={{ reference: ticket.reference }}
+      search={true}
       className={cn(buttonVariants(look), className)}
     >
       <PrinterIcon aria-hidden="true" />
