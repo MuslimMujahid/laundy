@@ -21,6 +21,12 @@ This is the single product reference for the pilot. Use the identifiers below in
 
 **Proposed controls.** Server approval for web-only transactions and a designated phone for hybrid transactions need review before live use. The nota is printed through the browser's own print window (NOTA-01). Customer lookup uses ticket details without requiring a customer account. At intake it also suggests customers who have been here before (IN-01).
 
+### Added on 27 December 2026
+
+**Confirmed by the project owner.** Three additions: more reports for the owner (REPORT-01), home pickup and home delivery that each shop can turn on or off (PICK-01, DELIV-01), and promos (PROMO-01). The project owner accepted every recommended rule and answer on the same day, so those sections are confirmed too. Nothing is specified or built yet.
+
+**Words.** Until now, "pickup" in this document meant the customer collecting laundry at the shop. It still does. The new services are always called **home pickup** (jemput) and **home delivery** (antar).
+
 ### Retained decisions
 
 The pilot covers mixed services, prices, totals and manual payment status. The earlier billing exclusion still covers payment processing and accounting. Shop Wi-Fi is available. For phone-only shops, one designated phone handles both payment and collection throughout the shift, including when online. The owner sets prices. A staff member may hold both counter and processing roles. A name and ticket number are required, a phone number is optional.
@@ -66,7 +72,7 @@ Counter and processing staff use an installed Android app. They must be able to 
 | Owner            | Set rates and review late work remotely                                                     | Existing prices remain intact and the owner can tell whether remote data is current |
 | Customer         | Leave mixed laundry and collect the complete order                                          | One reference and total cover the agreed work                                       |
 
-**Excluded from this pilot.** Partial collection, deposits, credit, online payment processing, accounting, delivery, multi-branch transfers, customer logins offline browser operations and any requirement for a permanent local server. Separate tickets at intake cover different pickup times. No automatic price changes on existing tickets.
+**Excluded from this pilot.** Partial collection, deposits, credit, online payment processing, accounting, multi-branch transfers, customer logins offline browser operations and any requirement for a permanent local server. Separate tickets at intake cover different pickup times. No automatic price changes on existing tickets. Delivery was excluded too, until the project owner asked for it on 27 December 2026 (PICK-01, DELIV-01).
 
 **P1 candidates.** Printing was one, until the project owner asked for a nota on 26 December 2026 (NOTA-01). A paper for the bag followed on 27 December 2026. Direct printing without the browser's print window, and more than one bag per order, are still candidates. Evaluate overdue notifications if owners miss delays despite the list. Do not add paid services as part of the pilot. Customer messages were excluded too, until the project owner asked for them on 26 December 2026 (MSG-01).
 
@@ -84,6 +90,18 @@ Counter and processing staff use an installed Android app. They must be able to 
 | Review overdue orders remotely | Owner                | Show how current the data is                                                                                                   |
 | Correct an order               | Owner                | At shop only, unpaid and uncollected, reason required                                                                          |
 | Cancel an order                | Counter staff, owner | At shop only, uncollected, reason required. If it was paid, how the money went back. Only the owner while the order is on hold |
+
+**Confirmed on 27 December 2026 by the project owner, for the additions of that day.**
+
+| Action                                                        | Who may perform it | Extra condition                                                             |
+| ------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------- |
+| See the reports                                               | Owner              | At the shop or elsewhere, read-only                                         |
+| Create or end a promo                                         | Owner              | At the shop or elsewhere, like prices. Existing tickets keep their discount |
+| Give a promo to an order                                      | Counter staff      | At intake, and only a promo that the owner created and that applies         |
+| Turn home pickup or home delivery on or off, and set the fees | Owner              | At the shop or elsewhere. Orders and requests that already exist go on      |
+| Take a home pickup request, and turn it into an order         | Counter staff      | At the shop                                                                 |
+| Send an order out, and record it as delivered or brought back | Counter staff      | Current authority. The conditions of OUT-01 apply before the order leaves   |
+| Switch an order between collection and home delivery          | Counter staff      | At the shop, unpaid and before it leaves                                    |
 
 **Proposed safeguards.** Require both the signed-in person's permission and the current transaction authority at the moment of action. A device alone grants no staff rights. Record the actor, device or browser session, time, old value, new value and reason for sensitive changes. Keep the remote order list read-only. Owner actions never bypass the collection restriction.
 
@@ -145,6 +163,26 @@ The owner sets rates. Staff enter quantities. Calculate each line from its quant
 **Confirmed pricing.** Use IDR with no minimum charge. Take the final weight at intake in steps of 0.01 kg. Require positive quantities and whole pieces. Reject excessive precision and provisional weights. Round each line once to the nearest rupiah, halves up, then sum. Example boundary check: 0.01 kg at Rp7,050/kg gives Rp70.50 before rounding and Rp71 billed.
 
 **Offline quotes.** Show the age of the last confirmed local rate list and honour that version. Block a line with no known rate. Test two phones with different versions using the example above. Save one Rp54,000 and one Rp57,000 ticket. Both totals must survive reconciliation unchanged.
+
+### PROMO-01 · Give a discount · P1 · Confirmed
+
+The owner creates promos, and counter staff choose one at intake. Staff can't type in a discount of their own, so every discount goes back to something the owner decided.
+
+**Confirmed rules.**
+
+- **What a promo is.** A name, and either a percentage or an amount in rupiah. It applies to the whole order or to chosen services. It may have a first and last day and a minimum amount for the services it applies to.
+- **At most one promo per order.** Staff see only those that apply now. Laundy never applies one by itself.
+- **How it is calculated.** Round each line as in RATE-01 and add the lines that the promo applies to. Take the percentage of that sum and round once to the nearest rupiah, halves up. A discount never lowers the delivery fee.
+- **Total = services − discount + delivery fee.** The total stays above Rp0. A promo that would bring it to Rp0 or less can't be chosen, so a payment always means that money came in.
+- **Fixed at intake.** The ticket keeps the promo's name, its terms and the discount. Changing or ending a promo never changes an existing ticket, and a new promo never applies to an older one. The day of intake on the shop's clock decides whether a promo is valid.
+- **Corrected weight.** The owner's correction (EXC-01) calculates the discount again with the terms from intake. If the right weight is below the minimum, the discount is removed. Both totals stay in the history.
+- **Where it shows.** On the ticket, and on the nota as its own line with its name. REPORT-01 adds up what each promo cost.
+
+**Example.** The Rp54,000 ticket from RATE-01 with "Promo Januari 10%" gets Rp5,400 off and totals Rp48,600. With home delivery for Rp10,000 it totals Rp58,600.
+
+**Acceptance.** End the promo and change a price. The ticket still totals Rp48,600. A request with an expired promo, a promo of another shop, a second promo or a discount that staff made up is refused, also when it is sent directly to the server.
+
+**Later.** Voucher codes, points, "the tenth wash is free", membership prices and promos for new customers. They need to know for certain who a customer is, and Laundy has no customer record (IN-01).
 
 ## 5. From drop-off to handover
 
@@ -231,6 +269,46 @@ Verify the ticket, check all lines and full payment, then confirm collection thr
 - **Lost ticket.** Two kinds of proof count: a photo or copy of the ticket that shows its reference, or an answered call or message to the phone number on the ticket. An identity card shows only a name, so it doesn't count.
 - **Dispute.** The owner settles it with the customer outside Laundy, then records how. Only then can the laundry be handed over.
 
+### PICK-01 · Fetch laundry from the customer · P1 · Confirmed
+
+A shop turns home pickup on only if it offers it. It is off for every shop at first. While it is off, nothing about it shows, except requests that are still open.
+
+**A request comes before the ticket.** A ticket needs its final weight at intake (RATE-01), and nobody can weigh laundry that is still at the customer's home. So staff first save a request, which has no price and no promised finish time.
+
+**Confirmed rules.**
+
+- **What a request holds.** Its own number, the customer's name, phone number, address, a note to find it, and the agreed day and time. Here the phone number is required.
+- **States.** Requested, then At the shop, then Became an order. Requested and At the shop can also end in Cancelled with a reason. At the shop means that the bag has arrived but isn't weighed. The request's number is written on the bag until then.
+- **Becoming an order.** Staff weigh the laundry and use the normal intake, filled in from the request. One request becomes at most one ticket, also after a retry. The ticket keeps the request's number.
+- **The price.** The customer learns the total after weighing, in the WhatsApp message for a new order (MSG-01) or by phone. Staff can't promise a total at the door.
+- **What needs attention.** Counter staff see today's requests, those whose time has passed, and bags that wait to be weighed. Requests never count as late orders.
+
+**Acceptance.** Save a request, bring in the bag, weigh it and create the ticket. Repeat the last step after a lost reply and find one ticket. A request without a phone number or address can't be saved. With home pickup off, a new request is refused.
+
+### DELIV-01 · Bring laundry to the customer · P1 · Confirmed
+
+A shop turns home delivery on separately from home pickup, because some shops offer only one. It is off for every shop at first. After it is turned off, no new order can have it, and existing ones are still delivered.
+
+**Confirmed rules.**
+
+- **Choice per order.** At intake the customer collects at the shop, or chooses home delivery with an address, a phone number and a planned day and time. An order that came by home pickup can still be collected at the shop.
+- **Fee.** The owner makes a short list of fees with names, such as "Up to 3 km, Rp5,000" or "Free". Staff choose one per order. It covers home pickup, home delivery or both. The ticket keeps the name and amount. Laundy calculates no distances.
+- **Before it leaves.** Every line is ready, the order is fully paid (from home by transfer or QRIS, not in cash at the door), nothing is on hold, and staff compared the reference with the bag. These are the conditions of OUT-01. Staff record who takes it, either a staff member or someone else by name, such as a courier service.
+- **Out for delivery.** This is a new state between Ready and Collected. Meanwhile nobody can collect, correct, cancel or reopen the order, or send it out a second time.
+- **How it ends.** Staff record **Delivered**, with the name of who received it. That is the one handover of OUT-01. Or they record **Brought back**, with a reason, and the order is Ready again. Laundy never decides this by itself after some time.
+- **Where it goes.** Only to the address on the order. After intake, staff change the address only after calling the phone number on the order. The history keeps the old one.
+- **Changing the choice.** Before payment and before it leaves, counter staff can switch between collection and delivery, and the total follows. This is an exception to EXC-01, where only the owner corrects an order. The history keeps who did it and both totals. After payment the total is fixed, so only a free delivery can be added, and Laundy gives no fee back.
+- **A hold while it is out.** Laundy can't stop a courier on the road. Staff call them. The order stays Out for delivery until the owner has settled the hold and staff have recorded what happened.
+- **Lateness.** The promised time stays the time when the laundry is finished (LATE-01). Ready orders for delivery have their own list, apart from those that wait for collection. One is late for delivery when its planned time has passed and it isn't delivered. The owner sees these separately from overdue orders.
+- **Messages and papers.** The WhatsApp message "ready" says that the laundry will be delivered instead of asking the customer to come. One more message says that it is on its way. The courier takes a slip with the reference, name, address, phone number and note, because the nota and the paper for the bag leave the phone number out.
+- **Addresses are personal data.** They stay at the shop. The owner's pages elsewhere, reports and logs don't show them. At intake Laundy suggests the address from the customer's earlier orders (IN-01).
+
+**The courier doesn't use Laundy at first.** Outside the shop only the owner has access (SEC-01). Counter staff therefore record the departure and the result at the shop. A courier's own page on a phone needs a new role and a new access rule, so it is better decided with the Android app.
+
+**Acceptance.** An unpaid, unfinished or held order can't leave. Send a paid order out, then try to collect it at the counter: refused. Record it as delivered twice, from two tabs: one handover. Bring one back and deliver it the next day: one handover, both trips in the history. A shop with home delivery off sees none of this and works as before.
+
+**Later.** Cash at the door, a courier's page, routes and maps, live location, a photo at the door, booking a courier service, and customers who order online.
+
 ## 6. Shared work and owner visibility
 
 ### OFF-01 · Share orders before internet returns · P0 · Confirmed
@@ -280,6 +358,33 @@ Store pending changes across an app restart. Repeating a change must not duplica
 
 **Acceptance.** At 13:50 the last snapshot contains an unfinished order due at 14:00. At 14:15 without an update, show the uncertainty. If one active phone remains online and another stops reporting, the online phone alone cannot establish that all changes arrived. Test with a separate owner phone using its own internet connection.
 
+### REPORT-01 · Show the owner how the shop is doing · P1 · Confirmed
+
+The daily payments (OWNER-01) answer one question: does the money match the drawer and the bank account? They stay as they are. The reports answer five more, for a day, a week from Monday, a month or chosen dates.
+
+| Question                  | What the owner sees                                                                                                                | Which orders count                                           |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| How much money came in?   | Received, given back and what is left, per day and by method, next to the period before                                            | Payments and refunds, on the day they were recorded          |
+| What did customers bring? | Number of orders and their value. Kilograms, pieces and amount for each service. Discounts and delivery fees apart                 | Orders taken in during the period, without cancelled ones    |
+| Who still has to pay?     | The unpaid amount now, by age, with those that are ready but not collected apart                                                   | Every unpaid order that isn't cancelled, whatever the period |
+| Do we keep our promises?  | How many orders were ready in time and how many weren't, how late those were, and how many promises were changed                   | Orders promised for the period, without cancelled ones       |
+| What should I look into?  | Cancellations, money given back, corrections, payments without a photo and discounts, each by staff member and with the references | What was recorded during the period                          |
+
+**Confirmed rules.**
+
+- **Two amounts that aren't the same.** Money received counts on the day of payment. The value of orders counts on the day of intake. An order from January that is paid in February is in both months, once in each report. The page always says which one it shows, and never adds them up.
+- **A past period can change.** An order that is cancelled later leaves the value of the month in which it came in. Money given back counts on the day it was given back, as in the daily payments.
+- **Fair comparison.** A period that isn't over is compared with the same number of days of the one before.
+- **It must add up.** The days add up to the period, and one day equals the daily payments page. The services minus discounts plus fees equal the value of the orders.
+- **Who sees it.** Only the owner, at the shop or elsewhere, read-only and for their own shop. No customer names, phone numbers or addresses, and elsewhere no written reasons. The rules for old and missing data in OWNER-01 apply, also after a restore.
+- **Income isn't profit.** Laundy doesn't know what the shop spends. The page says "received" and never "profit". Accounting stays excluded.
+
+**Everything except discounts, delivery fees and late deliveries comes from records that Laundy already keeps**, so the reports also cover the time before they existed.
+
+**Acceptance.** With synthetic orders over two months, including one paid a month after intake, one cancelled after payment, one unpaid and one late, every number equals a count by hand. Payments just before and just after midnight at the shop are on the right day. Counter staff, and the owner of another shop, are refused.
+
+**Later.** Download as a spreadsheet, work per employee for shops that pay by the kilogram, returning customers, busy hours, late deliveries, a summary on WhatsApp, and expenses. Each needs its own decision.
+
 ## 7. Information and protection
 
 The following is a proposed minimum record of the business events. It does not prescribe a database or framework.
@@ -292,6 +397,9 @@ The following is a proposed minimum record of the business events. It does not p
 | Rate              | Service, unit, amount, effective version                                                                    | Ticket retains the rate applied at intake                            |
 | Ticket            | Reference, customer name, optional phone, promise, intake, total, payment state, ready and collection times | One promise and one complete handover                                |
 | Service line      | Ticket reference, service, quantity, unit, original rate, amount, progress                                  | One unfinished line keeps the ticket out of Ready                    |
+| Promo             | Name, percentage or amount, services, days, minimum, author                                                 | Ticket retains the name, terms and discount applied at intake        |
+| Home pickup       | Number, name, phone, address, agreed time, state                                                            | One request becomes at most one ticket                               |
+| Home delivery     | Ticket, address, planned time, fee, each trip with who took it, and how it ended                            | One order is out at most once at a time and handed over once         |
 | Change history    | Unique change, actor, device or browser session, ticket, action, time, reason where relevant                | Retries preserve one effect and sensitive corrections remain visible |
 | Delivery status   | Local save, peer acknowledgement, online receipt, conflict                                                  | Never present a local save as confirmed elsewhere                    |
 
@@ -320,6 +428,9 @@ The 5-second sharing limit, 12-hour access limit and 2-minute warning are confir
 | OWNER-01                | With one-minute check-ins, two missed intervals flag incomplete coverage for an active phone                                               | Disconnect one phone and then the whole shop. Verify zero expected phones cause no alert |
 | AUTH-01, EXC-01         | Transfer requires both conditions. Phone loss pauses payment and pickup. Disputed or unverified release stays blocked                      | Transfer, restart, offline loss, paid correction and lost-ticket records                 |
 | SEC-01, SEC-02, REC-01  | Wrong roles and other providers cannot access protected work. A replacement restores confirmed records                                     | Access results and documented missing data                                               |
+| REPORT-01               | Every number equals a count by hand, and one day equals the daily payments page                                                            | Synthetic orders with the expected numbers written down first                            |
+| PROMO-01                | The Rp48,600 and Rp58,600 examples survive a changed price and an ended promo. Discounts that staff made up are refused                    | Old and new ticket breakdowns, denied requests                                           |
+| PICK-01, DELIV-01       | One request gives one ticket. No unpaid, unfinished or held order leaves, and none is handed over twice. A shop without them sees neither  | Racing tabs, trips and history, and a shop with both turned off                          |
 | USE-01                  | Staff can tell whether a change is local, shared or online without relying on colour                                                       | Observed counter walkthrough                                                             |
 
 Measure typical daily volume, peak simultaneous use and current owner calls before the pilot. Measure local delays separately from online recovery.
@@ -332,9 +443,12 @@ Measure typical daily volume, peak simultaneous use and current owner calls befo
 | ---------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | 0 · Independent trials | One browser with synthetic records for WEB-01 and WEB-02. Separately run OFF-01 on personal phones | §10 evidence for each available setup and outstanding compatibility gaps                                  |
 | 1 · Online shop        | Staff sign-in, rates, tickets, progress, counter permissions and owner dashboard                   | WEB-01, WEB-02, IN-01, RATE-01, FLOW-01, LATE-01, PAY-01, OUT-01, EXC-01, OWNER-01 and web AUTH-02 checks |
+| 1B · Additions         | REPORT-01, then PROMO-01, then PICK-01 and DELIV-01. Web-only shops first                          | Their §8 checks, and the stage 1 checks again because totals and handovers change                         |
 | 2 · Android shop       | Mobile journey, enrolled devices, offline sharing, authority transfer and recovery                 | AND-01, AND-02, OFF-01, OFF-02, AUTH-01, SEC-02 and SYNC-01 plus stage 1 business checks on phones        |
 | 3 · Hybrid shop        | Shared records, controlled transitions and incomplete coverage                                     | MIX-01, AUTH-02, SYNC-01 and OWNER-01 pass under network interruption and competing requests              |
 | 4 · Second provider    | Separate data, repeatable setup, support and upgrade process                                       | Verify provider isolation, recovery and actual running costs                                              |
+
+**Why 1B has this order.** Reports need no new records and change nothing at the counter. Promos change how a total is made, which delivery fees then use too. Home pickup and delivery change the handover, which has the highest risk. Building 1B before stage 2 means that the Android app is built once with these rules. It doesn't replace the approval that stage 2 needs.
 
 **Before any live use**, pass SEC-01, REC-01 and USE-01 plus all §8 checks applicable to that setup. Resolve its §11 blockers. Test cross-provider isolation even for the first provider. Web-only trials require no Android inventory.
 

@@ -11,7 +11,7 @@ import { describedBy, type FieldProps } from "./field-props";
 type TextFieldProps = FieldProps & {
   label: string;
   hint?: ReactNode;
-  type?: "text" | "tel" | "email" | "password";
+  type?: "text" | "tel" | "email" | "password" | "date";
   inputMode?: "numeric";
   /** What the browser may fill in. By default nothing, on a shared computer. */
   autoComplete?: "off" | "new-password" | "current-password" | "one-time-code";

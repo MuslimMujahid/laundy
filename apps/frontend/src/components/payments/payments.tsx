@@ -1,23 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { useRef } from "react";
-import { Loading } from "@/components/brand/loading";
 import { toDays } from "@/components/forms/calendar-days";
-import { LoadFailure } from "@/components/shop/load-failure";
-import { Page } from "@/components/shop/page";
-import { RecoveryNotice } from "@/components/shop/recovery-notice";
-import { StaleNotice } from "@/components/shop/stale-notice";
+import { FiguresPage } from "@/components/shop/figures-page";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
-import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
-import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { isRefused } from "@/lib/services/api/api";
 import type { DailyPayments } from "@/lib/services/api/payments/payments.api";
 import { dailyPaymentsQueryOptions } from "@/lib/services/api/payments/payments.queries";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { cn } from "@/lib/utils/cn";
-import { formatShopTime } from "@/lib/utils/shop-time";
 import { PaymentList } from "./payment-list";
 import { PaymentTotals } from "./payment-totals";
 import { RefundList } from "./refund-list";
@@ -29,83 +21,31 @@ type PaymentsProps = {
 };
 
 /** What was paid on a day, to compare with the drawer and the bank account. */
-export function Payments({
-  session: { membershipId, shop, recoveries, context },
-  day,
-}: PaymentsProps) {
+export function Payments({ session, day }: PaymentsProps) {
+  const { membershipId, shop, context } = session;
   const query = useQuery(dailyPaymentsQueryOptions({ membershipId, day }));
-  const isOnline = useIsOnline();
-  const contentRef = useRef<HTMLElement>(null);
-  const focusHandlers = useFocusRecovery(contentRef);
-  const { timeZone } = shop;
 
   // A refusal such as 403 replaces what was shown.
   const daily = isRefused(query.error) ? undefined : query.data?.data;
 
   return (
-    <section
-      ref={contentRef}
-      aria-labelledby="payments-title"
-      tabIndex={-1}
-      className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-      {...focusHandlers}
+    <FiguresPage
+      title="Payments"
+      subject="the payments"
+      session={session}
+      takenAt={daily?.takenAt}
+      query={query}
+      nav={<DayLinks shownDay={daily?.day ?? day} today={daily?.today} />}
     >
-      <Page className="max-w-360 gap-4 lg:gap-6 lg:py-9">
-        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
-          <h1 id="payments-title" className="text-2xl font-bold lg:text-3xl">
-            Payments
-          </h1>
-          {daily ? (
-            <p className="text-muted-foreground">
-              Checked {formatShopTime(daily.takenAt, timeZone)}
-            </p>
-          ) : null}
-        </div>
-
-        <DayLinks shownDay={daily?.day ?? day} today={daily?.today} />
-
-        {daily && (!isOnline || query.isError) ? (
-          <StaleNotice
-            confirmedAt={Date.parse(daily.takenAt)}
-            timeZone={timeZone}
-          />
-        ) : null}
-
-        <RecoveryNotice recoveries={recoveries} timeZone={timeZone} />
-
-        {shop.operatingMode === "web" ? null : (
-          <Alert role="note">
-            <AlertTitle>Payments on phones may be missing</AlertTitle>
-            <AlertDescription>
-              Phones in the shop can work without the internet. What they
-              haven&apos;t sent yet isn&apos;t in these totals.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {daily ? (
-          <Day
-            daily={daily}
-            timeZone={timeZone}
-            isAtShop={context === "shop"}
-            membershipId={membershipId}
-          />
-        ) : null}
-
-        {!daily && (query.isError || !isOnline) ? (
-          <LoadFailure
-            title="Couldn't load the payments"
-            error={query.error}
-            isRetrying={query.isFetching}
-            onRetry={() => void query.refetch()}
-          />
-        ) : null}
-
-        {!daily && !query.isError && isOnline ? (
-          <Loading>Loading the payments…</Loading>
-        ) : null}
-      </Page>
-    </section>
+      {daily ? (
+        <Day
+          daily={daily}
+          timeZone={shop.timeZone}
+          isAtShop={context === "shop"}
+          membershipId={membershipId}
+        />
+      ) : null}
+    </FiguresPage>
   );
 }
 

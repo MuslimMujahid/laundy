@@ -14,6 +14,7 @@ import { WhatsappModule } from './infra/whatsapp';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { RatesModule } from './modules/rates/rates.module';
 import { RecoveryModule } from './modules/recovery/recovery.module';
+import { ReportsModule } from './modules/reports/reports.module';
 import { SecondFactorModule } from './modules/second-factor/second-factor.module';
 import { ShopComputersModule } from './modules/shop-computers/shop-computers.module';
 import { ShopDetailsModule } from './modules/shop-details/shop-details.module';
@@ -155,6 +156,7 @@ function preventCaching(
     PaymentsModule,
     RatesModule,
     RecoveryModule,
+    ReportsModule,
     StaffModule,
     TicketsModule,
     MessagesModule,

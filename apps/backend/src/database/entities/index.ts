@@ -9,3 +9,4 @@ export * from './recovery.entity';
 export * from './payment.entity';
 export * from './message.entity';
 export * from './shop-details.entity';
+export * from './report.entity';

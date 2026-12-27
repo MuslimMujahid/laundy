@@ -146,9 +146,9 @@ export function ShopHeader({
               {isOwner ? (
                 <>
                   <PageLink to="/payments">Payments</PageLink>
+                  <PageLink to="/reports">Reports</PageLink>
                   <PageLink to="/prices">Prices</PageLink>
                   <PageLink to="/staff">Staff</PageLink>
-                  <PageLink to="/computers">Computers</PageLink>
                 </>
               ) : null}
               {isCounterStaff ? (
@@ -193,7 +193,7 @@ const CURRENT_PAGE =
   "data-[status=active]:font-semibold data-[status=active]:text-primary lg:data-[status=active]:border-primary lg:data-[status=active]:text-current";
 
 type PageLinkProps = {
-  to: "/" | "/payments" | "/prices" | "/staff" | "/computers" | "/two-step";
+  to: "/" | "/payments" | "/reports" | "/prices" | "/staff";
   children: ReactNode;
 };
 
@@ -318,6 +318,16 @@ function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
           }}
         >
           {details?.data.version === 0 ? "Set up shop details" : "Shop details"}
+        </Link>
+        <Link
+          to="/computers"
+          className={cn(MENU_ITEM, "lg:py-1 lg:font-semibold")}
+          onClick={() => {
+            setIsOpen(false);
+            onChoose();
+          }}
+        >
+          Computers
         </Link>
         <Link
           to="/whatsapp"
