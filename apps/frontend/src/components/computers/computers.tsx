@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { Loading } from "@/components/brand/loading";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
 import { Page, Panel } from "@/components/shop/page";
@@ -74,7 +75,7 @@ export function Computers({
         ) : null}
 
         {!computers && !hasFailed && isOnline ? (
-          <p aria-busy="true">Loading computers…</p>
+          <Loading>Loading computers…</Loading>
         ) : null}
 
         {computers && (!isOnline || query.isError) ? (

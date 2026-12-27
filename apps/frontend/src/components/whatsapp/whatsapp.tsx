@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { Loading } from "@/components/brand/loading";
 import { ConfirmPanel } from "@/components/forms/confirm-panel";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { Page, Panel } from "@/components/shop/page";
@@ -193,7 +194,7 @@ export function Whatsapp({ session: { membershipId, shop } }: WhatsappProps) {
         ) : null}
 
         {!status && !hasFailed && isOnline ? (
-          <p aria-busy="true">Asking WhatsApp…</p>
+          <Loading>Asking WhatsApp…</Loading>
         ) : null}
       </Page>
     </section>

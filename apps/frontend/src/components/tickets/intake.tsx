@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { Loading } from "@/components/brand/loading";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -143,7 +144,7 @@ export function Intake({ shop, membershipId }: IntakeProps) {
         <div className="flex flex-col gap-4 px-4 pt-9 pb-6 lg:soft-card lg:p-10">
           <h1 className="text-2xl font-bold lg:text-3xl">New ticket</h1>
           {showForm && ratesQuery.isPending ? (
-            <p aria-busy="true">Loading rates…</p>
+            <Loading>Loading rates…</Loading>
           ) : null}
         </div>
       )}

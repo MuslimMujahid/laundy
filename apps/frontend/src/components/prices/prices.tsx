@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef, type ReactNode } from "react";
+import { Loading } from "@/components/brand/loading";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
 import { Page } from "@/components/shop/page";
@@ -72,7 +73,7 @@ export function Prices({ membershipId, timeZone }: PricesProps) {
                 onRetry={() => void priceQuery.refetch()}
               />
             ) : (
-              <p aria-busy="true">Loading prices…</p>
+              <Loading>Loading prices…</Loading>
             )}
           </>
         )}

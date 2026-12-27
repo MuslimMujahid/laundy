@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useRef } from "react";
+import { Loading } from "@/components/brand/loading";
 import { toDays } from "@/components/forms/calendar-days";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { Page } from "@/components/shop/page";
@@ -101,7 +102,7 @@ export function Payments({
         ) : null}
 
         {!daily && !query.isError && isOnline ? (
-          <p aria-busy="true">Loading the payments…</p>
+          <Loading>Loading the payments…</Loading>
         ) : null}
       </Page>
     </section>

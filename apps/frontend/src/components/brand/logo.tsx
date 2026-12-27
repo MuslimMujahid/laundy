@@ -4,18 +4,24 @@ type LogoProps = {
   /** The butter bar would disappear on a butter surface. */
   surface?: "white" | "butter";
   className?: string;
+  /** For the two blue bubbles. */
+  bubbleClassName?: string;
 };
 
 /**
  * A bar of soap with the name pressed into it. Drawn in `laundy-logo.figcraft`.
  * Decoration: what is around it says where it leads, or what the page is.
  */
-export function Logo({ surface = "white", className }: LogoProps) {
+export function Logo({
+  surface = "white",
+  className,
+  bubbleClassName,
+}: LogoProps) {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 740 330"
-      className={cn("w-auto", className)}
+      className={cn("w-auto overflow-visible", className)}
     >
       <path
         className={surface === "butter" ? "fill-card" : "fill-brand"}
@@ -27,8 +33,8 @@ export function Logo({ surface = "white", className }: LogoProps) {
         d="M98.8,117c0,-7 5.6,-12.6 12.6,-12.6c7,0 12.6,5.6 12.6,12.6v84.6h0.1c0.7,4.8 4.8,8.6 9.8,8.6h1.3v0c6.4,0.2 11.5,5.5 11.5,11.9c0,6.4 -5.1,11.7 -11.5,11.9v0h-4.5v0c-17.7,-0.2 -31.9,-14.7 -31.9,-32.4zM154.6,189c0,-24.9 20.1,-45 45,-45h32.4c7,0 12.6,5.6 12.6,12.6v64.8c0,7 -5.6,12.6 -12.6,12.6h-32.4c-24.9,0 -45,-20.1 -45,-45zM198.3,167.9c-11.7,0 -21.1,9.5 -21.1,21.2c0,11.7 9.5,21.2 21.1,21.2c11.7,0 21.2,-9.5 21.2,-21.2c0,-11.7 -9.5,-21.2 -21.2,-21.2zM257.2,157.5c0,-7 5.6,-12.6 12.6,-12.6c7,0 12.6,5.6 12.6,12.6v34.2c0,9.4 7.7,17.1 17.1,17.1c9.4,0 17.1,-7.7 17.1,-17.1v-34.2c0,-7 5.6,-12.6 12.6,-12.6c7,0 12.6,5.6 12.6,12.6v63.9c0,7 -5.6,12.6 -12.6,12.6h-29.7c-23.4,0 -42.3,-18.9 -42.3,-42.3zM439,221.4c0,7 -5.6,12.6 -12.6,12.6c-7,0 -12.6,-5.6 -12.6,-12.6v-34.2c0,-9.4 -7.7,-17.1 -17.1,-17.1c-9.4,0 -17.1,7.7 -17.1,17.1v34.2c0,7 -5.6,12.6 -12.6,12.6c-7,0 -12.6,-5.6 -12.6,-12.6v-63.9c0,-7 5.6,-12.6 12.6,-12.6h29.7c23.4,0 42.3,18.9 42.3,42.3zM448,189c0,-24.9 20.1,-45 45,-45c7.1,0 13.8,1.6 19.8,4.6v-31.6c0,-7 5.6,-12.6 12.6,-12.6c7,0 12.6,5.6 12.6,12.6v104.4c0,7 -5.6,12.6 -12.6,12.6h-32.4c-24.9,0 -45,-20.1 -45,-45zM491.7,167.9c-11.7,0 -21.2,9.5 -21.2,21.2c0,11.7 9.5,21.2 21.2,21.2c11.7,0 21.1,-9.5 21.1,-21.2c0,-11.7 -9.5,-21.2 -21.1,-21.2zM550.6,157.5c0,-7 5.6,-12.6 12.6,-12.6c7,0 12.6,5.6 12.6,12.6v34.2c0,9.4 7.7,17.1 17.1,17.1c9.4,0 17.1,-7.7 17.1,-17.1v-34.2c0,-7 5.6,-12.6 12.6,-12.6c7,0 12.6,5.6 12.6,12.6v78.3c0,22.8 -18.6,41.4 -41.4,41.4c-13.6,0 -25.6,-6.5 -33.2,-16.6l0,0c-1.6,-2.1 -2.5,-4.7 -2.5,-7.5c0,-7 5.6,-12.6 12.6,-12.6c4.2,0 7.9,2 10.2,5.2c3,3.9 7.6,6.4 12.9,6.4c8.9,0 16.2,-7.3 16.2,-16.2v-5.4c-5.2,2.3 -11,3.6 -17.1,3.6c-23.4,0 -42.3,-18.9 -42.3,-42.3z"
       />
       <g className="fill-primary">
-        <circle cx="676" cy="68" r="54" />
-        <circle cx="583" cy="17" r="17" />
+        <circle className={bubbleClassName} cx="676" cy="68" r="54" />
+        <circle className={bubbleClassName} cx="583" cy="17" r="17" />
       </g>
     </svg>
   );

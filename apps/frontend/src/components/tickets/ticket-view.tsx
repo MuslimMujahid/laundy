@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { Loading } from "@/components/brand/loading";
 import { StaleNotice } from "@/components/shop/stale-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
@@ -64,9 +65,9 @@ export function TicketView({ reference, ...person }: TicketViewProps) {
   }
 
   return (
-    <p aria-busy="true">
+    <Loading>
       {isOnline ? "Loading ticket…" : "Disconnected. Waiting for the network…"}
-    </p>
+    </Loading>
   );
 }
 

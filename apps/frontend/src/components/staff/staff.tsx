@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeftIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { Loading } from "@/components/brand/loading";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { Page, Panel } from "@/components/shop/page";
 import { StaleNotice } from "@/components/shop/stale-notice";
@@ -82,7 +83,7 @@ export function Staff({ membershipId, hasSecondFactor, timeZone }: StaffProps) {
             onRetry={() => void staffQuery.refetch()}
           />
         ) : (
-          <p aria-busy="true">Loading staff…</p>
+          <Loading>Loading staff…</Loading>
         )}
       </Page>
     );

@@ -19,6 +19,8 @@ const MENU_ITEM = `${FOCUS} flex min-h-14 w-full cursor-pointer items-center bor
 type ShopHeaderProps = {
   /** Unknown while it loads, and for someone without access. */
   session: ShopSession | undefined;
+  /** The logo is in the middle of the page then, and not up here as well. */
+  isOpening: boolean;
   isSigningOut: boolean;
   onSignOut: () => void;
   /** Whether phones show the search field, which only fits above a list. */
@@ -27,6 +29,7 @@ type ShopHeaderProps = {
 
 export function ShopHeader({
   session,
+  isOpening,
   isSigningOut,
   onSignOut,
   hasSearchRow,
@@ -72,7 +75,7 @@ export function ShopHeader({
         aria-label="Laundy, start page"
         className={cn(FOCUS, "rounded-sm py-2.5 lg:py-0")}
       >
-        <Logo className="h-10 lg:h-11.5" />
+        <Logo className={cn("h-10 lg:h-11.5", isOpening && "invisible")} />
       </Link>
       {session ? (
         <p className="hidden min-w-0 truncate font-medium text-muted-foreground xl:block">

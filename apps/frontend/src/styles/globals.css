@@ -221,6 +221,20 @@
   pointer-events: none;
 }
 
+/* For where a clear bubble would disappear, such as on white. */
+@utility bubble-blue {
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 28%,
+    white 0 12%,
+    color-mix(in srgb, var(--primary) 12%, white) 34%,
+    color-mix(in srgb, var(--primary) 20%, white) 64%,
+    color-mix(in srgb, var(--primary) 42%, white) 100%
+  );
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 30%, white);
+  pointer-events: none;
+}
+
 /* White foam along the lower edge. It hangs 1.625rem over what comes next. */
 @utility foam-edge {
   &::after {
@@ -234,4 +248,71 @@
     );
     pointer-events: none;
   }
+}
+
+/*
+ * The loading logo: the soap bobs, its blue bubble swells, and other bubbles
+ * rise from behind it and pop. Only `transform` and `opacity` change, so that
+ * it stays smooth while the browser is busy with loading.
+ */
+@theme {
+  --animate-appear: appear 0.3s 0.2s ease-out both;
+  --animate-bob: bob 2.4s ease-in-out infinite;
+  --animate-swell: swell 2.4s ease-in-out infinite;
+
+  /* Late, so that a page which is there at once doesn't flash. */
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes bob {
+    0%,
+    100% {
+      transform: translateY(3%) rotate(-1.5deg) scale(1.02, 0.98);
+    }
+    50% {
+      transform: translateY(-4%) rotate(1.5deg) scale(0.99, 1.02);
+    }
+  }
+
+  @keyframes swell {
+    0%,
+    100% {
+      transform: scale(0.84);
+    }
+    45% {
+      transform: scale(1.08);
+    }
+    60% {
+      transform: scale(1.02);
+    }
+  }
+
+  @keyframes rise {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0) scale(0.3);
+    }
+    18% {
+      opacity: 1;
+    }
+    45% {
+      transform: translate(18%, -150%) scale(0.8);
+    }
+    86% {
+      opacity: 1;
+      transform: translate(-14%, -290%) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-10%, -330%) scale(1.45);
+    }
+  }
+}
+
+/* Inline, because each bubble has its own delay. */
+@theme inline {
+  --animate-rise: rise 3.2s var(--rise-delay, 0s) linear infinite both;
 }

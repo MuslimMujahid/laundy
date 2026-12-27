@@ -1,4 +1,8 @@
-import { focusManager, QueryClientProvider } from "@tanstack/react-query";
+import {
+  focusManager,
+  onlineManager,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -130,10 +134,11 @@ beforeEach(() => {
 afterEach(() => {
   api.defaults.adapter = originalAdapter;
   focusManager.setFocused(undefined);
+  onlineManager.setOnline(true);
   vi.restoreAllMocks();
 });
 
-async function openTicket() {
+function renderTicket() {
   const queryClient = createQueryClient();
 
   queryClient.setDefaultOptions({ queries: { retry: false } });
@@ -163,7 +168,10 @@ async function openTicket() {
       <RouterProvider router={router as never} />
     </QueryClientProvider>,
   );
+}
 
+async function openTicket() {
+  renderTicket();
   await screen.findByText("Ibu Sari");
 }
 
@@ -305,6 +313,20 @@ describe("returning to a tab", () => {
     await screen.findByText("No ticket has the reference W-0001");
     expect(document.body.textContent).not.toContain("Ibu Sari");
   });
+});
+
+it("021 A7: says what it waits for while the app opens", async () => {
+  onlineManager.setOnline(false);
+  renderTicket();
+
+  await screen.findByText("Disconnected. Waiting for the network…");
+  // Whoever has to go can still leave.
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+
+  act(() => onlineManager.setOnline(true));
+
+  await screen.findByText("Ibu Sari");
+  expect(screen.queryByText(/Waiting for the network/)).toBeNull();
 });
 
 describe("signing out", () => {

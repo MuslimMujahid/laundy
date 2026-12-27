@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Loading } from "@/components/brand/loading";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { Page } from "@/components/shop/page";
 import { RecoveryNotice } from "@/components/shop/recovery-notice";
@@ -134,9 +135,7 @@ export function Overview({
           />
         ) : null}
 
-        {!snapshot && !hasFailed ? (
-          <p aria-busy="true">Loading the lists…</p>
-        ) : null}
+        {!snapshot && !hasFailed ? <Loading>Loading the lists…</Loading> : null}
 
         {reading ? (
           <div

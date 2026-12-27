@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { Loading } from "@/components/brand/loading";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { usePasswordLinkToken } from "@/lib/hooks/use-password-link-token";
@@ -12,7 +13,7 @@ export function SetPassword() {
   const token = usePasswordLinkToken();
 
   if (token === undefined) {
-    return <p aria-busy="true">Loading…</p>;
+    return <Loading>Loading…</Loading>;
   }
 
   if (token === null) {

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { Loading } from "@/components/brand/loading";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export function TwoStep({ session }: TwoStepProps) {
     <>
       <h1 className="text-2xl font-bold lg:text-3xl">Two-step sign-in</h1>
       {query.isPending && query.errorUpdateCount === 0 ? (
-        <p aria-busy="true">Loading…</p>
+        <Loading>Loading…</Loading>
       ) : null}
 
       {!status && query.errorUpdateCount > 0 ? (

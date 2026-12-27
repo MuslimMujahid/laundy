@@ -3,9 +3,11 @@ import { useState, type ReactNode } from "react";
 import { AccessRefused } from "./access-refused";
 import { Page } from "./page";
 import { ShopHeader } from "./shop-header";
+import { Loading } from "@/components/brand/loading";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useIdleSignOut } from "@/lib/hooks/use-idle-sign-out";
+import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useLeaveShop } from "@/lib/hooks/use-leave-shop";
 import { getErrorStatus, toApiError } from "@/lib/services/api/api";
 import { useSignOut } from "@/lib/services/api/auth/auth.queries";
@@ -40,6 +42,7 @@ export function ShopLayout({
     sessionQuery.data?.data.membershipId,
   );
 
+  const isOnline = useIsOnline();
   const signOut = useSignOut();
   const refusal = getRefusal();
 
@@ -49,6 +52,7 @@ export function ShopLayout({
 
   const isRefused = refusal !== null;
   const session = isRefused ? undefined : sessionQuery.data?.data;
+  const isOpening = sessionQuery.isPending && !isRefused;
 
   // Off while leaving, or it would report that someone is still here.
   const idleMinutes = isLeaving ? null : (session?.idleMinutes ?? null);
@@ -91,6 +95,7 @@ export function ShopLayout({
     <div className="flex min-h-dvh flex-col">
       <ShopHeader
         session={session}
+        isOpening={isOpening}
         hasSearchRow={hasSearchRow}
         isSigningOut={signOut.isPending}
         onSignOut={endSession}
@@ -133,10 +138,10 @@ export function ShopLayout({
           </Page>
         ) : null}
 
-        {sessionQuery.isPending && !isRefused ? (
-          <Page>
-            <p aria-busy="true">Loading…</p>
-          </Page>
+        {isOpening ? (
+          <Loading isWholePage>
+            {isOnline ? "Loading…" : "Disconnected. Waiting for the network…"}
+          </Loading>
         ) : null}
       </main>
       {isWarning ? (

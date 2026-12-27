@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Loading } from "@/components/brand/loading";
 import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useNow } from "@/lib/hooks/use-now";
@@ -184,9 +185,7 @@ export function TicketList({
       ) : null}
 
       {!pages && !hasFailed && isOnline ? (
-        <p aria-busy="true" className="px-4 py-6 sm:px-6">
-          Loading tickets…
-        </p>
+        <Loading>Loading tickets…</Loading>
       ) : null}
     </TicketSection>
   );
