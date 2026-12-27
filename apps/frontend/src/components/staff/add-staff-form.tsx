@@ -2,6 +2,7 @@ import { z } from "zod";
 import { FormFrame, type FormFrameProps } from "@/components/forms/form-frame";
 import { TextField } from "@/components/forms/text-field";
 import { useAppForm } from "@/lib/hooks/forms";
+import { t, textKey } from "@/lib/i18n";
 import type { StaffRole } from "@/lib/services/api/shop/shop.api";
 import { RolesField } from "./roles-field";
 import { rolesSchema } from "./staff-roles";
@@ -10,12 +11,12 @@ const addStaffSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, "Enter their name")
-    .max(100, "Use at most 100 characters"),
+    .min(1, textKey("Enter their name"))
+    .max(100, textKey("Use at most 100 characters")),
   // The browser already leaves out spaces around an email address.
   email: z
-    .email("Enter an email address")
-    .max(254, "Use at most 254 characters"),
+    .email(textKey("Enter an email address"))
+    .max(254, textKey("Use at most 254 characters")),
   roles: rolesSchema,
 });
 
@@ -34,8 +35,8 @@ export function AddStaffForm({ onSubmit, ...frame }: AddStaffFormProps) {
 
   return (
     <FormFrame
-      title="Add someone"
-      submitLabel="Add"
+      title={t("Add someone")}
+      submitLabel={t("Add")}
       onSubmit={() => void form.handleSubmit()}
       {...frame}
     >
@@ -43,8 +44,10 @@ export function AddStaffForm({ onSubmit, ...frame }: AddStaffFormProps) {
         {(field) => (
           <TextField
             id="staff-name"
-            label="Name"
-            hint="Shown next to everything they record. It can't be changed later."
+            label={t("Name")}
+            hint={t(
+              "Shown next to everything they record. It can't be changed later.",
+            )}
             autoFocus
             value={field.state.value}
             errors={field.state.meta.errors}
@@ -58,8 +61,8 @@ export function AddStaffForm({ onSubmit, ...frame }: AddStaffFormProps) {
           <TextField
             id="staff-email"
             type="email"
-            label="Email address"
-            hint="They sign in with it. Laundy doesn't send them anything."
+            label={t("Email address")}
+            hint={t("They sign in with it. Laundy doesn't send them anything.")}
             value={field.state.value}
             errors={field.state.meta.errors}
             onBlur={field.handleBlur}

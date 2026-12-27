@@ -11,6 +11,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { RadioGroup } from "@/components/ui/radio-group";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 import { useNow } from "@/lib/hooks/use-now";
 import {
@@ -19,6 +20,7 @@ import {
   getZonePlace,
   shopDateFromNow,
   shopTimeToInstant,
+  toClockText,
 } from "@/lib/utils/shop-time";
 import {
   describePromiseTime,
@@ -59,7 +61,11 @@ export function PromiseField({
       : [
           {
             value: current,
-            label: `Keep ${describePromiseTime(current, timeZone, now, { inSentence: true })}`,
+            label: t("Keep {time}", {
+              time: describePromiseTime(current, timeZone, now, {
+                inSentence: true,
+              }),
+            }),
           },
           ...usualTimes.filter((time) => time.value !== current).slice(0, 2),
         ];
@@ -81,7 +87,7 @@ export function PromiseField({
   return (
     <FieldSet className="gap-3">
       <FieldLegend id={`${id}-legend`} variant={legendVariant}>
-        Promised for
+        {t("Promised for")}
       </FieldLegend>
       <RadioGroup
         aria-labelledby={`${id}-legend`}
@@ -101,27 +107,34 @@ export function PromiseField({
         }}
         onBlur={onBlur}
       >
-        {[...options, { value: OTHER, label: "Other time" }].map((option) => (
-          <RadioPrimitive.Root
-            key={option.value}
-            value={option.value}
-            className={cn(
-              RADIO_BUTTON,
-              "min-h-11 px-4 py-1.5 text-center leading-tight whitespace-normal",
-              // Fills the row that it would otherwise be alone in.
-              option.value === OTHER &&
-                options.length % 2 === 0 &&
-                "col-span-2",
-            )}
-          >
-            {option.label}
-          </RadioPrimitive.Root>
-        ))}
+        {[...options, { value: OTHER, label: t("Other time") }].map(
+          (option) => (
+            <RadioPrimitive.Root
+              key={option.value}
+              value={option.value}
+              className={cn(
+                RADIO_BUTTON,
+                "min-h-11 px-4 py-1.5 text-center leading-tight whitespace-normal",
+                // Fills the row that it would otherwise be alone in.
+                option.value === OTHER &&
+                  options.length % 2 === 0 &&
+                  "col-span-2",
+              )}
+            >
+              {option.label}
+            </RadioPrimitive.Root>
+          ),
+        )}
       </RadioGroup>
       {instant ? (
         <FieldDescription id={dateId} className="text-base">
-          {formatShopDate(instant.getTime(), timeZone, { withYear: true })},{" "}
-          {formatShopClock(instant.getTime(), timeZone)} ({place} time)
+          {t("{date}, {time} ({place} time)", {
+            date: formatShopDate(instant.getTime(), timeZone, {
+              withYear: true,
+            }),
+            time: formatShopClock(instant.getTime(), timeZone),
+            place,
+          })}
         </FieldDescription>
       ) : null}
       {isOther ? (
@@ -157,7 +170,7 @@ function OtherTime({
   onChange,
 }: OtherTimeProps) {
   const [day = "", time = ""] = value.split("T");
-  const [timeText, setTimeText] = useState(time);
+  const [timeText, setTimeText] = useState(toClockText(time));
 
   const update = (newDay: string, newTimeText: string) =>
     onChange(`${newDay}T${parseClockTime(newTimeText) ?? ""}`);
@@ -174,14 +187,14 @@ function OtherTime({
       <div className="@lg/field-group:w-56 @lg/field-group:border-l @lg/field-group:pt-2 @lg/field-group:pl-6">
         <TextField
           id={`${id}-time`}
-          label="Time"
-          hint={`Shop time (${place}), such as 14:30`}
+          label={t("Time")}
+          hint={t("Shop time ({place}), such as 14:30", { place })}
           value={timeText}
           isInvalid={errorId !== undefined && !parseClockTime(timeText)}
           errorId={errorId}
           errors={[]}
           onBlur={() => {
-            setTimeText((text) => parseClockTime(text) ?? text);
+            setTimeText((text) => toClockText(parseClockTime(text) ?? text));
             onBlur();
           }}
           onChange={(text) => {

@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from "react";
 import { ConfirmPanel } from "@/components/forms/confirm-panel";
 import { Button } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
+import { t } from "@/lib/i18n";
 import type { ShopComputer } from "@/lib/services/api/computers/computers.api";
 import { formatShopTime } from "@/lib/utils/shop-time";
 
@@ -36,6 +37,16 @@ export function ComputerItem({
   const itemRef = useRef<HTMLLIElement>(null);
   const focusHandlers = useFocusRecovery(itemRef);
 
+  const describeRemoval = (at: string) => {
+    const time = formatShopTime(at, timeZone);
+
+    return removedBy
+      ? t("Removed {time} by {name}", { time, name: removedBy })
+      : t("Removed {time} because the records came back from a backup", {
+          time,
+        });
+  };
+
   return (
     <li
       ref={itemRef}
@@ -48,45 +59,40 @@ export function ComputerItem({
         <div className="min-w-0">
           <p className="text-lg font-semibold break-words">
             {name}
-            {isCurrent ? ". You are using this one" : null}
+            {isCurrent ? `. ${t("You are using this one")}` : null}
           </p>
           <p className="mt-0.5 text-muted-foreground">
-            Registered {formatShopTime(registeredAt, timeZone)} by{" "}
-            {registeredBy}
-            {removedAt ? (
-              <>
-                . Removed {formatShopTime(removedAt, timeZone)}{" "}
-                {removedBy
-                  ? `by ${removedBy}`
-                  : "because the records came back from a backup"}
-              </>
-            ) : null}
+            {t("Registered {time} by {name}", {
+              time: formatShopTime(registeredAt, timeZone),
+              name: registeredBy,
+            })}
+            {removedAt ? `. ${describeRemoval(removedAt)}` : null}
           </p>
         </div>
         {removedAt || isConfirming ? null : (
           <Button
             variant="outline"
-            aria-label={`Remove ${name}`}
+            aria-label={t("Remove {name}", { name })}
             onClick={() => onConfirm(true)}
           >
-            Remove
+            {t("Remove")}
           </Button>
         )}
       </div>
 
       {isConfirming && !removedAt ? (
         <ConfirmPanel
-          title={`Remove ${name}?`}
-          confirmLabel="Yes, remove"
+          title={t("Remove {name}?", { name })}
+          confirmLabel={t("Yes, remove")}
           blockedReason={blockedReason}
           className="bg-destructive-soft"
           onCancel={() => onConfirm(false)}
           onConfirm={onRemove}
         >
           {isCurrent
-            ? "You are using it, so you lose access too. "
-            : "Whoever is working on it loses access at once. "}
-          Nobody can work on it until an owner registers it again.
+            ? t("You are using it, so you lose access too.")
+            : t("Whoever is working on it loses access at once.")}{" "}
+          {t("Nobody can work on it until an owner registers it again.")}
         </ConfirmPanel>
       ) : null}
 

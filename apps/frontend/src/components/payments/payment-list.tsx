@@ -1,8 +1,9 @@
 import { TriangleAlertIcon } from "lucide-react";
+import { t } from "@/lib/i18n";
 import type { DailyPayment } from "@/lib/services/api/payments/payments.api";
 import { formatRupiah } from "@/lib/utils/pricing";
 import { formatShopClock } from "@/lib/utils/shop-time";
-import { METHOD_LABELS, UNKNOWN_METHOD } from "./payment-labels";
+import { nameMethod } from "./payment-labels";
 import { PaymentPhoto } from "./payment-photo";
 import { TicketNumber } from "./ticket-number";
 
@@ -22,7 +23,7 @@ export function PaymentList({ payments, ...context }: PaymentListProps) {
         id="payment-list"
         className="border-b px-4 py-4 text-lg font-semibold sm:px-6"
       >
-        Every payment
+        {t("Every payment")}
       </h2>
       <ul className="divide-y">
         {payments.map((payment) => (
@@ -72,7 +73,7 @@ function PaymentRow({
                 aria-hidden="true"
                 className="mr-1 inline size-4 align-[-0.15em]"
               />
-              No photo
+              {t("No photo")}
             </span>
             {missingPhotoReason === null ? null : `: ${missingPhotoReason}`}
           </p>
@@ -86,13 +87,13 @@ function PaymentRow({
             />
           ) : (
             <p className="text-muted-foreground">
-              With a photo, which can only be opened at the shop
+              {t("With a photo, which can only be opened at the shop")}
             </p>
           )
         ) : null}
         {isFromCheck ? (
           <p className="text-muted-foreground">
-            Recorded while checking the order after a backup
+            {t("Recorded while checking the order after a backup")}
           </p>
         ) : null}
       </div>
@@ -101,7 +102,7 @@ function PaymentRow({
           {formatRupiah(amountIdr)}
         </span>{" "}
         <span className="block text-muted-foreground">
-          {method === null ? UNKNOWN_METHOD : METHOD_LABELS[method]}
+          {nameMethod(method)}
         </span>
       </p>
     </li>

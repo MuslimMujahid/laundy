@@ -9,6 +9,7 @@ import {
   useOneTimeAction,
   type OneTimeActionOutcome,
 } from "@/lib/hooks/use-one-time-action";
+import { t } from "@/lib/i18n";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { useConfirmCollection } from "@/lib/services/api/tickets/tickets.queries";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
@@ -124,11 +125,11 @@ export function TicketCollection({
     if (isUnknown) {
       return (
         <OutcomeUnknown
-          title="Outcome unknown. Don't hand over the laundry yet"
+          title={t("Outcome unknown. Don't hand over the laundry yet")}
           isChecking={state.step === "unknown" && state.isChecking}
           onCheckAgain={collection.checkAgain}
         >
-          This collection may or may not have been recorded.
+          {t("This collection may or may not have been recorded.")}
         </OutcomeUnknown>
       );
     }
@@ -153,7 +154,7 @@ export function TicketCollection({
   const shown = content();
 
   return shown ? (
-    <TicketSection title="Collection" isTitleHidden>
+    <TicketSection title={t("Collection")} isTitleHidden>
       {shown}
     </TicketSection>
   ) : null;
@@ -166,31 +167,33 @@ function CollectedNotice({ outcome }: { outcome: OneTimeActionOutcome }) {
       return (
         <StepBand
           role="alert"
-          title="Hand over the laundry now"
-          detail="Give the customer everything on this ticket."
+          title={t("Hand over the laundry now")}
+          detail={t("Give the customer everything on this ticket.")}
         >
           <Link to="/" className={buttonVariants({ variant: "tag" })}>
-            New ticket
+            {t("New ticket")}
           </Link>
         </StepBand>
       );
     case "found":
       return (
         <Alert className="rounded-none border-t">
-          <AlertTitle>This collection had been recorded</AlertTitle>
+          <AlertTitle>{t("This collection had been recorded")}</AlertTitle>
           <AlertDescription>
-            If the laundry is still here, hand it over now. If the customer
-            already has it, there is nothing left to do.
+            {t(
+              "If the laundry is still here, hand it over now. If the customer already has it, there is nothing left to do.",
+            )}
           </AlertDescription>
         </Alert>
       );
     case "someone-else":
       return (
         <Alert variant="destructive" className="rounded-none">
-          <AlertTitle>Don&apos;t hand anything over</AlertTitle>
+          <AlertTitle>{t("Don't hand anything over")}</AlertTitle>
           <AlertDescription>
-            This ticket had already been collected. Your confirmation was not
-            recorded.
+            {t(
+              "This ticket had already been collected. Your confirmation was not recorded.",
+            )}
           </AlertDescription>
         </Alert>
       );
@@ -213,11 +216,13 @@ function CollectionCheck({
     ({ kind }) => kind === "lost_ticket",
   )?.resolution;
 
-  const missingCheck = hasCompared ? null : "Tick the box to continue.";
+  const missingCheck = hasCompared ? null : t("Tick the box to continue.");
 
   const blockedReason = isOnline
     ? missingCheck
-    : "Disconnected. No collection can be confirmed until the connection is back. Don't hand over the laundry yet.";
+    : t(
+        "Disconnected. No collection can be confirmed until the connection is back. Don't hand over the laundry yet.",
+      );
 
   // The checkbox ignores `autoFocus`.
   useLayoutEffect(() => checkboxRef.current?.focus(), []);
@@ -230,20 +235,24 @@ function CollectionCheck({
     >
       <div>
         <p id="collection-question" className="text-xl font-bold @2xl:text-2xl">
-          Is this the right laundry?
+          {t("Is this the right laundry?")}
         </p>
         <p id="collection-warning" className="mt-2 text-on-primary-soft">
-          A confirmed collection can&apos;t be undone.{" "}
+          {t("A confirmed collection can't be undone.")}{" "}
           {acceptedProof
             ? null
-            : "If the customer has lost their ticket, cancel and put it on hold instead."}
+            : t(
+                "If the customer has lost their ticket, cancel and put it on hold instead.",
+              )}
         </p>
       </div>
       {acceptedProof ? (
         <div className="rounded-lg bg-primary-light p-4">
           <p className="font-semibold">
-            The customer has lost their ticket. {acceptedProof.staffName}{" "}
-            accepted this proof:
+            {t(
+              "The customer has lost their ticket. {name} accepted this proof:",
+              { name: acceptedProof.staffName },
+            )}
           </p>
           <p className="mt-1 break-words">{acceptedProof.note}</p>
         </div>
@@ -260,8 +269,14 @@ function CollectionCheck({
         />
         <FieldLabel htmlFor="collection-compared">
           {acceptedProof
-            ? `${reference} is on the label of every bag, and this is the customer whose proof was accepted`
-            : `${reference} is on the customer's ticket and on the label of every bag`}
+            ? t(
+                "{reference} is on the label of every bag, and this is the customer whose proof was accepted",
+                { reference },
+              )
+            : t(
+                "{reference} is on the customer's ticket and on the label of every bag",
+                { reference },
+              )}
         </FieldLabel>
       </Field>
       <div className="flex flex-col gap-4 @2xl:flex-row @2xl:items-center @2xl:gap-5">
@@ -272,7 +287,7 @@ function CollectionCheck({
             disabled={isSending}
             {...singlePress(cancel)}
           >
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             variant="tag"
@@ -281,7 +296,7 @@ function CollectionCheck({
             aria-describedby={BLOCKED_REASON_ID}
             {...singlePress(confirm)}
           >
-            Confirm collection
+            {t("Confirm collection")}
           </Button>
         </BandButtons>
         <p
@@ -289,7 +304,7 @@ function CollectionCheck({
           role="status"
           className="text-on-primary-soft"
         >
-          {isSending ? "Saving…" : blockedReason}
+          {isSending ? t("Saving…") : blockedReason}
         </p>
       </div>
     </div>
@@ -303,13 +318,15 @@ type NotCollectedNoticeProps = {
 
 function NotCollectedNotice({ outcome, canTryAgain }: NotCollectedNoticeProps) {
   const advice = canTryAgain
-    ? "Confirm it again. If the first attempt still arrives, it won't count twice."
+    ? t(
+        "Confirm it again. If the first attempt still arrives, it won't count twice.",
+      )
     : null;
 
   return (
     <Alert variant="destructive" className="rounded-none">
       <AlertTitle>
-        The collection was not recorded. Don&apos;t hand over the laundry yet
+        {t("The collection was not recorded. Don't hand over the laundry yet")}
       </AlertTitle>
       <AlertDescription>
         {outcome.kind === "refused" ? outcome.message : advice}

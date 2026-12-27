@@ -1,5 +1,10 @@
+import { t } from "@/lib/i18n";
 import type { ListedTicket } from "@/lib/services/api/tickets/tickets.api";
-import { describeShopDay, formatShopClock } from "@/lib/utils/shop-time";
+import {
+  describeShopDay,
+  formatShopClock,
+  shopDaysFromNow,
+} from "@/lib/utils/shop-time";
 
 /** What needs someone's attention before the usual next step. */
 export function describeWarnings({
@@ -9,9 +14,9 @@ export function describeWarnings({
 }: Pick<ListedTicket, "isUnchecked" | "isOnHold"> &
   Partial<Pick<ListedTicket, "needsCall">>): string[] {
   return [
-    ...(isUnchecked ? ["Not checked"] : []),
-    ...(isOnHold ? ["On hold"] : []),
-    ...(needsCall ? ["Call the customer"] : []),
+    ...(isUnchecked ? [t("Not checked")] : []),
+    ...(isOnHold ? [t("On hold")] : []),
+    ...(needsCall ? [t("Call the customer")] : []),
   ];
 }
 
@@ -38,26 +43,25 @@ export function describeWork(
 
   switch (status) {
     case "cancelled":
-      return withTime("Cancelled", cancelledAt);
+      return withTime(t("Cancelled"), cancelledAt);
     case "collected":
-      return withTime("Collected", collectedAt);
+      return withTime(t("Collected"), collectedAt);
     case "ready":
-      return withTime(readyAt ? "Ready since" : "Ready", readyAt);
+      return withTime(readyAt ? t("Ready since") : t("Ready"), readyAt);
     case "received":
-      return "Not started";
+      return t("Not started");
     case "in_progress":
-      return `Left: ${unfinishedServices.join(", ")}`;
+      return t("Left: {services}", { services: unfinishedServices.join(", ") });
   }
 }
 
 /** A past moment, as short as it can be: only the time, if it was today. */
 function describeMoment(at: string, timeZone: string, now: number): string {
-  const day = describeShopDay(at, timeZone, now);
   const time = formatShopClock(at, timeZone);
 
-  if (day === "Today") {
+  if (shopDaysFromNow(at, timeZone, now) === 0) {
     return time;
   }
 
-  return `${day === "Yesterday" ? "yesterday" : day}, ${time}`;
+  return `${describeShopDay(at, timeZone, now, { inSentence: true })}, ${time}`;
 }

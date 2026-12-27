@@ -1,4 +1,5 @@
 import { TicketNumber } from "@/components/payments/ticket-number";
+import { t } from "@/lib/i18n";
 import type {
   ReportNote,
   ShopReport,
@@ -18,33 +19,46 @@ function describeStaff({
 }: StaffNotes): string {
   return [
     cancellations > 0 &&
-      `${cancellations} cancelled${
-        refundedIdr > 0 ? ` (${formatRupiah(refundedIdr)} given back)` : ""
-      }`,
-    corrections > 0 && `${corrections} corrected`,
+      (refundedIdr > 0
+        ? t("{count} cancelled ({amount} given back)", {
+            count: cancellations,
+            amount: formatRupiah(refundedIdr),
+          })
+        : t("{count} cancelled", { count: cancellations })),
+    corrections > 0 && t("{count} corrected", { count: corrections }),
     missingPhotos > 0 &&
-      `${missingPhotos} ${missingPhotos === 1 ? "payment" : "payments"} without a photo`,
+      (missingPhotos === 1
+        ? t("1 payment without a photo")
+        : t("{count} payments without a photo", { count: missingPhotos })),
     discounts > 0 &&
-      `${discounts} with a discount (${formatRupiah(discountIdr)})`,
+      t("{count} with a discount ({amount})", {
+        count: discounts,
+        amount: formatRupiah(discountIdr),
+      }),
   ]
     .filter(Boolean)
     .join(", ");
 }
 
 function describeNote({ kind, amountIdr, beforeIdr }: ReportNote): string {
-  const amount = amountIdr === null ? null : formatRupiah(amountIdr);
+  const amount = formatRupiah(amountIdr ?? 0);
 
   switch (kind) {
     case "cancellation":
-      return amount === null ? "Cancelled" : `Cancelled, ${amount} given back`;
+      return amountIdr === null
+        ? t("Cancelled")
+        : t("Cancelled, {amount} given back", { amount });
     case "correction":
       return beforeIdr === null || beforeIdr === amountIdr
-        ? "Corrected, same total"
-        : `Corrected from ${formatRupiah(beforeIdr)} to ${amount}`;
+        ? t("Corrected, same total")
+        : t("Corrected from {before} to {after}", {
+            before: formatRupiah(beforeIdr),
+            after: amount,
+          });
     case "missing_photo":
-      return `Paid ${amount} without a photo`;
+      return t("Paid {amount} without a photo", { amount });
     case "discount":
-      return `Taken in with ${amount} off`;
+      return t("Taken in with {amount} off", { amount });
   }
 }
 
@@ -62,14 +76,16 @@ export function ReportNotes({
 }: ReportNotesProps) {
   return (
     <ReportCard
-      title="To look into"
-      description="Cancelled and corrected orders, payments without a photo, and discounts."
+      title={t("To look into")}
+      description={t(
+        "Cancelled and corrected orders, payments without a photo, and discounts.",
+      )}
     >
       {count === 0 ? (
-        <p>Nothing on these days</p>
+        <p>{t("Nothing on these days")}</p>
       ) : (
         <>
-          <ul aria-label="By staff member" className="divide-y border-t">
+          <ul aria-label={t("By staff member")} className="divide-y border-t">
             {staff.map((person) => (
               <li key={person.membershipId} className="py-2.5 break-words">
                 <span className="font-semibold">{person.staffName}</span>{" "}
@@ -79,9 +95,9 @@ export function ReportNotes({
               </li>
             ))}
           </ul>
-          <MoreDetails label="Show each of them">
+          <MoreDetails label={t("Show each of them")}>
             <Listed shown={items.length} total={count} order="newest" />
-            <ul aria-label="Everything to look into" className="divide-y">
+            <ul aria-label={t("Everything to look into")} className="divide-y">
               {items.map((note) => (
                 <li
                   key={`${note.kind} ${note.actionId}`}
@@ -95,7 +111,9 @@ export function ReportNotes({
                     <span className="font-semibold">{describeNote(note)}</span>
                   </p>{" "}
                   {note.reason ? (
-                    <p className="mx-2">Reason: {note.reason}</p>
+                    <p className="mx-2">
+                      {t("Reason: {reason}", { reason: note.reason })}
+                    </p>
                   ) : null}{" "}
                   <p className="mx-2 text-sm text-muted-foreground">
                     {note.staffName}, {formatShopTime(note.notedAt, timeZone)}
@@ -105,7 +123,7 @@ export function ReportNotes({
             </ul>
             {isAtShop ? null : (
               <p className="py-2 text-sm text-muted-foreground">
-                The reasons are only shown at the shop.
+                {t("The reasons are only shown at the shop.")}
               </p>
             )}
           </MoreDetails>

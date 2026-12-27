@@ -3,6 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useOpenForm } from "@/lib/hooks/use-open-form";
 import { useTicketChange } from "@/lib/hooks/use-ticket-change";
+import { t } from "@/lib/i18n";
 import type {
   CancelTicketVariables,
   RefundMethod,
@@ -38,15 +39,17 @@ function getClosedReason({
   recovery,
 }: Ticket): string | null {
   if (cancellation) {
-    return "This order is cancelled, so nothing on it can change any more.";
+    return t("This order is cancelled, so nothing on it can change any more.");
   }
 
   if (collection) {
-    return "This ticket has been collected, so it can't be corrected or cancelled.";
+    return t(
+      "This ticket has been collected, so it can't be corrected or cancelled.",
+    );
   }
 
   return recovery
-    ? "Check this order first. It can be corrected or cancelled after that."
+    ? t("Check this order first. It can be corrected or cancelled after that.")
     : null;
 }
 
@@ -110,7 +113,7 @@ export function useOrderWork({
   function getClosedNote(): string | null {
     if (!isOwnerAtShop) {
       return isCounterStaff && isOpen && isOnHold
-        ? "Only the owner can cancel an order that is on hold."
+        ? t("Only the owner can cancel an order that is on hold.")
         : null;
     }
 
@@ -119,11 +122,13 @@ export function useOrderWork({
     }
 
     if (!isWebOnly) {
-      return "Corrections are made on this shop's designated phone.";
+      return t("Corrections are made on this shop's designated phone.");
     }
 
     return ticket.payment
-      ? "This ticket has been paid, so it can't be corrected. Cancel it and enter the order again."
+      ? t(
+          "This ticket has been paid, so it can't be corrected. Cancel it and enter the order again.",
+        )
       : null;
   }
 
@@ -155,10 +160,12 @@ export function useOrderWork({
       getBlockedReason(
         state.step,
         isOnline,
-        "You can go on once the last change has been checked.",
+        t("You can go on once the last change has been checked."),
       ) ??
       (isOutdated
-        ? "This ticket was corrected after you opened this. Go back, then start again from the new values."
+        ? t(
+            "This ticket was corrected after you opened this. Go back, then start again from the new values.",
+          )
         : null),
   };
 }
@@ -171,19 +178,22 @@ export function CancelledNotice({
 }) {
   return cancellation ? (
     <Alert variant="destructive" className="rounded-none">
-      <AlertTitle>This order was cancelled</AlertTitle>
+      <AlertTitle>{t("This order was cancelled")}</AlertTitle>
       <AlertDescription>
         <p>
-          Don&apos;t work on it or take a payment. Laundy no longer tracks this
-          laundry, so give it back to the customer.
+          {t(
+            "Don't work on it or take a payment. Laundy no longer tracks this laundry, so give it back to the customer.",
+          )}
         </p>
         {payment && cancellation.refundMethod ? (
           <p>
-            {formatRupiah(payment.amountIdr)} was given back
-            {describeMethod(cancellation.refundMethod)}.
+            {t("{amount} was given back{how}.", {
+              amount: formatRupiah(payment.amountIdr),
+              how: describeMethod(cancellation.refundMethod),
+            })}
           </p>
         ) : null}
-        <p>Reason: {cancellation.reason}</p>
+        <p>{t("Reason: {reason}", { reason: cancellation.reason })}</p>
         <p>
           {cancellation.staffName},{" "}
           {formatShopTime(cancellation.cancelledAt, timeZone)}
@@ -211,23 +221,29 @@ export function TicketCorrections({ ticket, work }: TicketCorrectionsProps) {
   const frame = { blockedReason, onCancel: work.close };
 
   return (
-    <TicketSection title="Corrections" isTitleHidden>
+    <TicketSection title={t("Corrections")} isTitleHidden>
       <ChangeOutcome
         state={state}
         unknown={{
-          title: "Outcome unknown",
+          title: t("Outcome unknown"),
           advice: isCancelling
-            ? "This cancellation may or may not have been saved. Don't work on the laundry or take a payment until this has been checked."
-            : "This correction may or may not have been saved. Don't take a payment until this has been checked, because the total may have changed.",
+            ? t(
+                "This cancellation may or may not have been saved. Don't work on the laundry or take a payment until this has been checked.",
+              )
+            : t(
+                "This correction may or may not have been saved. Don't take a payment until this has been checked, because the total may have changed.",
+              ),
         }}
         onCheckAgain={work.checkAgain}
         canTryAgain={isCancelling ? work.canCancel : work.canCorrect}
       />
       {isCorrected ? (
         <Alert variant="success" role="status" className="rounded-none">
-          <AlertTitle>The correction was saved</AlertTitle>
+          <AlertTitle>{t("The correction was saved")}</AlertTitle>
           <AlertDescription>
-            The total is {formatRupiah(ticket.totalIdr)}.
+            {t("The total is {total}.", {
+              total: formatRupiah(ticket.totalIdr),
+            })}
           </AlertDescription>
         </Alert>
       ) : null}

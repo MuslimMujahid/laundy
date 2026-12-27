@@ -3,6 +3,7 @@ import {
   describeWarnings,
   describeWork,
 } from "@/components/tickets/describe-work";
+import { t } from "@/lib/i18n";
 import type {
   OverviewList,
   OverviewTicket,
@@ -79,7 +80,7 @@ export function OverviewTickets({
       ) : null}
       {tickets.length > 0 && tickets.length < total ? (
         <p className="border-t px-4 py-3 text-sm text-muted-foreground">
-          Showing {tickets.length} of {total}
+          {t("Showing {count} of {total}", { count: tickets.length, total })}
         </p>
       ) : null}
     </section>
@@ -103,7 +104,9 @@ function OverviewRow({ ticket, time, isLate, now }: OverviewRowProps) {
       </span>{" "}
       <div className="min-w-0">
         <p className="break-words">
-          {ticket.status === "ready" ? "Ready" : describeWork(ticket, now)}{" "}
+          {ticket.status === "ready"
+            ? t("Ready")
+            : describeWork(ticket, now)}{" "}
         </p>
         <p className="text-sm">
           {warnings ? (

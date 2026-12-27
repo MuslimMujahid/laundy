@@ -4,9 +4,10 @@ import { Page } from "@/components/shop/page";
 import { ShopLayout } from "@/components/shop/shop-layout";
 import { Intake } from "@/components/tickets/intake";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
-  head: () => ({ meta: [{ title: "New ticket · Laundy" }] }),
+  head: () => ({ meta: [{ title: `${t("New ticket")} · Laundy` }] }),
   component: HomePage,
 });
 
@@ -34,10 +35,11 @@ function HomePage() {
         return (
           <Page>
             <Alert>
-              <AlertTitle>Tickets can&apos;t be taken in here</AlertTitle>
+              <AlertTitle>{t("Tickets can't be taken in here")}</AlertTitle>
               <AlertDescription>
-                This account has no role at this shop yet. Ask the owner for
-                one.
+                {t(
+                  "This account has no role at this shop yet. Ask the owner for one.",
+                )}
               </AlertDescription>
             </Alert>
           </Page>

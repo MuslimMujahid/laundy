@@ -11,6 +11,7 @@ import {
   type DetailsSaveState,
 } from "@/lib/hooks/use-details-save";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
+import { t } from "@/lib/i18n";
 import { isRefused } from "@/lib/services/api/api";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import type { ShopDetails } from "@/lib/services/api/shop-details/shop-details.api";
@@ -57,16 +58,18 @@ export function ShopDetailsPage({
         />
       ) : (
         <>
-          <h1 className="text-2xl font-bold lg:text-3xl">Shop details</h1>
+          <h1 className="text-2xl font-bold lg:text-3xl">
+            {t("Shop details")}
+          </h1>
           {hasFailed || !isOnline ? (
             <LoadFailure
-              title="Couldn't load the shop details"
+              title={t("Couldn't load the shop details")}
               error={query.error}
               isRetrying={query.isFetching}
               onRetry={() => void query.refetch()}
             />
           ) : (
-            <Loading>Loading shop details…</Loading>
+            <Loading>{t("Loading shop details…")}</Loading>
           )}
         </>
       )}
@@ -79,16 +82,16 @@ function getBlockedReason(
   isOnline: boolean,
 ): string | null {
   if (step === "saving") {
-    return "Saving…";
+    return t("Saving…");
   }
 
   if (step === "unknown") {
-    return "You can save again once the last save has been checked.";
+    return t("You can save again once the last save has been checked.");
   }
 
   return isOnline
     ? null
-    : "Disconnected. Nothing can be saved until the connection is back.";
+    : t("Disconnected. Nothing can be saved until the connection is back.");
 }
 
 function Title({
@@ -100,14 +103,18 @@ function Title({
 }) {
   return (
     <div>
-      <h1 className="text-2xl font-bold lg:text-3xl">Shop details</h1>
+      <h1 className="text-2xl font-bold lg:text-3xl">{t("Shop details")}</h1>
       <p className="mt-1 text-muted-foreground">
-        Customers read these on every nota. What you leave empty isn&apos;t
-        shown.
+        {t(
+          "Customers read these on every nota. What you leave empty isn't shown.",
+        )}
       </p>
       {setAt ? (
         <p className="mt-1 text-muted-foreground">
-          Set by {staffName}, {formatShopTime(setAt, timeZone)}.
+          {t("Set by {name}, {time}.", {
+            name: staffName ?? t("Someone"),
+            time: formatShopTime(setAt, timeZone),
+          })}
         </p>
       ) : null}
     </div>
@@ -125,18 +132,19 @@ function SaveOutcome({
     case "unknown":
       return (
         <OutcomeUnknown
-          title="Outcome unknown"
+          title={t("Outcome unknown")}
           isChecking={state.isChecking}
           onCheckAgain={onCheckAgain}
         >
-          The texts may or may not have been saved. Checking again sends the
-          same change once more. It can only count once.
+          {t(
+            "The texts may or may not have been saved. Checking again sends the same change once more. It can only count once.",
+          )}
         </OutcomeUnknown>
       );
     case "refused":
       return (
         <Alert variant="destructive">
-          <AlertTitle>The texts were not saved</AlertTitle>
+          <AlertTitle>{t("The texts were not saved")}</AlertTitle>
           <AlertDescription>{state.message}</AlertDescription>
         </Alert>
       );
@@ -150,13 +158,15 @@ function SaveOutcome({
         <Alert role="status" variant={isReplaced ? "default" : "success"}>
           <AlertTitle>
             {isReplaced
-              ? "Your texts were saved, but no longer count"
-              : "Saved"}
+              ? t("Your texts were saved, but no longer count")
+              : t("Saved")}
           </AlertTitle>
           <AlertDescription>
             {isReplaced
-              ? "They were changed again after that. Notas show the ones on this page."
-              : "Every nota that is printed from now on has them."}
+              ? t(
+                  "They were changed again after that. Notas show the ones on this page.",
+                )
+              : t("Every nota that is printed from now on has them.")}
           </AlertDescription>
         </Alert>
       );

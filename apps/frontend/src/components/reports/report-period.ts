@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getMonday, toDays } from "@/components/forms/calendar-days";
+import { t } from "@/lib/i18n";
 import type { ReportPeriod } from "@/lib/services/api/reports/reports.api";
 import { describeRange, monthOf, type DayRange } from "@/lib/utils/day-range";
 
@@ -83,19 +84,21 @@ export function describeChange(
   before: number,
   { from, previous }: DayRange & { previous: DayRange },
 ): string {
-  const name = describeRange(previous, {
+  const period = describeRange(previous, {
     withYear: previous.from.slice(0, 4) !== from.slice(0, 4),
   });
 
   if (before === 0) {
-    return `Nothing in the period before (${name})`;
+    return t("Nothing in the period before ({period})", { period });
   }
 
   const percent = Math.round((Math.abs(amount - before) / before) * 100);
 
   if (percent === 0) {
-    return `About the same as ${name}`;
+    return t("About the same as {period}", { period });
   }
 
-  return `${percent}% ${amount > before ? "more" : "less"} than ${name}`;
+  return amount > before
+    ? t("{percent}% more than {period}", { percent, period })
+    : t("{percent}% less than {period}", { percent, period });
 }

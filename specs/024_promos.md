@@ -2,7 +2,7 @@
 
 Status: Approved on 27 December 2026. The project owner asked for a promo and discount feature, and accepted the rules in [PROMO-01](../docs/PRD.md) and every recommended answer below  
 Owner: Shop owner and product  
-Context: Requirements: [PROMO-01, RATE-01, EXC-01, REPORT-01](../docs/PRD.md). Builds on [007 Corrections and cancellation](007_corrections_and_cancellation.md) and [022 Owner reports](022_owner_reports.md). [024](024_home_delivery.md) adds a fee to the same total.
+Context: Requirements: [PROMO-01, RATE-01, EXC-01, REPORT-01](../docs/PRD.md). Builds on [007 Corrections and cancellation](007_corrections_and_cancellation.md) and [023 Owner reports](023_owner_reports.md). [025](025_home_delivery.md) adds a fee to the same total.
 
 Names of endpoints, fields and page texts below are **proposed**.
 

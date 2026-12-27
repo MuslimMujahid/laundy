@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { FiguresPage } from "@/components/shop/figures-page";
+import { t } from "@/lib/i18n";
 import { isRefused } from "@/lib/services/api/api";
 import { reportQueryOptions } from "@/lib/services/api/reports/reports.queries";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
@@ -25,8 +26,9 @@ export function Reports({ session, search }: ReportsProps) {
 
   return (
     <FiguresPage
-      title="Reports"
-      subject="the report"
+      title={t("Reports")}
+      loadingText={t("Loading the report…")}
+      failedTitle={t("Couldn't load the report")}
       session={session}
       takenAt={report?.takenAt}
       query={query}

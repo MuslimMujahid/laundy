@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { usePromoSave, type PromoSaveState } from "@/lib/hooks/use-promo-save";
+import { t } from "@/lib/i18n";
 import { isRefused } from "@/lib/services/api/api";
 import type { OwnedPromo } from "@/lib/services/api/promos/promos.api";
 import { promosQueryOptions } from "@/lib/services/api/promos/promos.queries";
@@ -66,13 +67,13 @@ export function Promos({ membershipId, timeZone }: PromosProps) {
   return (
     <section
       ref={contentRef}
-      aria-label="Promos"
+      aria-label={t("Promos")}
       tabIndex={-1}
       className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       {...focusHandlers}
     >
       <Page>
-        <h1 className="text-2xl font-bold lg:text-3xl">Prices</h1>
+        <h1 className="text-2xl font-bold lg:text-3xl">{t("Prices")}</h1>
         <PricesNav current="/prices/promos" />
 
         {isCreated ? outcome : null}
@@ -100,12 +101,12 @@ export function Promos({ membershipId, timeZone }: PromosProps) {
               setIsAdding(true);
             }}
           >
-            New promo
+            {t("New promo")}
           </Button>
         )}
 
         {!promos && !hasFailed && isOnline ? (
-          <Loading>Loading promos…</Loading>
+          <Loading>{t("Loading promos…")}</Loading>
         ) : null}
 
         {promos && (!isOnline || query.isError) ? (
@@ -114,7 +115,7 @@ export function Promos({ membershipId, timeZone }: PromosProps) {
 
         {hasFailed || (!promos && !isOnline) ? (
           <LoadFailure
-            title="Couldn't load the promos"
+            title={t("Couldn't load the promos")}
             error={query.error}
             isRetrying={query.isFetching}
             onRetry={() => void query.refetch()}
@@ -123,13 +124,15 @@ export function Promos({ membershipId, timeZone }: PromosProps) {
 
         {promos && open.length === 0 ? (
           <p>
-            There is no promo now, so every order costs what its services cost.
+            {t(
+              "There is no promo now, so every order costs what its services cost.",
+            )}
           </p>
         ) : null}
 
         {open.length > 0 ? (
           <ul
-            aria-label="Promos"
+            aria-label={t("Promos")}
             className="divide-y soft-card px-4 py-2 lg:px-8 lg:py-3"
           >
             {open.map(toItem)}
@@ -138,9 +141,9 @@ export function Promos({ membershipId, timeZone }: PromosProps) {
 
         {over.length > 0 ? (
           <>
-            <h2 className="mt-3 text-xl font-bold">Over</h2>
+            <h2 className="mt-3 text-xl font-bold">{t("Over")}</h2>
             <ul
-              aria-label="Promos that are over"
+              aria-label={t("Promos that are over")}
               className="divide-y soft-card px-4 py-2 lg:px-8 lg:py-3"
             >
               {over.map(toItem)}
@@ -159,18 +162,19 @@ function Outcome({ state, onCheckAgain }: OutcomeProps) {
     case "unknown":
       return (
         <OutcomeUnknown
-          title="Outcome unknown"
+          title={t("Outcome unknown")}
           isChecking={state.isChecking}
           onCheckAgain={onCheckAgain}
         >
-          This may or may not have been saved. Checking again sends the same
-          request once more. It can only count once.
+          {t(
+            "This may or may not have been saved. Checking again sends the same request once more. It can only count once.",
+          )}
         </OutcomeUnknown>
       );
     case "refused":
       return (
         <Alert variant="destructive">
-          <AlertTitle>Nothing was changed</AlertTitle>
+          <AlertTitle>{t("Nothing was changed")}</AlertTitle>
           <AlertDescription>{state.message}</AlertDescription>
         </Alert>
       );
@@ -181,14 +185,16 @@ function Outcome({ state, onCheckAgain }: OutcomeProps) {
       return (
         <Alert role="status" variant="success">
           <AlertTitle>
-            {now === "over" ? `${name} has ended` : `${name} was created`}
+            {now === "over"
+              ? t("{name} has ended", { name })
+              : t("{name} was created", { name })}
           </AlertTitle>
           <AlertDescription>
             {now === "over"
-              ? "New orders can't get it any more."
+              ? t("New orders can't get it any more.")
               : now === "planned"
-                ? "Staff can choose it from its first day."
-                : "Staff can choose it for new orders from now on."}
+                ? t("Staff can choose it from its first day.")
+                : t("Staff can choose it for new orders from now on.")}
           </AlertDescription>
         </Alert>
       );
@@ -204,14 +210,14 @@ function getBlockedReason(
   isOnline: boolean,
 ): string | null {
   if (step === "saving") {
-    return "Saving…";
+    return t("Saving…");
   }
 
   if (step === "unknown") {
-    return "You can make other changes once the last one has been checked.";
+    return t("You can make other changes once the last one has been checked.");
   }
 
   return isOnline
     ? null
-    : "Disconnected. Nothing can be changed until the connection is back.";
+    : t("Disconnected. Nothing can be changed until the connection is back.");
 }

@@ -19,7 +19,7 @@ const ONLY_WASHING = [{ serviceId: "washing", label: "Washing" }];
 const ONLY_SHOES = [{ serviceId: "shoes", label: "Shoes" }];
 
 // The backend has the same cases in `quote-ticket.spec.ts`.
-describe("023 A5: previewDiscount", () => {
+describe("024 A5: previewDiscount", () => {
   it.each<[string, Partial<Promo>, number]>([
     // 1% of Rp21,050 is Rp210.50, and of Rp54,050 it is Rp540.50.
     ["a half up", { percent: 1, services: ONLY_WASHING }, 211],

@@ -1,4 +1,5 @@
 import { SoapBubbles } from "@/components/brand/soap-bubbles";
+import { t } from "@/lib/i18n";
 import type { ServiceUnit } from "@/lib/services/api/shop/shop.api";
 import { formatQuantity, formatRupiah } from "@/lib/utils/pricing";
 import type { Adjustment } from "./priced-order";
@@ -61,10 +62,12 @@ export function OrderSummary({
     <div className="soap-bar flex flex-col gap-1 px-7 py-6 lg:px-9 lg:py-9">
       <SoapBubbles />
       <p className="hidden text-2xl font-bold break-words lg:block">
-        {customerName.trim() || "No name yet"}
+        {customerName.trim() || t("No name yet")}
       </p>
       <p className="order-last lg:order-none lg:text-lg">
-        {promise === null ? "No promise yet" : `Promised for ${promise}`}
+        {promise === null
+          ? t("No promise yet")
+          : t("Promised for {time}", { time: promise })}
       </p>
       {adjustments.map(({ id, label, amountIdr }) => (
         <p key={id} className="order-last flex justify-between gap-4 lg:hidden">
@@ -77,13 +80,13 @@ export function OrderSummary({
           <SummaryLines lines={lines} adjustments={adjustments} />
         ) : (
           <p className="flex justify-between">
-            No services yet
+            {t("No services yet")}{" "}
             <span className="font-semibold">{formatRupiah(0)}</span>
           </p>
         )}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 lg:block">
-        <span className="text-lg font-semibold">Total</span>
+        <span className="text-lg font-semibold">{t("Total")}</span>
         <output className="block text-3xl font-bold tabular-nums lg:text-4xl">
           {formatRupiah(totalIdr)}
         </output>

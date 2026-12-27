@@ -1,5 +1,6 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { t } from "@/lib/i18n";
 import {
   getApiError,
   isOutcomeUnknown,
@@ -53,7 +54,7 @@ function toNotice(error: unknown): IntakeNotice {
     return { kind: "different-ticket", reference };
   }
 
-  const { message } = toApiError(error, "The ticket was not saved");
+  const { message } = toApiError(error, t("The ticket was not saved"));
 
   return { kind: "refused", message };
 }

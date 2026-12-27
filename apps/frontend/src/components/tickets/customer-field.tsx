@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useCustomerSearch } from "@/lib/hooks/use-customer-search";
+import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/services/api/customers/customers.api";
 import { describeDayAndTime } from "@/lib/utils/shop-time";
 
@@ -94,9 +95,11 @@ export function CustomerField({
                 aria-hidden="true"
                 className="px-4 pb-1 text-sm text-muted-foreground"
               >
-                Been here before
+                {t("Been here before")}
               </p>
-              <Autocomplete.List aria-label="Customers who have been here before">
+              <Autocomplete.List
+                aria-label={t("Customers who have been here before")}
+              >
                 {(customer: Customer) => (
                   <Autocomplete.Item
                     key={`${customer.name} ${customer.phone}`}
@@ -111,8 +114,14 @@ export function CustomerField({
                       {customer.name}
                     </span>{" "}
                     <span className="text-sm break-words text-muted-foreground">
-                      {customer.phone ?? "No phone number"}, last here{" "}
-                      {describeDayAndTime(customer.lastOrderAt, timeZone, now)}
+                      {t("{phone}, last here {time}", {
+                        phone: customer.phone ?? t("No phone number"),
+                        time: describeDayAndTime(
+                          customer.lastOrderAt,
+                          timeZone,
+                          now,
+                        ),
+                      })}
                     </span>
                   </Autocomplete.Item>
                 )}
@@ -123,8 +132,9 @@ export function CustomerField({
       </Autocomplete.Root>
       {hasFailed ? (
         <FieldDescription id={hintId} role="status">
-          Earlier customers can&apos;t be looked up right now. Type the details
-          instead.
+          {t(
+            "Earlier customers can't be looked up right now. Type the details instead.",
+          )}
         </FieldDescription>
       ) : null}
       <FieldError id={errorId} errors={errors} />

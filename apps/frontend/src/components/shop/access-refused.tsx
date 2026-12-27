@@ -1,5 +1,6 @@
 import { TwoStep } from "@/components/account/two-step";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { t } from "@/lib/i18n";
 import { getApiError } from "@/lib/services/api/api";
 
 type AccessRefusedProps = {
@@ -13,10 +14,11 @@ export function AccessRefused({ error }: AccessRefusedProps) {
       return (
         <>
           <Alert>
-            <AlertTitle>A password isn&apos;t enough here</AlertTitle>
+            <AlertTitle>{t("A password isn't enough here")}</AlertTitle>
             <AlertDescription>
-              This isn&apos;t a registered computer of the shop. Here, an owner
-              also needs a code from their phone.
+              {t(
+                "This isn't a registered computer of the shop. Here, an owner also needs a code from their phone.",
+              )}
             </AlertDescription>
           </Alert>
           <TwoStep session={null} />
@@ -25,21 +27,22 @@ export function AccessRefused({ error }: AccessRefusedProps) {
     case "COMPUTER_NOT_REGISTERED":
       return (
         <Alert>
-          <AlertTitle>This isn&apos;t a computer of the shop</AlertTitle>
+          <AlertTitle>{t("This isn't a computer of the shop")}</AlertTitle>
           <AlertDescription>
-            You can only work on a computer that the owner has registered. If
-            this one is in the shop, ask the owner to register it, and then sign
-            in again.
+            {t(
+              "You can only work on a computer that the owner has registered. If this one is in the shop, ask the owner to register it, and then sign in again.",
+            )}
           </AlertDescription>
         </Alert>
       );
     default:
       return (
         <Alert>
-          <AlertTitle>No shop access</AlertTitle>
+          <AlertTitle>{t("No shop access")}</AlertTitle>
           <AlertDescription>
-            This account doesn&apos;t belong to a shop, or not any more. Ask the
-            owner for access.
+            {t(
+              "This account doesn't belong to a shop, or not any more. Ask the owner for access.",
+            )}
           </AlertDescription>
         </Alert>
       );

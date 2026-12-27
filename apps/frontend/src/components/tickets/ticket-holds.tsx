@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useOpenForm } from "@/lib/hooks/use-open-form";
 import { useTicketChange } from "@/lib/hooks/use-ticket-change";
+import { t } from "@/lib/i18n";
 import type {
   Hold,
   HoldKind,
@@ -102,7 +103,7 @@ export function useHoldWork({
     blockedReason: getBlockedReason(
       state.step,
       isOnline,
-      "You can change holds again once the last change has been checked.",
+      t("You can change holds again once the last change has been checked."),
     ),
   };
 }
@@ -129,17 +130,21 @@ export function TicketHolds({ ticket, work, now }: TicketHoldsProps) {
   const frame = { blockedReason: work.blockedReason, onCancel };
 
   return (
-    <TicketSection title="Hold" isTitleHidden>
+    <TicketSection title={t("Hold")} isTitleHidden>
       {shownHolds.length > 0 ? (
         <div className="flex flex-col gap-4 bg-destructive-soft px-4 py-5 @2xl:px-6">
           <div role="alert">
             <p className="text-xl font-bold">
-              Don&apos;t hand over the laundry
+              {t("Don't hand over the laundry")}
             </p>
             <p className="mt-1">
               {canSettle
-                ? "It stays in the shop until you have settled every hold below."
-                : "It stays in the shop until the owner has settled this at the shop."}
+                ? t(
+                    "It stays in the shop until you have settled every hold below.",
+                  )
+                : t(
+                    "It stays in the shop until the owner has settled this at the shop.",
+                  )}
             </p>
           </div>
           <ul className="flex flex-col gap-4">
@@ -163,8 +168,8 @@ export function TicketHolds({ ticket, work, now }: TicketHoldsProps) {
       <ChangeOutcome
         state={state}
         unknown={{
-          title: "Outcome unknown. Don't hand over the laundry yet",
-          advice: "This change to the hold may or may not have been saved.",
+          title: t("Outcome unknown. Don't hand over the laundry yet"),
+          advice: t("This change to the hold may or may not have been saved."),
         }}
         onCheckAgain={work.checkAgain}
       />
@@ -208,7 +213,7 @@ function OpenHold({
   work: { canSettle, blockedReason, closedForm, setOpenForm },
   now,
 }: OpenHoldProps) {
-  const label = HOLD_LABELS[kind];
+  const label = HOLD_LABELS[kind]();
 
   return (
     <li className="flex flex-col gap-3 @2xl:flex-row @2xl:items-start @2xl:justify-between @2xl:gap-6">
@@ -230,11 +235,11 @@ function OpenHold({
           focusableWhenDisabled
           autoFocus={closedForm === actionId}
           disabled={blockedReason !== null}
-          aria-label={`Settle: ${label}`}
+          aria-label={t("Settle: {hold}", { hold: label })}
           aria-describedby={BLOCKED_REASON_ID}
           {...singlePress(() => setOpenForm(actionId))}
         >
-          Settle
+          {t("Settle")}
         </Button>
       ) : null}
     </li>

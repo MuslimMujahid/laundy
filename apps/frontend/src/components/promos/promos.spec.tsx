@@ -87,7 +87,7 @@ const choose = (name: string) =>
 const errors = () =>
   screen.queryAllByRole("alert").map(({ textContent }) => textContent);
 
-describe("023 A13: the owner's promos", () => {
+describe("024 A13: the owner's promos", () => {
   it("lists them, with those that are over apart", async () => {
     promos = [
       owned(),
@@ -103,7 +103,7 @@ describe("023 A13: the owner's promos", () => {
     await open();
 
     expect(item("Promo Januari").textContent).toBe(
-      "Promo Januari, running10% off the whole orderEvery day, until you end it. Made by Bu Ratna 24 December 2026, 09:30End",
+      "Promo Januari, running10% off the whole orderEvery day, until you end it. Made by Bu Ratna, 24 December 2026, 09:30End",
     );
 
     expect(item("Soon").textContent).toContain("not started yet");
@@ -113,7 +113,7 @@ describe("023 A13: the owner's promos", () => {
     );
 
     expect(over.getByRole("listitem").textContent).toContain(
-      "Ended by Pak Eko 25 December 2026, 14:30",
+      "Ended by Pak Eko, 25 December 2026, 14:30",
     );
 
     expect(over.queryByRole("button")).toBeNull();

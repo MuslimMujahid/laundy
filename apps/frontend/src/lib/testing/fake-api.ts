@@ -38,6 +38,7 @@ export const shopSession = (
   context: "shop",
   computerName: "Counter",
   idleMinutes: 30,
+  language: null,
   secondFactor: false,
   recoveries: [],
   ...changes,

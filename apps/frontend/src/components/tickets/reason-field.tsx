@@ -6,10 +6,15 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { t, textKey, type PlainText } from "@/lib/i18n";
 
 /** Free text that explains a change, such as why it was made. */
-export const reasonSchema = (missing: string) =>
-  z.string().trim().min(1, missing).max(200, "Use at most 200 characters");
+export const reasonSchema = (missing: PlainText) =>
+  z
+    .string()
+    .trim()
+    .min(1, missing)
+    .max(200, textKey("Use at most 200 characters"));
 
 type ReasonFieldProps = {
   id: string;
@@ -25,7 +30,9 @@ type ReasonFieldProps = {
 export function ReasonField({
   id,
   label,
-  hint = "Everyone who opens this ticket can read this. Leave out customer details.",
+  hint = t(
+    "Everyone who opens this ticket can read this. Leave out customer details.",
+  ),
   value,
   errors,
   autoFocus,

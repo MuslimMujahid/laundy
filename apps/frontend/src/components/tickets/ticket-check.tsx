@@ -6,6 +6,7 @@ import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useNow } from "@/lib/hooks/use-now";
 import { useOpenForm } from "@/lib/hooks/use-open-form";
 import { useTicketChange } from "@/lib/hooks/use-ticket-change";
+import { t } from "@/lib/i18n";
 import type {
   CheckTicketVariables,
   Ticket,
@@ -52,7 +53,9 @@ export function useCheckWork(
     blockedReason: getBlockedReason(
       state.step,
       isOnline,
-      "You can check this order again once the last attempt has been looked up.",
+      t(
+        "You can check this order again once the last attempt has been looked up.",
+      ),
     ),
   };
 }
@@ -85,9 +88,10 @@ export function TicketCheck({
     <ChangeOutcome
       state={state}
       unknown={{
-        title: "Outcome unknown",
-        advice:
+        title: t("Outcome unknown"),
+        advice: t(
           "This check may or may not have been saved. Don't take money or hand anything over yet.",
+        ),
       }}
       onCheckAgain={checkAgain}
       canTryAgain={recovery !== null}
@@ -98,14 +102,16 @@ export function TicketCheck({
     const [check] = checks;
 
     return (
-      <TicketSection title="Check after the backup" isTitleHidden>
+      <TicketSection title={t("Check after the backup")} isTitleHidden>
         {outcome}
         {check ? (
           <Alert variant="success" role="status" className="rounded-none">
-            <AlertTitle>{CHECK_LABELS[check.result]}</AlertTitle>
+            <AlertTitle>{CHECK_LABELS[check.result]()}</AlertTitle>
             <AlertDescription>
-              Checked by {check.staffName}{" "}
-              {describePast(check.checkedAt, timeZone, now)}.
+              {t("Checked by {name} {time}.", {
+                name: check.staffName,
+                time: describePast(check.checkedAt, timeZone, now),
+              })}
             </AlertDescription>
           </Alert>
         ) : null}
@@ -114,14 +120,15 @@ export function TicketCheck({
   }
 
   return (
-    <TicketSection title="Check after the backup" isTitleHidden>
+    <TicketSection title={t("Check after the backup")} isTitleHidden>
       <Alert variant="destructive" className="rounded-none">
-        <AlertTitle>Don&apos;t hand this over or take money yet</AlertTitle>
+        <AlertTitle>{t("Don't hand this over or take money yet")}</AlertTitle>
         <AlertDescription className="flex flex-col items-start gap-3">
           <p>
-            This order came back from a backup of{" "}
-            {formatShopTime(recovery.recordsUntil, timeZone)}. It may have been
-            finished, paid or picked up since.{" "}
+            {t(
+              "This order came back from a backup of {time}. It may have been finished, paid or picked up since.",
+              { time: formatShopTime(recovery.recordsUntil, timeZone) },
+            )}{" "}
             {getNextStep({ canCheck, isWebOnly })}
           </p>
           {canCheck && !form.isFormOpen ? (
@@ -134,7 +141,7 @@ export function TicketCheck({
                 aria-describedby={BLOCKED_REASON_ID}
                 {...singlePress(() => form.setOpenForm(CHECK_FORM))}
               >
-                Check this order
+                {t("Check this order")}
               </Button>
               <p
                 id={BLOCKED_REASON_ID}
@@ -170,10 +177,10 @@ function getNextStep({
   isWebOnly: boolean;
 }): string {
   if (!isWebOnly) {
-    return "Orders are checked on this shop's designated phone.";
+    return t("Orders are checked on this shop's designated phone.");
   }
 
   return canCheck
-    ? "Find out what happened, then record it here."
-    : "An owner has to check it at the shop first.";
+    ? t("Find out what happened, then record it here.")
+    : t("An owner has to check it at the shop first.");
 }

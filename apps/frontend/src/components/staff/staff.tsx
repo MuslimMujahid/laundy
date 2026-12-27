@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useStaffSave, type StaffSaveState } from "@/lib/hooks/use-staff-save";
+import { rich, t } from "@/lib/i18n";
 import { isRefused } from "@/lib/services/api/api";
 import { staffQueryOptions } from "@/lib/services/api/staff/staff.queries";
 import { cn } from "@/lib/utils/cn";
@@ -74,16 +75,16 @@ export function Staff({ membershipId, hasSecondFactor, timeZone }: StaffProps) {
   if (!staff) {
     return (
       <Page>
-        <h1 className="text-2xl font-bold lg:text-3xl">Staff</h1>
+        <h1 className="text-2xl font-bold lg:text-3xl">{t("Staff")}</h1>
         {hasFailed || !isOnline ? (
           <LoadFailure
-            title="Couldn't load the staff"
+            title={t("Couldn't load the staff")}
             error={staffQuery.error}
             isRetrying={staffQuery.isFetching}
             onRetry={() => void staffQuery.refetch()}
           />
         ) : (
-          <Loading>Loading staff…</Loading>
+          <Loading>{t("Loading staff…")}</Loading>
         )}
       </Page>
     );
@@ -94,7 +95,7 @@ export function Staff({ membershipId, hasSecondFactor, timeZone }: StaffProps) {
   return (
     <section
       ref={contentRef}
-      aria-label="Staff"
+      aria-label={t("Staff")}
       tabIndex={-1}
       className="flex flex-1 flex-col focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:flex-row"
       {...focusHandlers}
@@ -107,14 +108,14 @@ export function Staff({ membershipId, hasSecondFactor, timeZone }: StaffProps) {
         )}
       >
         <div className="flex items-center justify-between gap-4 p-4 pt-9 lg:border-b lg:px-6 lg:pb-5">
-          <h1 className="text-2xl font-bold">Staff</h1>
+          <h1 className="text-2xl font-bold">{t("Staff")}</h1>
           <Button
             // The form is gone, and the keyboard focus with it.
             key={lastOpened?.kind === "add" && isListOnly ? "return" : "start"}
             autoFocus={lastOpened?.kind === "add" && isListOnly}
             onClick={() => open({ kind: "add" })}
           >
-            Add someone
+            {t("Add someone")}
           </Button>
         </div>
         <StaffList
@@ -139,7 +140,7 @@ export function Staff({ membershipId, hasSecondFactor, timeZone }: StaffProps) {
             onClick={() => open(null)}
           >
             <ChevronLeftIcon aria-hidden="true" />
-            All staff
+            {t("All staff")}
           </Button>
         )}
 
@@ -199,24 +200,30 @@ export function Staff({ membershipId, hasSecondFactor, timeZone }: StaffProps) {
 
         {isListOnly ? (
           <div className="hidden max-w-120 flex-col gap-2 p-8 lg:m-auto lg:flex">
-            <h2 className="text-2xl font-bold">Choose someone</h2>
+            <h2 className="text-2xl font-bold">{t("Choose someone")}</h2>
             <p className="text-lg text-muted-foreground">
-              Then you can change what they do, or give them a password link.
+              {t(
+                "Then you can change what they do, or give them a password link.",
+              )}
             </p>
           </div>
         ) : null}
 
         {hasSecondFactor ? null : (
           <p className="text-muted-foreground">
-            To give someone the owner role, or an owner a password link, you
-            need{" "}
-            <Link
-              to="/two-step"
-              className="font-semibold underline underline-offset-4"
-            >
-              two-step sign-in
-            </Link>
-            .
+            {rich(
+              "To give someone the owner role, or an owner a password link, you need {link}.",
+              {
+                link: (
+                  <Link
+                    to="/two-step"
+                    className="font-semibold underline underline-offset-4"
+                  >
+                    {t("two-step sign-in")}
+                  </Link>
+                ),
+              },
+            )}
           </p>
         )}
       </div>
@@ -229,14 +236,14 @@ function getBlockedReason(
   isOnline: boolean,
 ): string | null {
   if (step === "saving") {
-    return "Saving…";
+    return t("Saving…");
   }
 
   if (step === "unknown") {
-    return "You can make other changes once the last one has been checked.";
+    return t("You can make other changes once the last one has been checked.");
   }
 
   return isOnline
     ? null
-    : "Disconnected. Nothing can be changed until the connection is back.";
+    : t("Disconnected. Nothing can be changed until the connection is back.");
 }

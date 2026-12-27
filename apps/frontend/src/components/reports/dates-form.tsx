@@ -3,20 +3,21 @@ import { z } from "zod";
 import { TextField } from "@/components/forms/text-field";
 import { Button } from "@/components/ui/button";
 import { useAppForm } from "@/lib/hooks/forms";
+import { t, textKey } from "@/lib/i18n";
 import type { DayRange } from "@/lib/utils/day-range";
 import { countDays, MAX_DAYS } from "./report-period";
 
-const day = z.iso.date("Choose a day");
+const day = z.iso.date(textKey("Choose a day"));
 
 const datesSchema = z
   .object({ from: day, to: day })
   .refine((range) => countDays(range) >= 1, {
     path: ["to"],
-    message: "This is before the first day",
+    message: textKey("This is before the first day"),
   })
   .refine((range) => countDays(range) <= MAX_DAYS, {
     path: ["to"],
-    message: "Choose at most a year",
+    message: textKey("Choose at most a year"),
   });
 
 /** Any days, both of them included. */
@@ -33,7 +34,7 @@ export function DatesForm({ range }: { range: DayRange }) {
   return (
     <form
       noValidate
-      aria-label="Dates"
+      aria-label={t("Dates")}
       className="grid items-start gap-4 sm:grid-cols-[12rem_12rem_auto]"
       onSubmit={(event) => {
         event.preventDefault();
@@ -45,7 +46,7 @@ export function DatesForm({ range }: { range: DayRange }) {
           <TextField
             id="from"
             type="date"
-            label="First day"
+            label={t("First day")}
             value={state.value}
             errors={state.meta.errors}
             onBlur={handleBlur}
@@ -58,7 +59,7 @@ export function DatesForm({ range }: { range: DayRange }) {
           <TextField
             id="to"
             type="date"
-            label="Last day"
+            label={t("Last day")}
             value={state.value}
             errors={state.meta.errors}
             onBlur={handleBlur}
@@ -67,7 +68,7 @@ export function DatesForm({ range }: { range: DayRange }) {
         )}
       </form.Field>
       <Button type="submit" className="sm:mt-8 sm:h-12">
-        Show these days
+        {t("Show these days")}
       </Button>
     </form>
   );

@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from "react";
+import { t } from "@/lib/i18n";
 import type { ShopReport } from "@/lib/services/api/reports/reports.api";
 import { cn } from "@/lib/utils/cn";
 import { formatRupiah } from "@/lib/utils/pricing";
@@ -8,9 +9,13 @@ import { MoreDetails, ReportCard } from "./report-card";
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 
 const describe = ({ name, receivedIdr, refundedIdr }: MoneyBucket) =>
-  `${name}: ${formatRupiah(receivedIdr)}${
-    refundedIdr > 0 ? `, ${formatRupiah(refundedIdr)} given back` : ""
-  }`;
+  refundedIdr > 0
+    ? t("{name}: {amount}, {refunded} given back", {
+        name,
+        amount: formatRupiah(receivedIdr),
+        refunded: formatRupiah(refundedIdr),
+      })
+    : `${name}: ${formatRupiah(receivedIdr)}`;
 
 /** When the money came in. The bars are what was received, before refunds. */
 export function MoneyChart({ report }: { report: ShopReport }) {
@@ -39,12 +44,13 @@ export function MoneyChart({ report }: { report: ShopReport }) {
     }
   };
 
-  const title = unit === "day" ? "Received per day" : "Received per month";
+  const title =
+    unit === "day" ? t("Received per day") : t("Received per month");
 
   if (withMoney.length === 0) {
     return (
       <ReportCard title={title}>
-        <p>Nothing yet</p>
+        <p>{t("Nothing yet")}</p>
       </ReportCard>
     );
   }
@@ -54,12 +60,19 @@ export function MoneyChart({ report }: { report: ShopReport }) {
       <p className="min-h-6 text-muted-foreground">
         {shown
           ? describe(shown)
-          : `Highest ${unit === "day" ? "on" : "in"} ${describe(highest)}`}
+          : unit === "day"
+            ? t("Highest on {day}", { day: describe(highest) })
+            : t("Highest in {month}", { month: describe(highest) })}
       </p>
       <div className="flex flex-col gap-1">
         <div
           role="group"
-          aria-label={`${title}. Use the arrow keys to go from one to the next.`}
+          aria-label={t(
+            "{title}. Use the arrow keys to go from one to the next.",
+            {
+              title,
+            },
+          )}
           className="flex h-44 items-stretch border-b border-input"
           onPointerLeave={() => setShownKey(null)}
         >
@@ -101,21 +114,21 @@ export function MoneyChart({ report }: { report: ShopReport }) {
           ))}
         </div>
       </div>
-      <MoreDetails label="Show as a table">
+      <MoreDetails label={t("Show as a table")}>
         <table className="w-full tabular-nums">
           <caption className="sr-only">
-            {title}. What had no money isn&apos;t listed.
+            {t("{title}. What had no money isn't listed.", { title })}
           </caption>
           <thead className="text-left text-sm text-muted-foreground">
             <tr>
               <th scope="col" className="py-2 font-medium">
-                {unit === "day" ? "Day" : "Month"}
+                {unit === "day" ? t("Day") : t("Month")}
               </th>
               <th scope="col" className="py-2 pl-3 text-right font-medium">
-                Received
+                {t("Received")}
               </th>
               <th scope="col" className="py-2 pl-3 text-right font-medium">
-                Given back
+                {t("Given back")}
               </th>
             </tr>
           </thead>

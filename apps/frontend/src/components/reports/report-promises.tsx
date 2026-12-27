@@ -1,4 +1,5 @@
 import { TicketNumber } from "@/components/payments/ticket-number";
+import { t } from "@/lib/i18n";
 import type { ShopReport } from "@/lib/services/api/reports/reports.api";
 import { describeLateness, formatShopTime } from "@/lib/utils/shop-time";
 import {
@@ -28,54 +29,70 @@ export function ReportPromises({
 
   return (
     <ReportCard
-      title="Ready when promised"
-      description="Orders promised for these days."
+      title={t("Ready when promised")}
+      description={t("Orders promised for these days.")}
     >
-      <Headline value={due === 0 ? "None due yet" : `${inTime} of ${due}`}>
+      <Headline
+        value={
+          due === 0
+            ? t("None due yet")
+            : t("{count} of {total}", { count: inTime, total: due })
+        }
+      >
         {averageLateMs === null ? null : (
           <p>
             {averageLateMs < MINUTE_MS
-              ? "The late ones took less than a minute longer"
-              : `The late ones were ${describeLateness(averageLateMs)} on average`}
+              ? t("The late ones took less than a minute longer")
+              : t("On average: {lateness}", {
+                  lateness: describeLateness(averageLateMs),
+                })}
           </p>
         )}
         {changed > 0 ? (
           <p>
-            The promised time was moved for {countOrders(changed)}, and the new
-            one counts
+            {t(
+              "The promised time was moved for {orders}, and the new one counts",
+              {
+                orders: countOrders(changed),
+              },
+            )}
           </p>
         ) : null}
       </Headline>
-      <ul aria-label="Promises" className="divide-y border-t">
-        <Row label="Ready in time" value={String(inTime)} />
-        <Row label="Late" value={String(late)} />
-        {open > 0 ? <Row label="Not due yet" value={String(open)} /> : null}
+      <ul aria-label={t("Promises")} className="divide-y border-t">
+        <Row label={t("Ready in time")} value={String(inTime)} />
+        <Row label={t("Late")} value={String(late)} />
+        {open > 0 ? (
+          <Row label={t("Not due yet")} value={String(open)} />
+        ) : null}
         {unknown > 0 ? (
           <Row
-            label="Not known"
-            detail="The records about it were lost"
+            label={t("Not known")}
+            detail={t("The records about it were lost")}
             value={String(unknown)}
           />
         ) : null}
       </ul>
       {late > 0 ? (
-        <MoreDetails label="Show the late orders">
+        <MoreDetails label={t("Show the late orders")}>
           <Listed shown={tickets.length} total={late} order="latest" />
-          <ul aria-label="Late orders" className="divide-y">
+          <ul aria-label={t("Late orders")} className="divide-y">
             {tickets.map(({ reference, promisedAt, readyAt }) => (
               <li key={reference} className="py-2.5">
                 <p>
                   <TicketNumber reference={reference} isLink={isAtShop} />{" "}
                   <span className="font-semibold">
                     {readyAt === null
-                      ? "Still not ready"
+                      ? t("Still not ready")
                       : describeLateness(
                           Date.parse(readyAt) - Date.parse(promisedAt),
                         )}
                   </span>
                 </p>{" "}
                 <p className="mx-2 text-sm text-muted-foreground">
-                  Promised for {formatShopTime(promisedAt, timeZone)}
+                  {t("Promised for {time}", {
+                    time: formatShopTime(promisedAt, timeZone),
+                  })}
                 </p>
               </li>
             ))}

@@ -554,7 +554,7 @@ describe('Owner reports (e2e)', () => {
     await context.openBrowser().get('/reports').expect(401);
   });
 
-  it('023 A11: keeps discounts apart, for each promo and staff member', async () => {
+  it('024 A11: keeps discounts apart, for each promo and staff member', async () => {
     const opened = await openShop();
     const { shop, staff } = opened;
     const owner = await signInStaff(shop, ['owner']);

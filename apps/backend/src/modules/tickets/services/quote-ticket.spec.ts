@@ -95,7 +95,7 @@ describe('quoteTicket', () => {
     ).toThrow(refusal('A line uses a service without a current rate'));
   });
 
-  it('023 A1: takes 10% off the PRD example', () => {
+  it('024 A1: takes 10% off the PRD example', () => {
     const lines = [
       { serviceId: 'washing', quantity: 300 },
       { serviceId: 'bed-cover', quantity: 1 },
@@ -123,7 +123,7 @@ describe('quoteTicket', () => {
 });
 
 // The page has the same cases in `promo.spec.ts`.
-describe('023 A5: calculateDiscount', () => {
+describe('024 A5: calculateDiscount', () => {
   const LINES = [
     { serviceId: 'washing', amountIdr: 21_050 },
     { serviceId: 'bed-cover', amountIdr: 25_000 },

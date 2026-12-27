@@ -110,6 +110,12 @@ enum StaffRole {
   owner
 }
 
+/// In which someone reads Laundy itself. What customers read is Indonesian.
+enum Language {
+  en
+  id
+}
+
 enum SessionContextKind {
   shop
   remote
@@ -240,6 +246,8 @@ model Membership {
   /// Goes up with every change of roles or activity, so a change based on an
   /// old page is refused.
   revision            Int              @default(1)
+  /// Null until they choose one. Then it is whatever their browser shows.
+  language            Language?
   createdAt           DateTime         @default(now()) @db.Timestamptz(3)
   roles               MembershipRole[]
   sessionContexts     SessionContext[]

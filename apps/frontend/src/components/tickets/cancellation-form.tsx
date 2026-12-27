@@ -3,6 +3,7 @@ import { Choice } from "@/components/forms/choice";
 import { FormFrame, type FormFrameProps } from "@/components/forms/form-frame";
 import { METHOD_LABELS } from "@/components/payments/payment-labels";
 import { useAppForm } from "@/lib/hooks/forms";
+import { t, textKey } from "@/lib/i18n";
 import {
   REFUND_METHODS,
   type Payment,
@@ -18,19 +19,14 @@ type CancellationValues = {
 
 const defaultValues: CancellationValues = { reason: "", refundMethod: null };
 
-const REFUND_OPTIONS = REFUND_METHODS.map((value) => ({
-  value,
-  label: METHOD_LABELS[value],
-}));
-
 const createCancellationSchema = (payment: Payment | null) =>
   z.object({
-    reason: reasonSchema("Enter why the order is being cancelled"),
+    reason: reasonSchema(textKey("Enter why the order is being cancelled")),
     refundMethod: z
       .enum(REFUND_METHODS)
       .nullable()
       .refine((method) => !payment || method !== null, {
-        message: "Give the money back first, then choose how",
+        message: textKey("Give the money back first, then choose how"),
       }),
   });
 
@@ -64,15 +60,20 @@ export function CancellationForm({
 
   return (
     <FormFrame
-      title="Cancel the whole order?"
+      title={t("Cancel the whole order?")}
       description={
         payment
-          ? `This can't be undone. Give the laundry and all of the ${formatRupiah(payment.amountIdr)} back to the customer. If they still want something washed, make a new ticket.`
-          : "This can't be undone. Laundy stops tracking the laundry, so give it back to the customer yourself."
+          ? t(
+              "This can't be undone. Give the laundry and all of the {amount} back to the customer. If they still want something washed, make a new ticket.",
+              { amount: formatRupiah(payment.amountIdr) },
+            )
+          : t(
+              "This can't be undone. Laundy stops tracking the laundry, so give it back to the customer yourself.",
+            )
       }
-      submitLabel={`Yes, cancel ${reference}`}
+      submitLabel={t("Yes, cancel {reference}", { reference })}
       submitVariant="destructive"
-      cancelLabel="Go back"
+      cancelLabel={t("Go back")}
       onSubmit={() => void form.handleSubmit()}
       {...frame}
     >
@@ -80,7 +81,7 @@ export function CancellationForm({
         {(field) => (
           <ReasonField
             id="cancellation-reason"
-            label="Why is the order being cancelled?"
+            label={t("Why is the order being cancelled?")}
             autoFocus
             value={field.state.value}
             errors={field.state.meta.errors}
@@ -94,10 +95,15 @@ export function CancellationForm({
           {(field) => (
             <Choice
               name="cancellation-refund"
-              legend={`How did you give the ${formatRupiah(payment.amountIdr)} back?`}
-              hint="The owner sees this with the payments of the day."
+              legend={t("How did you give the {amount} back?", {
+                amount: formatRupiah(payment.amountIdr),
+              })}
+              hint={t("The owner sees this with the payments of the day.")}
               value={field.state.value}
-              options={REFUND_OPTIONS}
+              options={REFUND_METHODS.map((method) => ({
+                value: method,
+                label: METHOD_LABELS[method](),
+              }))}
               errors={field.state.meta.errors}
               onChange={field.handleChange}
             />

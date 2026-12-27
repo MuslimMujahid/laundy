@@ -1,6 +1,6 @@
 import { toDays } from "@/components/forms/calendar-days";
 import type { ShopReport } from "@/lib/services/api/reports/reports.api";
-import { describeRange } from "@/lib/utils/day-range";
+import { describeRange, formatDay } from "@/lib/utils/day-range";
 import { countDays } from "./report-period";
 
 /** More bars than this are too thin to point at. */
@@ -57,9 +57,6 @@ export function toBuckets({
 
   return { unit, buckets: [...buckets.values()] };
 }
-
-const formatDay = (day: string, options: Intl.DateTimeFormatOptions) =>
-  new Date(day).toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
 
 function getTick(
   date: string,

@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useNow } from "@/lib/hooks/use-now";
+import { t } from "@/lib/i18n";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { getNextStep } from "./next-step";
@@ -149,7 +150,7 @@ export function TicketWork({
     <div className="flex flex-col gap-4 lg:gap-5" {...focusHandlers}>
       <section
         ref={cardRef}
-        aria-label="What to do"
+        aria-label={t("What to do")}
         tabIndex={-1}
         className="@container overflow-hidden soft-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
@@ -179,7 +180,7 @@ export function TicketWork({
         ) : null}
       </section>
       {ticket.messages.length > 0 ? (
-        <TicketSection title="WhatsApp messages" className="soft-card">
+        <TicketSection title={t("WhatsApp messages")} className="soft-card">
           <div className="px-4 py-4 lg:px-6">
             <TicketMessages ticket={ticket} now={now} />
           </div>

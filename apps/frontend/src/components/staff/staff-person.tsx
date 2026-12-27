@@ -3,6 +3,7 @@ import { ConfirmPanel } from "@/components/forms/confirm-panel";
 import { Panel } from "@/components/shop/page";
 import { Button } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
+import { t } from "@/lib/i18n";
 import { isOutcomeUnknown, toApiError } from "@/lib/services/api/api";
 import type { StaffRole } from "@/lib/services/api/shop/shop.api";
 import type { StaffMember } from "@/lib/services/api/staff/staff.api";
@@ -83,14 +84,16 @@ export function StaffPerson({
     "aria-describedby": BLOCKED_REASON_ID,
   };
 
-  const linkLabel = hasPassword ? "New password link" : "Make password link";
+  const linkLabel = hasPassword
+    ? t("New password link")
+    : t("Make password link");
 
   const linkButton = mayMakeLink ? (
     <Button
       variant={hasPassword ? "outline" : "default"}
       {...blocked}
       disabled={blocked.disabled || passwordLink.isPending}
-      aria-label={`${linkLabel} for ${name}`}
+      aria-label={`${linkLabel} ${t("for {name}", { name })}`}
       onClick={() => {
         setLinkRevision(revision);
 
@@ -100,7 +103,7 @@ export function StaffPerson({
         });
       }}
     >
-      {passwordLink.isPending ? "Making…" : linkLabel}
+      {passwordLink.isPending ? t("Making…") : linkLabel}
     </Button>
   ) : null;
 
@@ -119,12 +122,14 @@ export function StaffPerson({
         </div>
         <div className="flex flex-col gap-1">
           <p className="text-lg font-semibold">
-            {active ? toRoleText(roles) : "Deactivated"}
+            {active ? toRoleText(roles) : t("Deactivated")}
           </p>
-          {active && !hasPassword ? <p>No password yet</p> : null}
-          {active && secondFactor ? <p>Two-step sign-in</p> : null}
+          {active && !hasPassword ? <p>{t("No password yet")}</p> : null}
+          {active && secondFactor ? <p>{t("Two-step sign-in")}</p> : null}
           {isSelf ? (
-            <p>This is you. Only another owner can change your access.</p>
+            <p>
+              {t("This is you. Only another owner can change your access.")}
+            </p>
           ) : null}
         </div>
 
@@ -135,27 +140,27 @@ export function StaffPerson({
                 {hasPassword ? null : linkButton}
                 <Button
                   variant="outline"
-                  aria-label={`Change access of ${name}`}
+                  aria-label={t("Change access of {name}", { name })}
                   onClick={() => open("access")}
                 >
-                  Change access
+                  {t("Change access")}
                 </Button>
                 {hasPassword ? linkButton : null}
                 {secondFactor && canLetOwnersIn ? (
                   <Button
                     variant="outline"
-                    aria-label={`Reset two-step sign-in of ${name}`}
+                    aria-label={t("Reset two-step sign-in of {name}", { name })}
                     onClick={() => open("second-factor")}
                   >
-                    Reset two-step sign-in
+                    {t("Reset two-step sign-in")}
                   </Button>
                 ) : null}
                 <Button
                   variant="outline"
-                  aria-label={`Deactivate ${name}`}
+                  aria-label={t("Deactivate {name}", { name })}
                   onClick={() => open("deactivate")}
                 >
-                  Deactivate
+                  {t("Deactivate")}
                 </Button>
               </>
             ) : (
@@ -164,10 +169,10 @@ export function StaffPerson({
                 key="reactivate"
                 variant="outline"
                 {...blocked}
-                aria-label={`Reactivate ${name}`}
+                aria-label={t("Reactivate {name}", { name })}
                 onClick={() => void change({ roles, active: true })}
               >
-                Reactivate
+                {t("Reactivate")}
               </Button>
             )}
           </div>
@@ -198,26 +203,27 @@ export function StaffPerson({
 
       {openPanel === "deactivate" ? (
         <ConfirmPanel
-          title={`Deactivate ${name}?`}
-          confirmLabel="Yes, deactivate"
+          title={t("Deactivate {name}?", { name })}
+          confirmLabel={t("Yes, deactivate")}
           onConfirm={() => void change({ roles, active: false })}
           {...frame}
         >
-          They are signed out everywhere at once and can&apos;t open the shop
-          any more. What they recorded stays, with their name.
+          {t(
+            "They are signed out everywhere at once and can't open the shop any more. What they recorded stays, with their name.",
+          )}
         </ConfirmPanel>
       ) : null}
 
       {openPanel === "second-factor" ? (
         <ConfirmPanel
-          title={`Reset the two-step sign-in of ${name}?`}
-          confirmLabel="Yes, reset"
+          title={t("Reset the two-step sign-in of {name}?", { name })}
+          confirmLabel={t("Yes, reset")}
           onConfirm={() => void onResetSecondFactor()}
           {...frame}
         >
-          Do this when they lost their phone and their recovery codes. First
-          make sure that you are really talking to them. They are signed out
-          everywhere, and their password alone is then enough at the shop.
+          {t(
+            "Do this when they lost their phone and their recovery codes. First make sure that you are really talking to them. They are signed out everywhere, and their password alone is then enough at the shop.",
+          )}
         </ConfirmPanel>
       ) : null}
 
@@ -239,7 +245,7 @@ export function StaffPerson({
           message={
             isOutcomeUnknown(passwordLink.error)
               ? null
-              : toApiError(passwordLink.error, "Please try again").message
+              : toApiError(passwordLink.error, t("Please try again")).message
           }
         />
       ) : null}
@@ -248,4 +254,4 @@ export function StaffPerson({
 }
 
 const toRoleText = (roles: StaffRole[]) =>
-  roles.map((role) => ROLE_LABELS[role]).join(", ");
+  roles.map((role) => ROLE_LABELS[role]()).join(", ");

@@ -13,6 +13,7 @@ import {
 } from "@/lib/hooks/use-computer-save";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
+import { t } from "@/lib/i18n";
 import { isRefused } from "@/lib/services/api/api";
 import { computersQueryOptions } from "@/lib/services/api/computers/computers.queries";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
@@ -58,13 +59,13 @@ export function Computers({
   return (
     <section
       ref={contentRef}
-      aria-label="Computers"
+      aria-label={t("Computers")}
       tabIndex={-1}
       className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       {...focusHandlers}
     >
       <Page>
-        <h1 className="text-2xl font-bold lg:text-3xl">Computers</h1>
+        <h1 className="text-2xl font-bold lg:text-3xl">{t("Computers")}</h1>
 
         {removedId === null ? outcome : null}
 
@@ -75,7 +76,7 @@ export function Computers({
         ) : null}
 
         {!computers && !hasFailed && isOnline ? (
-          <Loading>Loading computers…</Loading>
+          <Loading>{t("Loading computers…")}</Loading>
         ) : null}
 
         {computers && (!isOnline || query.isError) ? (
@@ -87,7 +88,7 @@ export function Computers({
 
         {hasFailed || (!computers && !isOnline) ? (
           <LoadFailure
-            title="Couldn't load the computers"
+            title={t("Couldn't load the computers")}
             error={query.error}
             isRetrying={query.isFetching}
             onRetry={() => void query.refetch()}
@@ -95,7 +96,11 @@ export function Computers({
         ) : null}
 
         {computers?.length === 0 ? (
-          <p>No computer is registered yet, so nobody can work in the shop.</p>
+          <p>
+            {t(
+              "No computer is registered yet, so nobody can work in the shop.",
+            )}
+          </p>
         ) : null}
 
         {computers && computers.length > 0 ? (
@@ -120,8 +125,10 @@ export function Computers({
 
         {computerName !== null ? (
           <p className="text-muted-foreground">
-            You are using {computerName}. To add another computer, sign in on it
-            with your password and a code, and open this page there.
+            {t(
+              "You are using {computer}. To add another computer, sign in on it with your password and a code, and open this page there.",
+              { computer: computerName },
+            )}
           </p>
         ) : null}
       </Page>
@@ -140,37 +147,45 @@ function Outcome({ state, onCheckAgain, onSignOut }: OutcomeProps) {
     case "unknown":
       return (
         <OutcomeUnknown
-          title="Outcome unknown"
+          title={t("Outcome unknown")}
           isChecking={state.isChecking}
           onCheckAgain={onCheckAgain}
         >
-          This may or may not have been saved. Checking again sends the same
-          request once more. It can only count once.
+          {t(
+            "This may or may not have been saved. Checking again sends the same request once more. It can only count once.",
+          )}
         </OutcomeUnknown>
       );
     case "refused":
       return (
         <Alert variant="destructive">
-          <AlertTitle>Nothing was changed</AlertTitle>
+          <AlertTitle>{t("Nothing was changed")}</AlertTitle>
           <AlertDescription>{state.message}</AlertDescription>
         </Alert>
       );
     case "saved":
       return state.result.removedAt ? (
         <Alert role="status" variant="success">
-          <AlertTitle>{state.result.name} was removed</AlertTitle>
-          <AlertDescription>Nobody can work on it any more.</AlertDescription>
+          <AlertTitle>
+            {t("{name} was removed", { name: state.result.name })}
+          </AlertTitle>
+          <AlertDescription>
+            {t("Nobody can work on it any more.")}
+          </AlertDescription>
         </Alert>
       ) : (
         <Alert role="status" variant="success">
-          <AlertTitle>{state.result.name} is registered</AlertTitle>
+          <AlertTitle>
+            {t("{name} is registered", { name: state.result.name })}
+          </AlertTitle>
           <AlertDescription className="flex flex-col items-start gap-3">
             <p>
-              Sign out now. Whoever signs in on this computer from now on works
-              at the shop.
+              {t(
+                "Sign out now. Whoever signs in on this computer from now on works at the shop.",
+              )}
             </p>
             <Button variant="outline" onClick={onSignOut}>
-              Sign out
+              {t("Sign out")}
             </Button>
           </AlertDescription>
         </Alert>
@@ -185,14 +200,14 @@ function getBlockedReason(
   isOnline: boolean,
 ): string | null {
   if (step === "saving") {
-    return "Saving…";
+    return t("Saving…");
   }
 
   if (step === "unknown") {
-    return "You can make other changes once the last one has been checked.";
+    return t("You can make other changes once the last one has been checked.");
   }
 
   return isOnline
     ? null
-    : "Disconnected. Nothing can be changed until the connection is back.";
+    : t("Disconnected. Nothing can be changed until the connection is back.");
 }

@@ -1,23 +1,24 @@
 import { CheckIcon, ClockIcon, TriangleAlertIcon } from "lucide-react";
+import { t } from "@/lib/i18n";
 import type {
   Ticket,
   TicketMessage,
 } from "@/lib/services/api/tickets/tickets.api";
 import { describePast } from "@/lib/utils/shop-time";
 
-const NEWS: Record<TicketMessage["kind"], string> = {
-  received: "it was taken in",
-  ready: "everything is ready",
-  paid: "the payment was received",
+const NEWS: Record<TicketMessage["kind"], () => string> = {
+  received: () => t("it was taken in"),
+  ready: () => t("everything is ready"),
+  paid: () => t("the payment was received"),
 };
 
 const FAILURES: Record<
   Extract<TicketMessage, { state: "failed" }>["reason"],
-  string
+  () => string
 > = {
-  not_on_whatsapp: "this number isn't on WhatsApp",
-  refused: "WhatsApp refused the message",
-  too_late: "WhatsApp couldn't be reached in time",
+  not_on_whatsapp: () => t("this number isn't on WhatsApp"),
+  refused: () => t("WhatsApp refused the message"),
+  too_late: () => t("WhatsApp couldn't be reached in time"),
 };
 
 type TicketMessagesProps = {
@@ -46,7 +47,7 @@ export function TicketMessages({
     new Set(messages.map(({ phone }) => phone)).size > 1;
 
   return (
-    <ul aria-label="WhatsApp messages" className="flex flex-col gap-2">
+    <ul aria-label={t("WhatsApp messages")} className="flex flex-col gap-2">
       {messages.map((message) => (
         <li key={`${message.kind} ${message.phone}`} className="flex gap-3">
           <MessageIcon state={message.state} />
@@ -65,8 +66,9 @@ export function TicketMessages({
         <li className="flex gap-3 font-semibold text-destructive">
           <MessageIcon state="failed" />
           <p>
-            It isn&apos;t ready any more. Call the customer, because they
-            won&apos;t get another message.
+            {t(
+              "It isn't ready any more. Call the customer, because they won't get another message.",
+            )}
           </p>
         </li>
       ) : null}
@@ -87,21 +89,28 @@ function MessageState({
   timeZone,
   now,
 }: MessageStateProps) {
-  const news = NEWS[message.kind];
+  const news = NEWS[message.kind]();
 
   switch (message.state) {
     case "sent":
-      return `Told on WhatsApp that ${news}, ${describePast(message.sentAt, timeZone, now)}.`;
+      return t("Told on WhatsApp that {news}, {time}.", {
+        news,
+        time: describePast(message.sentAt, timeZone, now),
+      });
     case "waiting":
-      return `Waiting to tell the customer on WhatsApp that ${news}.`;
+      return t("Waiting to tell the customer on WhatsApp that {news}.", {
+        news,
+      });
     case "failed":
       return (
         <>
           <span className="font-semibold text-destructive">
-            Not told that {news}:
+            {t("Not told that {news}:", { news })}
           </span>{" "}
-          {FAILURES[message.reason]}.{" "}
-          {message.kind === "ready" ? `Call ${customerPhone}.` : null}
+          {FAILURES[message.reason]()}.{" "}
+          {message.kind === "ready"
+            ? t("Call {phone}.", { phone: customerPhone ?? "" })
+            : null}
         </>
       );
   }

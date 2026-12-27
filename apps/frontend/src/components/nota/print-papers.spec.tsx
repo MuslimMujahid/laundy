@@ -202,7 +202,7 @@ describe("a nota", () => {
     expect(text()).not.toContain("Mohon bawa");
   });
 
-  it("023 A14: has the discount between the services and the total", async () => {
+  it("024 A14: has the discount between the services and the total", async () => {
     await printNota({
       totalIdr: 44_550,
       discount: { amountIdr: 4950, promo: promoOf({ percent: 10 }) },

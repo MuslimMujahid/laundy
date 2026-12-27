@@ -3,6 +3,7 @@ import { Loading } from "@/components/brand/loading";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { usePasswordLinkToken } from "@/lib/hooks/use-password-link-token";
+import { t } from "@/lib/i18n";
 import { getErrorStatus } from "@/lib/services/api/api";
 import { useChoosePassword } from "@/lib/services/api/auth/auth.queries";
 import { cn } from "@/lib/utils/cn";
@@ -13,16 +14,17 @@ export function SetPassword() {
   const token = usePasswordLinkToken();
 
   if (token === undefined) {
-    return <Loading>Loading…</Loading>;
+    return <Loading>{t("Loading…")}</Loading>;
   }
 
   if (token === null) {
     return (
       <Alert>
-        <AlertTitle>Open your link again</AlertTitle>
+        <AlertTitle>{t("Open your link again")}</AlertTitle>
         <AlertDescription>
-          This page only works when it is opened with the whole link that you
-          were given.
+          {t(
+            "This page only works when it is opened with the whole link that you were given.",
+          )}
         </AlertDescription>
       </Alert>
     );
@@ -39,18 +41,18 @@ function ChoosePassword({ token }: { token: string }) {
 
   if (choosePassword.isSuccess) {
     return (
-      <Outcome title="Your password was saved" variant="success">
-        From now on, sign in with your email address and this password.
+      <Outcome title={t("Your password was saved")} variant="success">
+        {t("From now on, sign in with your email address and this password.")}
       </Outcome>
     );
   }
 
   if (isLinkRefused) {
     return (
-      <Outcome title="This link doesn't work any more">
-        It works once, for 24 hours, and only until a newer link is made. If you
-        have already chosen a password, sign in. Otherwise, ask the owner for a
-        new link.
+      <Outcome title={t("This link doesn't work any more")}>
+        {t(
+          "It works once, for 24 hours, and only until a newer link is made. If you have already chosen a password, sign in. Otherwise, ask the owner for a new link.",
+        )}
       </Outcome>
     );
   }
@@ -96,7 +98,7 @@ function Outcome({ title, variant, children }: OutcomeProps) {
           data-slot="button"
           className={cn(buttonVariants({ variant: "outline" }))}
         >
-          Sign in
+          {t("Sign in")}
         </a>
       </AlertDescription>
     </Alert>

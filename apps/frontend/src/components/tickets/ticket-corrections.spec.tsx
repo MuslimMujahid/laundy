@@ -430,7 +430,7 @@ describe("correcting a ticket", () => {
     );
   });
 
-  it("023 A7: works the discount out again, with the terms from intake", async () => {
+  it("024 A7: works the discount out again, with the terms from intake", async () => {
     const promo = promoOf({ percent: 10, minimumIdr: 40_000 });
     const discounted = { ...UNPAID, totalIdr: 41_400 };
 

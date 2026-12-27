@@ -7,13 +7,14 @@ import { StaleNotice } from "@/components/shop/stale-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
+import { t } from "@/lib/i18n";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { formatShopTime } from "@/lib/utils/shop-time";
 
 type FiguresPageProps = {
   title: string;
-  /** What it is loading, such as "the payments". */
-  subject: string;
+  loadingText: string;
+  failedTitle: string;
   session: ShopSession;
   /** When the server added the figures up. Undefined until there are any. */
   takenAt: string | undefined;
@@ -32,7 +33,8 @@ type FiguresPageProps = {
 /** The shop's money for its owner, with everything that makes it incomplete. */
 export function FiguresPage({
   title,
-  subject,
+  loadingText,
+  failedTitle,
   session: { shop, recoveries },
   takenAt,
   query,
@@ -60,7 +62,7 @@ export function FiguresPage({
           </h1>
           {takenAt ? (
             <p className="text-muted-foreground">
-              Checked {formatShopTime(takenAt, timeZone)}
+              {t("Checked {time}", { time: formatShopTime(takenAt, timeZone) })}
             </p>
           ) : null}
         </div>
@@ -75,10 +77,11 @@ export function FiguresPage({
 
         {shop.operatingMode === "web" ? null : (
           <Alert role="note">
-            <AlertTitle>Payments on phones may be missing</AlertTitle>
+            <AlertTitle>{t("Payments on phones may be missing")}</AlertTitle>
             <AlertDescription>
-              Phones in the shop can work without the internet. What they
-              haven&apos;t sent yet isn&apos;t in these totals.
+              {t(
+                "Phones in the shop can work without the internet. What they haven't sent yet isn't in these totals.",
+              )}
             </AlertDescription>
           </Alert>
         )}
@@ -87,14 +90,14 @@ export function FiguresPage({
 
         {!takenAt && hasFailed ? (
           <LoadFailure
-            title={`Couldn't load ${subject}`}
+            title={failedTitle}
             error={query.error}
             isRetrying={query.isFetching}
             onRetry={() => void query.refetch()}
           />
         ) : null}
 
-        {!takenAt && !hasFailed ? <Loading>Loading {subject}…</Loading> : null}
+        {!takenAt && !hasFailed ? <Loading>{loadingText}</Loading> : null}
       </Page>
     </section>
   );

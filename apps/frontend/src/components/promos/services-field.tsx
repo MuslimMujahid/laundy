@@ -7,6 +7,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
+import { t } from "@/lib/i18n";
 import type { ServiceRate } from "@/lib/services/api/shop/shop.api";
 
 type ServicesFieldProps = {
@@ -31,7 +32,7 @@ export function ServicesField({
 
   return (
     <FieldSet className="gap-3">
-      <FieldLegend variant="label">Which services?</FieldLegend>
+      <FieldLegend variant="label">{t("Which services?")}</FieldLegend>
       {services.map(({ serviceId, label }) => (
         <Field key={serviceId} orientation="horizontal">
           <Checkbox

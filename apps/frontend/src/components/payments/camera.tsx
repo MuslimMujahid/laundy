@@ -1,27 +1,32 @@
 import { useEffect, useRef, useState } from "react";
 import { singlePress } from "@/components/forms/single-press";
 import { Button } from "@/components/ui/button";
+import { t, textKey, type PlainText } from "@/lib/i18n";
 import { toPhoto } from "@/lib/utils/photo";
 
 type CameraProps = {
   onPhoto: (jpeg: string) => void;
   onClose: () => void;
   /** Called with a sentence that says why there is no picture. */
-  onFailure: (message: string) => void;
+  onFailure: (message: PlainText) => void;
 };
 
-function describeFailure(error: unknown): string {
+function describeFailure(error: unknown): PlainText {
   const name = error instanceof DOMException ? error.name : null;
 
   if (name === "NotAllowedError") {
-    return "The camera is blocked. Allow it for this page in the browser, or choose a picture instead.";
+    return textKey(
+      "The camera is blocked. Allow it for this page in the browser, or choose a picture instead.",
+    );
   }
 
   if (name === "NotFoundError" || name === "OverconstrainedError") {
-    return "This device has no camera. Choose a picture instead.";
+    return textKey("This device has no camera. Choose a picture instead.");
   }
 
-  return "The camera didn't start. Another app may be using it. Try again, or choose a picture instead.";
+  return textKey(
+    "The camera didn't start. Another app may be using it. Try again, or choose a picture instead.",
+  );
 }
 
 /** The device's camera, on for only as long as this is on the page. */
@@ -44,7 +49,9 @@ export function Camera({ onPhoto, onClose, onFailure }: CameraProps) {
       // Browsers leave this out on a page without HTTPS.
       if (!("mediaDevices" in navigator)) {
         onFailureRef.current(
-          "The camera only works over a secure connection (https). Choose a picture instead.",
+          textKey(
+            "The camera only works over a secure connection (https). Choose a picture instead.",
+          ),
         );
 
         return;
@@ -100,7 +107,9 @@ export function Camera({ onPhoto, onClose, onFailure }: CameraProps) {
       );
     } catch {
       onFailure(
-        "The photo couldn't be taken. Try again, or choose a picture instead.",
+        textKey(
+          "The photo couldn't be taken. Try again, or choose a picture instead.",
+        ),
       );
     }
   }
@@ -109,7 +118,7 @@ export function Camera({ onPhoto, onClose, onFailure }: CameraProps) {
     <div className="flex flex-col gap-4">
       <video
         ref={videoRef}
-        aria-label="Camera"
+        aria-label={t("Camera")}
         autoPlay
         muted
         playsInline
@@ -123,10 +132,10 @@ export function Camera({ onPhoto, onClose, onFailure }: CameraProps) {
           disabled={!isReady}
           onClick={takePhoto}
         >
-          {isReady ? "Take the photo" : "Starting the camera…"}
+          {isReady ? t("Take the photo") : textKey("Starting the camera…")}
         </Button>
         <Button variant="outline" {...singlePress(onClose)}>
-          Close the camera
+          {t("Close the camera")}
         </Button>
       </div>
     </div>

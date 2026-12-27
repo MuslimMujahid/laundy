@@ -5,6 +5,7 @@ import { StaleNotice } from "@/components/shop/stale-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useNow } from "@/lib/hooks/use-now";
+import { t } from "@/lib/i18n";
 import { getErrorStatus, isRefused, toApiError } from "@/lib/services/api/api";
 import {
   lastChangeTime,
@@ -52,13 +53,13 @@ export function TicketView({ reference, ...person }: TicketViewProps) {
       <Alert variant={isMissing ? "default" : "destructive"}>
         <AlertTitle>
           {isMissing
-            ? `No ticket has the reference ${reference}`
-            : "Couldn't load the ticket"}
+            ? t("No ticket has the reference {reference}", { reference })
+            : t("Couldn't load the ticket")}
         </AlertTitle>
         <AlertDescription>
           {isMissing
-            ? "Check the label on the bag, then search again."
-            : toApiError(ticketQuery.error, "Please try again").message}
+            ? t("Check the label on the bag, then search again.")
+            : toApiError(ticketQuery.error, t("Please try again")).message}
         </AlertDescription>
       </Alert>
     );
@@ -66,7 +67,9 @@ export function TicketView({ reference, ...person }: TicketViewProps) {
 
   return (
     <Loading>
-      {isOnline ? "Loading ticket…" : "Disconnected. Waiting for the network…"}
+      {isOnline
+        ? t("Loading ticket…")
+        : t("Disconnected. Waiting for the network…")}
     </Loading>
   );
 }

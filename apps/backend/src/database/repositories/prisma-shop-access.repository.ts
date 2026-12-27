@@ -5,6 +5,7 @@ import { accountsIn, type Auth } from '../../infra/auth';
 import { PrismaService } from '../../infra/prisma';
 import {
   AccessRefusal,
+  Language,
   NoticedRecovery,
   ShopAccess,
   ShopScope,
@@ -22,6 +23,7 @@ const SESSION_FIELDS = {
         where: { active: true },
         select: {
           id: true,
+          language: true,
           providerId: true,
           shopId: true,
           shop: {
@@ -95,6 +97,7 @@ export async function findShopAccess(
     whatsappSince: membership.shop.whatsappSince,
     membershipId: membership.id,
     roles: membership.roles.map(({ role }) => role),
+    language: membership.language,
     computer: shopComputer && { id: shopComputer.id, name: shopComputer.name },
     secondFactor,
   };
@@ -156,6 +159,19 @@ export class PrismaShopAccessRepository implements IShopAccessRepository {
       ...recovery,
       hasUncheckedTickets: tickets.length > 0,
     }));
+  }
+
+  async setLanguage(
+    { providerId, shopId, membershipId }: ShopAccess,
+    language: Language,
+  ): Promise<void> {
+    await this.prisma.membership.update({
+      where: {
+        providerId_shopId_id: { providerId, shopId, id: membershipId },
+      },
+      data: { language },
+      select: { id: true },
+    });
   }
 
   async moveSessionEnd(sessionId: string, expiresAt: Date): Promise<void> {

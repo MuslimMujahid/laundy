@@ -152,7 +152,7 @@ beforeEach(() => {
 
 afterEach(() => act(() => onlineManager.setOnline(true)));
 
-describe("022 A10: the period", () => {
+describe("023 A10: the period", () => {
   it("is this month at first, and nothing comes after it", async () => {
     await open();
 
@@ -226,7 +226,7 @@ describe("022 A10: the period", () => {
   });
 });
 
-describe("022 A11: money per day", () => {
+describe("023 A11: money per day", () => {
   const readout = () => screen.queryByText(/^Highest on/);
   const bar = (name: RegExp) => screen.getByRole("button", { name });
 
@@ -305,9 +305,7 @@ it("answers the five questions", async () => {
 
   expect(text("Still to be paid")).toContain("The oldest 1 of 120");
 
-  expect(text("Ready when promised")).toContain(
-    "3 of 4The late ones were 3 h late on average",
-  );
+  expect(text("Ready when promised")).toContain("3 of 4On average: 3 h late");
 
   expect(text("To look into")).toContain(
     "Budi 1 cancelled (Rp20,000 given back)",
@@ -332,7 +330,7 @@ it("keeps reasons and orders at the shop", async () => {
   expect(href("W-0003")).toBeUndefined();
 });
 
-describe("023 A11: discounts", () => {
+describe("024 A11: discounts", () => {
   it("are apart from the services, for each promo and staff member", async () => {
     const { orders, notes } = DECEMBER;
 
@@ -397,7 +395,7 @@ describe("023 A11: discounts", () => {
   });
 });
 
-describe("022 A12: without an answer", () => {
+describe("023 A12: without an answer", () => {
   it("keeps the report, and says that it may be out of date", async () => {
     const client = await open();
 

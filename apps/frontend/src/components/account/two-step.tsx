@@ -5,6 +5,7 @@ import { Loading } from "@/components/brand/loading";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
+import { t } from "@/lib/i18n";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import type { SecondFactor } from "@/lib/services/api/second-factor/second-factor.api";
 import { secondFactorQueryOptions } from "@/lib/services/api/second-factor/second-factor.queries";
@@ -26,14 +27,16 @@ export function TwoStep({ session }: TwoStepProps) {
 
   return (
     <>
-      <h1 className="text-2xl font-bold lg:text-3xl">Two-step sign-in</h1>
+      <h1 className="text-2xl font-bold lg:text-3xl">
+        {t("Two-step sign-in")}
+      </h1>
       {query.isPending && query.errorUpdateCount === 0 ? (
-        <Loading>Loading…</Loading>
+        <Loading>{t("Loading…")}</Loading>
       ) : null}
 
       {!status && query.errorUpdateCount > 0 ? (
         <LoadFailure
-          title="Couldn't load this"
+          title={t("Couldn't load this")}
           error={query.error}
           isRetrying={query.isFetching}
           onRetry={() => void query.refetch()}
@@ -43,13 +46,17 @@ export function TwoStep({ session }: TwoStepProps) {
       {status?.isOn ? (
         <>
           <Alert role="status" variant="success">
-            <AlertTitle>Two-step sign-in is on</AlertTitle>
+            <AlertTitle>{t("Two-step sign-in is on")}</AlertTitle>
             <AlertDescription className="flex flex-col items-start gap-3">
               <p>
-                You sign in with your password and a code from your phone. You
-                can also do so outside the shop.
+                {t(
+                  "You sign in with your password and a code from your phone. You can also do so outside the shop.",
+                )}
                 {isRemote
-                  ? " Are you at a computer that stays in the shop? Register it, so that the staff can work on it."
+                  ? " " +
+                    t(
+                      "Are you at a computer that stays in the shop? Register it, so that the staff can work on it.",
+                    )
                   : null}
               </p>
               {isRemote ? (
@@ -58,7 +65,7 @@ export function TwoStep({ session }: TwoStepProps) {
                   data-slot="button"
                   className={cn(buttonVariants({ variant: "outline" }))}
                 >
-                  Register this computer
+                  {t("Register this computer")}
                 </Link>
               ) : null}
             </AlertDescription>
@@ -74,10 +81,11 @@ export function TwoStep({ session }: TwoStepProps) {
 
       {status && !status.isOn && hasEndedOldPhone ? (
         <Alert role="status">
-          <AlertTitle>Your old phone no longer works</AlertTitle>
+          <AlertTitle>{t("Your old phone no longer works")}</AlertTitle>
           <AlertDescription>
-            Set up the new one now, before you leave this page. Otherwise you
-            need a new password link for it.
+            {t(
+              "Set up the new one now, before you leave this page. Otherwise you need a new password link for it.",
+            )}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -105,15 +113,17 @@ function SetUp({ setUp, startsFocused }: SetUpProps) {
         />
       );
     case "not_owner":
-      return <p>Only owners use this. You sign in with your password.</p>;
+      return (
+        <p>{t("Only owners use this. You sign in with your password.")}</p>
+      );
     case "needs_link":
       return (
         <Alert>
-          <AlertTitle>You need a new password link first</AlertTitle>
+          <AlertTitle>{t("You need a new password link first")}</AlertTitle>
           <AlertDescription>
-            This shows that it is really you, in case someone has seen your
-            password. Ask another owner for the link, or whoever runs Laundy for
-            you. Choose a new password with it, and set this up within a day.
+            {t(
+              "This shows that it is really you, in case someone has seen your password. Ask another owner for the link, or whoever runs Laundy for you. Choose a new password with it, and set this up within a day.",
+            )}
           </AlertDescription>
         </Alert>
       );

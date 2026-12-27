@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { t, textKey } from "@/lib/i18n";
 import type { ShopTexts } from "@/lib/services/api/shop-details/shop-details.api";
+import { formatNumber } from "@/lib/utils/pricing";
 
 export type DetailsInput = Record<keyof ShopTexts, string>;
 
@@ -23,12 +25,18 @@ const text = (maxLength: number, maxLines: number) =>
       if (value.length > maxLength) {
         context.addIssue({
           code: "custom",
-          message: `Use at most ${maxLength.toLocaleString("en-US")} characters. Now it has ${value.length.toLocaleString("en-US")}`,
+          message: t("Use at most {most} characters. Now it has {count}", {
+            most: formatNumber(maxLength),
+            count: formatNumber(value.length),
+          }),
         });
       } else if (countLines(value) > maxLines) {
         context.addIssue({
           code: "custom",
-          message: `Use at most ${maxLines} lines. Now it has ${countLines(value)}`,
+          message: t("Use at most {most} lines. Now it has {count}", {
+            most: maxLines,
+            count: countLines(value),
+          }),
         });
       }
     });
@@ -38,7 +46,7 @@ export const detailsSchema = z.object({
   address: text(200, 4),
   phone: text(60, 1).refine(
     (value) => value === "" || value.replace(/\D/g, "").length >= 5,
-    "Enter a phone number, or leave this empty",
+    textKey("Enter a phone number, or leave this empty"),
   ),
   terms: text(1000, 20),
 });

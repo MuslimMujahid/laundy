@@ -1,7 +1,8 @@
+import { t } from "@/lib/i18n";
 import type { DailyPayments } from "@/lib/services/api/payments/payments.api";
 import { formatRupiah } from "@/lib/utils/pricing";
-import { Amount, countPayments, MoneyCard, nameMethod } from "./money-card";
-import { describeMethod } from "./payment-labels";
+import { Amount, countPayments, MoneyCard } from "./money-card";
+import { describeMethod, nameMethod } from "./payment-labels";
 
 type PaymentTotalsProps = Pick<
   DailyPayments,
@@ -19,7 +20,9 @@ export function PaymentTotals({
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
       <MoneyCard
-        title={total.count === 0 ? "No payments" : countPayments(total.count)}
+        title={
+          total.count === 0 ? t("No payments") : countPayments(total.count)
+        }
         total={total}
         refundTotal={refundTotal}
         methods={methods}
@@ -31,7 +34,7 @@ export function PaymentTotals({
           className="soft-card px-4 pt-5 pb-2 sm:px-6"
         >
           <h2 id="staff-totals" className="text-lg font-semibold">
-            By staff member
+            {t("By staff member")}
           </h2>
           <ul className="divide-y">
             {staff.map((person) => (
@@ -48,13 +51,16 @@ export function PaymentTotals({
                 <p className="flex flex-wrap gap-x-4 text-muted-foreground">
                   {person.methods.map((row) => (
                     <span key={row.method}>
-                      {nameMethod(row)} {formatRupiah(row.amountIdr)}{" "}
+                      {nameMethod(row.method)}{" "}
+                      {formatRupiah(row.amountIdr)}{" "}
                     </span>
                   ))}
                   {person.refundMethods.map((row) => (
                     <span key={`refund-${row.method}`}>
-                      Gave back {formatRupiah(row.amountIdr)}
-                      {describeMethod(row.method)}{" "}
+                      {t("Gave back {amount}{how}", {
+                        amount: formatRupiah(row.amountIdr),
+                        how: describeMethod(row.method),
+                      })}{" "}
                     </span>
                   ))}
                 </p>

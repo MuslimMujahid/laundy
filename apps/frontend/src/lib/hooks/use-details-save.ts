@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type {
   SetShopDetailsVariables,
   ShopDetails,
@@ -14,7 +15,7 @@ export function useDetailsSave(membershipId: string) {
   const { save, ...others } = useRepeatableSave(
     async (request: SetShopDetailsVariables) =>
       (await setShopDetails(request)).data,
-    { DETAILS_CHANGED: "Someone else changed them first." },
+    { DETAILS_CHANGED: t("Someone else changed them first.") },
   );
 
   return {

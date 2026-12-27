@@ -3,9 +3,9 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RadioGroup } from "@/components/ui/radio-group";
-import { getMonday, toDays, toMonths } from "./calendar-days";
+import { t } from "@/lib/i18n";
+import { getMonday, toDays, toMonths, toWeekdays } from "./calendar-days";
 
-const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const SHOWN_DAYS = 14;
 
 type DayPickerProps = {
@@ -46,7 +46,7 @@ export function DayPicker({
           variant="link"
           size="inline"
           className="size-11"
-          aria-label="Two weeks earlier"
+          aria-label={t("Two weeks earlier")}
           disabled={start <= firstDay}
           focusableWhenDisabled
           onClick={() => move(-SHOWN_DAYS)}
@@ -63,7 +63,7 @@ export function DayPicker({
           variant="link"
           size="inline"
           className="size-11"
-          aria-label="Two weeks later"
+          aria-label={t("Two weeks later")}
           onClick={() => move(SHOWN_DAYS)}
         >
           <ChevronRightIcon aria-hidden="true" />
@@ -73,14 +73,14 @@ export function DayPicker({
         aria-hidden="true"
         className="grid h-10 grid-cols-7 items-center text-center text-muted-foreground"
       >
-        {WEEKDAYS.map((weekday) => (
+        {toWeekdays().map((weekday) => (
           <span key={weekday}>{weekday}</span>
         ))}
       </div>
       <RadioGroup
         // Which day can be reached with Tab depends on the days shown.
         key={start}
-        aria-label="Day"
+        aria-label={t("Day")}
         aria-invalid={isInvalid}
         aria-describedby={errorId}
         className="grid-cols-7 gap-x-0 gap-y-1"

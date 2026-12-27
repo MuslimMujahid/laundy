@@ -5,7 +5,9 @@ import { TextField } from "@/components/forms/text-field";
 import { FieldGroup } from "@/components/ui/field";
 import { useAppForm } from "@/lib/hooks/forms";
 import { useNow } from "@/lib/hooks/use-now";
+import { t } from "@/lib/i18n";
 import { priceListQueryOptions } from "@/lib/services/api/shop/shop.queries";
+import { formatNumber } from "@/lib/utils/pricing";
 import { shopDateFromNow } from "@/lib/utils/shop-time";
 import {
   createPromoSchema,
@@ -16,15 +18,17 @@ import {
 } from "./promo-schema";
 import { ServicesField } from "./services-field";
 
-const KINDS: { value: NonNullable<PromoInput["kind"]>; label: string }[] = [
-  { value: "percent", label: "A percentage" },
-  { value: "amount", label: "An amount in rupiah" },
-];
+const listKinds = () =>
+  [
+    { value: "percent", label: t("A percentage") },
+    { value: "amount", label: t("An amount in rupiah") },
+  ] satisfies { value: PromoInput["kind"]; label: string }[];
 
-const SCOPES: { value: NonNullable<PromoInput["scope"]>; label: string }[] = [
-  { value: "order", label: "The whole order" },
-  { value: "services", label: "Only some services" },
-];
+const listScopes = () =>
+  [
+    { value: "order", label: t("The whole order") },
+    { value: "services", label: t("Only some services") },
+  ] satisfies { value: PromoInput["scope"]; label: string }[];
 
 type PromoFormProps = FormFrameProps & {
   timeZone: string;
@@ -55,9 +59,11 @@ export function PromoForm({ timeZone, onSubmit, ...frame }: PromoFormProps) {
 
   return (
     <FormFrame
-      title="New promo"
-      description="Staff can give it when they take in an order. It can't be changed later, so to change it, end it and make another one."
-      submitLabel="Create the promo"
+      title={t("New promo")}
+      description={t(
+        "Staff can give it when they take in an order. It can't be changed later, so to change it, end it and make another one.",
+      )}
+      submitLabel={t("Create the promo")}
       onSubmit={() => {
         clearErrors();
         void form.handleSubmit();
@@ -69,8 +75,8 @@ export function PromoForm({ timeZone, onSubmit, ...frame }: PromoFormProps) {
           {(field) => (
             <TextField
               id="promo-name"
-              label="Name"
-              hint="Staff and customers see it, such as Promo Januari."
+              label={t("Name")}
+              hint={t("Staff and customers see it, such as Promo Januari.")}
               autoFocus
               value={field.state.value}
               errors={field.state.meta.errors}
@@ -87,9 +93,9 @@ export function PromoForm({ timeZone, onSubmit, ...frame }: PromoFormProps) {
           {(field) => (
             <Choice
               name="promo-kind"
-              legend="What does it take off?"
+              legend={t("What does it take off?")}
               value={field.state.value}
-              options={KINDS}
+              options={listKinds()}
               errors={field.state.meta.errors}
               onChange={field.handleChange}
             />
@@ -104,10 +110,12 @@ export function PromoForm({ timeZone, onSubmit, ...frame }: PromoFormProps) {
                     id="promo-value"
                     label={
                       kind === "percent"
-                        ? "Percentage"
-                        : "Amount in rupiah, once for each order"
+                        ? t("Percentage")
+                        : t("Amount in rupiah, once for each order")
                     }
-                    hint={kind === "percent" ? "Such as 10." : "Such as 5,000."}
+                    hint={t("Such as {example}.", {
+                      example: kind === "percent" ? 10 : formatNumber(5000),
+                    })}
                     inputMode="numeric"
                     value={field.state.value}
                     errors={field.state.meta.errors}
@@ -124,9 +132,9 @@ export function PromoForm({ timeZone, onSubmit, ...frame }: PromoFormProps) {
           {(field) => (
             <Choice
               name="promo-scope"
-              legend="What is it for?"
+              legend={t("What is it for?")}
               value={field.state.value}
-              options={SCOPES}
+              options={listScopes()}
               errors={field.state.meta.errors}
               onChange={field.handleChange}
             />
@@ -154,8 +162,10 @@ export function PromoForm({ timeZone, onSubmit, ...frame }: PromoFormProps) {
           {(field) => (
             <TextField
               id="promo-minimum"
-              label="Lowest amount in rupiah (optional)"
-              hint="What the services that it is for must cost together, before the discount."
+              label={t("Lowest amount in rupiah (optional)")}
+              hint={t(
+                "What the services that it is for must cost together, before the discount.",
+              )}
               inputMode="numeric"
               value={field.state.value}
               errors={field.state.meta.errors}
@@ -171,8 +181,8 @@ export function PromoForm({ timeZone, onSubmit, ...frame }: PromoFormProps) {
               <TextField
                 id="promo-first-day"
                 type="date"
-                label="First day (optional)"
-                hint="Without one, it starts now."
+                label={t("First day (optional)")}
+                hint={t("Without one, it starts now.")}
                 value={field.state.value}
                 errors={field.state.meta.errors}
                 onBlur={field.handleBlur}
@@ -185,8 +195,8 @@ export function PromoForm({ timeZone, onSubmit, ...frame }: PromoFormProps) {
               <TextField
                 id="promo-last-day"
                 type="date"
-                label="Last day (optional)"
-                hint="Without one, it goes on until you end it."
+                label={t("Last day (optional)")}
+                hint={t("Without one, it goes on until you end it.")}
                 value={field.state.value}
                 errors={field.state.meta.errors}
                 onBlur={field.handleBlur}

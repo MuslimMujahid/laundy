@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type {
   PriceList,
   SetPricesVariables,
@@ -13,7 +14,7 @@ export function usePriceSave(membershipId: string) {
 
   const { save, ...others } = useRepeatableSave(
     async (request: SetPricesVariables) => (await setPrices(request)).data,
-    { RATES_CHANGED: "Someone else changed the prices first." },
+    { RATES_CHANGED: t("Someone else changed the prices first.") },
   );
 
   return {

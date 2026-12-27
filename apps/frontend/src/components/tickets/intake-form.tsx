@@ -9,6 +9,7 @@ import {
 import { readEvidence } from "@/components/payments/payment-evidence";
 import { useAppForm } from "@/lib/hooks/forms";
 import { useNow } from "@/lib/hooks/use-now";
+import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/services/api/customers/customers.api";
 import type {
   CurrentRates,
@@ -66,10 +67,12 @@ function toSaveLabel(
   { isPaid, mustConfirm }: { isPaid: boolean; mustConfirm: boolean },
 ): string {
   if (isPaid) {
-    return `${total} received, save and print`;
+    return t("{total} received, save and print", { total });
   }
 
-  return mustConfirm ? `Confirm ${total}, save and print` : "Save and print";
+  return mustConfirm
+    ? t("Confirm {total}, save and print", { total })
+    : t("Save and print");
 }
 
 export function IntakeForm({
@@ -197,14 +200,14 @@ export function IntakeForm({
       }}
     >
       <FieldGroup className="gap-7 lg:soft-card lg:p-10 lg:pt-9">
-        <h1 className="text-2xl font-bold lg:text-3xl">New ticket</h1>
+        <h1 className="text-2xl font-bold lg:text-3xl">{t("New ticket")}</h1>
         <FieldGroup>
           <div className="flex flex-col gap-6 @lg/field-group:flex-row @lg/field-group:gap-5">
             <form.Field name="customerName">
               {(field) => (
                 <CustomerField
                   id="customerName"
-                  label="Customer name"
+                  label={t("Customer name")}
                   part="name"
                   value={field.state.value}
                   errors={field.state.meta.errors}
@@ -219,7 +222,7 @@ export function IntakeForm({
               {(field) => (
                 <CustomerField
                   id="customerPhone"
-                  label="Phone number (optional)"
+                  label={t("Phone number (optional)")}
                   part="phone"
                   value={field.state.value}
                   errors={field.state.meta.errors}
@@ -249,7 +252,7 @@ export function IntakeForm({
         </FieldGroup>
 
         <FieldSet className="gap-0">
-          <FieldLegend className="mb-0">Services</FieldLegend>
+          <FieldLegend className="mb-0">{t("Services")}</FieldLegend>
           <form.Field name="quantities">
             {(group) => {
               const { errors } = group.state.meta;
@@ -392,7 +395,7 @@ export function IntakeForm({
                     void form.handleSubmit({ printsPapers: false })
                   }
                 >
-                  Save without printing
+                  {t("Save without printing")}
                 </Button>
               </div>
               {blockedReason === null ? null : (

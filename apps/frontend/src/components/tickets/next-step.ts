@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type {
   Ticket,
   TicketLine,
@@ -21,16 +22,17 @@ type NextStepContext = {
   isWebOnly: boolean;
 };
 
-const DISCONNECTED = "Disconnected";
-
-const PAID_ON_PHONE = "Payments are recorded on this shop's designated phone.";
+const describePaidOnPhone = () =>
+  t("Payments are recorded on this shop's designated phone.");
 
 function describeOthers(count: number): string {
   if (count === 1) {
-    return "The other service is ready.";
+    return t("The other service is ready.");
   }
 
-  return `The other ${count === 2 ? "two" : count} services are ready.`;
+  return count === 2
+    ? t("The other two services are ready.")
+    : t("The other {count} services are ready.", { count });
 }
 
 function toServiceStep(
@@ -43,34 +45,42 @@ function toServiceStep(
 
   function describe(): string {
     if (lateMs >= 60_000) {
-      return `This order is ${describeLateness(lateMs)}.`;
+      return t("This order is {late}.", { late: describeLateness(lateMs) });
     }
 
     if (lines.length === 1) {
-      return `Promised for ${describeDayAndTime(promisedAt, timeZone, now)}.`;
+      return t("Promised for {time}.", {
+        time: describeDayAndTime(promisedAt, timeZone, now),
+      });
     }
 
     return leftCount === 1
       ? describeOthers(lines.length - 1)
-      : `${leftCount} of ${lines.length} services are left.`;
+      : t("{left} of {total} services are left.", {
+          left: leftCount,
+          total: lines.length,
+        });
   }
 
   // Customers may pay before their laundry is ready, but not here.
-  const paymentNote = payment || isWebOnly ? "" : ` ${PAID_ON_PHONE}`;
-  const verb = line.progress === "received" ? "start" : "finish";
+  const paymentNote = payment || isWebOnly ? "" : ` ${describePaidOnPhone()}`;
+  const service = line.label;
 
   return isOnline
     ? {
         kind: "service",
         line,
-        title: `Next: ${verb} the ${line.label}`,
+        title:
+          line.progress === "received"
+            ? t("Next: start the {service}", { service })
+            : t("Next: finish the {service}", { service }),
         detail: `${describe()}${paymentNote}`,
       }
     : {
         kind: "service",
         line,
-        title: DISCONNECTED,
-        detail: "Nothing can be changed until the connection is back.",
+        title: t("Disconnected"),
+        detail: t("Nothing can be changed until the connection is back."),
       };
 }
 
@@ -81,17 +91,19 @@ function toPaymentStep(
   if (!isOnline) {
     return {
       kind: "payment",
-      title: DISCONNECTED,
-      detail: "No payment can be recorded until the connection is back.",
+      title: t("Disconnected"),
+      detail: t("No payment can be recorded until the connection is back."),
     };
   }
 
   return {
     kind: "payment",
-    title: "Next: take the payment",
+    title: t("Next: take the payment"),
     detail: isWebOnly
-      ? `The customer pays the whole amount, ${formatRupiah(totalIdr)}.`
-      : PAID_ON_PHONE,
+      ? t("The customer pays the whole amount, {amount}.", {
+          amount: formatRupiah(totalIdr),
+        })
+      : describePaidOnPhone(),
   };
 }
 
@@ -102,24 +114,27 @@ function toCollectionStep(
   if (!isOnline) {
     return {
       kind: "collection",
-      title: DISCONNECTED,
-      detail:
+      title: t("Disconnected"),
+      detail: t(
         "No collection can be confirmed until the connection is back. Don't hand over the laundry yet.",
+      ),
     };
   }
 
   const hasLostTicket = holds.some(({ kind }) => kind === "lost_ticket");
 
   const comparison = hasLostTicket
-    ? "The customer has no ticket. Compare the bag with the accepted proof first."
-    : "Compare the bag with the customer's ticket first.";
+    ? t(
+        "The customer has no ticket. Compare the bag with the accepted proof first.",
+      )
+    : t("Compare the bag with the customer's ticket first.");
 
   return {
     kind: "collection",
-    title: "Next: hand over the laundry",
+    title: t("Next: hand over the laundry"),
     detail: isWebOnly
       ? comparison
-      : "Collections are confirmed on this shop's designated phone.",
+      : t("Collections are confirmed on this shop's designated phone."),
   };
 }
 

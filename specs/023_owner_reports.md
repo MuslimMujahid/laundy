@@ -2,7 +2,7 @@
 
 Status: Approved on 27 December 2026. The project owner asked for more reports than the daily payments, and accepted the rules in [REPORT-01](../docs/PRD.md) and every recommended answer below  
 Owner: Shop owner and product  
-Context: Requirements: [REPORT-01, OWNER-01, LATE-01, SEC-01](../docs/PRD.md). Builds on [007 Corrections and cancellation](007_corrections_and_cancellation.md), [011 Owner overview](011_owner_overview.md), [013 Recovery](013_recovery_after_restore.md) and [015 Payment method and daily summary](015_payment_method_and_daily_summary.md). [023](023_promos.md) and [024](024_home_delivery.md) add discounts and fees to it.
+Context: Requirements: [REPORT-01, OWNER-01, LATE-01, SEC-01](../docs/PRD.md). Builds on [007 Corrections and cancellation](007_corrections_and_cancellation.md), [011 Owner overview](011_owner_overview.md), [013 Recovery](013_recovery_after_restore.md) and [015 Payment method and daily summary](015_payment_method_and_daily_summary.md). [023](024_promos.md) and [025](025_home_delivery.md) add discounts and fees to it.
 
 Names of endpoints, fields and page texts below are **proposed**.
 

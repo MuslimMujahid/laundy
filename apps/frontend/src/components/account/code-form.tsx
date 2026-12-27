@@ -5,6 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { useAppForm } from "@/lib/hooks/forms";
+import { t } from "@/lib/i18n";
 import type { EnterCodeVariables } from "@/lib/services/api/auth/auth.api";
 import { appCodeSchema, recoveryCodeSchema } from "./code-schema";
 
@@ -54,7 +55,7 @@ function OneCodeForm({
     onSubmit: ({ value }) => onSubmit({ kind, ...schema.parse(value) }),
   });
 
-  const title = isApp ? "Enter a code" : "Enter a recovery code";
+  const title = isApp ? t("Enter a code") : t("Enter a recovery code");
 
   return (
     <>
@@ -75,11 +76,15 @@ function OneCodeForm({
                 id="code"
                 inputMode={isApp ? "numeric" : undefined}
                 autoComplete={isApp ? "one-time-code" : "off"}
-                label={isApp ? "Code from your app" : "Recovery code"}
+                label={isApp ? t("Code from your app") : t("Recovery code")}
                 hint={
                   isApp
-                    ? "The 6 digits that your authenticator app shows for Laundy now."
-                    : "One of the codes that you wrote down. Each works once."
+                    ? t(
+                        "The 6 digits that your authenticator app shows for Laundy now.",
+                      )
+                    : t(
+                        "One of the codes that you wrote down. Each works once.",
+                      )
                 }
                 value={field.state.value}
                 errors={field.state.meta.errors}
@@ -91,7 +96,7 @@ function OneCodeForm({
 
           {failure ? (
             <Alert variant="destructive">
-              <AlertTitle>Couldn&apos;t sign in</AlertTitle>
+              <AlertTitle>{t("Couldn't sign in")}</AlertTitle>
               <AlertDescription>{failure}</AlertDescription>
             </Alert>
           ) : null}
@@ -104,7 +109,7 @@ function OneCodeForm({
                 focusableWhenDisabled
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "Signing in…" : "Sign in"}
+                {isSubmitting ? t("Signing in…") : t("Sign in")}
               </Button>
             )}
           </form.Subscribe>
@@ -116,7 +121,7 @@ function OneCodeForm({
               className="underline"
               onClick={onSwitch}
             >
-              {isApp ? "Use a recovery code" : "Use a code from the app"}
+              {isApp ? t("Use a recovery code") : t("Use a code from the app")}
             </Button>
             <Button
               type="button"
@@ -125,7 +130,7 @@ function OneCodeForm({
               className="underline"
               onClick={onStartAgain}
             >
-              Start again
+              {t("Start again")}
             </Button>
           </div>
         </FieldGroup>

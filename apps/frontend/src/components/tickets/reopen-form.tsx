@@ -2,12 +2,13 @@ import { useLayoutEffect, useRef } from "react";
 import { z } from "zod";
 import { FormFrame, type FormFrameProps } from "@/components/forms/form-frame";
 import { useAppForm } from "@/lib/hooks/forms";
+import { t, textKey } from "@/lib/i18n";
 import type { TicketLine } from "@/lib/services/api/tickets/tickets.api";
 import { getLineButtonId } from "./line-button-id";
 import { ReasonField, reasonSchema } from "./reason-field";
 
 const reopenSchema = z.object({
-  reason: reasonSchema("Enter why this is being reopened"),
+  reason: reasonSchema(textKey("Enter why this is being reopened")),
 });
 
 type ReopenFormProps = FormFrameProps & {
@@ -42,8 +43,8 @@ export function ReopenForm({
   return (
     <div ref={areaRef}>
       <FormFrame
-        title={`Reopen ${label}`}
-        submitLabel={`Reopen ${label}`}
+        title={t("Reopen {service}", { service: label })}
+        submitLabel={t("Reopen {service}", { service: label })}
         onSubmit={() => void form.handleSubmit()}
         {...frame}
       >
@@ -51,7 +52,7 @@ export function ReopenForm({
           {(field) => (
             <ReasonField
               id={`reason-${lineId}`}
-              label={`Why is ${label} being reopened?`}
+              label={t("Why is {service} being reopened?", { service: label })}
               autoFocus
               value={field.state.value}
               errors={field.state.meta.errors}

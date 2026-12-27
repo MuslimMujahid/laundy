@@ -16,6 +16,7 @@ export const authorizeShop = new AuthorizeShopService({
   find: unused,
   explainRefusal: unused,
   findRecoveries: () => Promise.resolve([]),
+  setLanguage: unused,
   moveSessionEnd: unused,
 });
 
@@ -41,6 +42,7 @@ export function accessAs(role: StaffRole): ShopAccess {
     whatsappSince: null,
     membershipId: 'membership',
     roles: [role],
+    language: null,
     computer: { id: 'computer', name: 'Counter' },
     secondFactor: false,
   };

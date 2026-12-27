@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { SignInForm } from "@/components/forms/sign-in-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { t, textKey, type PlainText } from "@/lib/i18n";
 import {
   getAuthErrorCode,
   getErrorStatus,
@@ -17,14 +18,18 @@ import { WRONG_APP_CODE } from "./code-schema";
 /** Why the password is asked, when that isn't clear by itself. */
 type Notice = "idle" | "code expired" | null;
 
-const NOTICES: Record<NonNullable<Notice>, { title: string; text: string }> = {
+const NOTICES: Record<
+  NonNullable<Notice>,
+  { title: () => string; text: () => string }
+> = {
   idle: {
-    title: "You were signed out",
-    text: "Nobody used this computer for a while.",
+    title: () => t("You were signed out"),
+    text: () => t("Nobody used this computer for a while."),
   },
   "code expired": {
-    title: "Sign in again",
-    text: "The second step took too long, or too many codes were wrong.",
+    title: () => t("Sign in again"),
+    text: () =>
+      t("The second step took too long, or too many codes were wrong."),
   },
 };
 
@@ -39,7 +44,7 @@ export function SignIn({ wasIdle, onSignedIn }: SignInProps) {
   const signIn = useSignIn();
   const enterCode = useEnterCode();
   const [needsCode, setNeedsCode] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<PlainText | null>(null);
   const [notice, setNotice] = useState<Notice>(wasIdle ? "idle" : null);
   const [hasStartedAgain, setHasStartedAgain] = useState(false);
 
@@ -70,7 +75,7 @@ export function SignIn({ wasIdle, onSignedIn }: SignInProps) {
   if (needsCode) {
     return (
       <CodeForm
-        failure={failure}
+        failure={failure && t(failure)}
         onSubmit={submitCode}
         onStartAgain={() => startAgain(null)}
       />
@@ -79,11 +84,11 @@ export function SignIn({ wasIdle, onSignedIn }: SignInProps) {
 
   return (
     <>
-      <h1 className="text-3xl font-bold">Sign in to Laundy</h1>
+      <h1 className="text-3xl font-bold">{t("Sign in to Laundy")}</h1>
       {notice ? (
         <Alert role="status">
-          <AlertTitle>{NOTICES[notice].title}</AlertTitle>
-          <AlertDescription>{NOTICES[notice].text}</AlertDescription>
+          <AlertTitle>{NOTICES[notice].title()}</AlertTitle>
+          <AlertDescription>{NOTICES[notice].text()}</AlertDescription>
         </Alert>
       ) : null}
       <SignInForm
@@ -107,23 +112,25 @@ export function SignIn({ wasIdle, onSignedIn }: SignInProps) {
 function toMessage(
   { kind }: EnterCodeVariables,
   error: unknown,
-): string | null {
+): PlainText | null {
   if (error instanceof WrongCodeError) {
     return kind === "app"
       ? WRONG_APP_CODE
-      : "This recovery code isn't right, or it was used before.";
+      : textKey("This recovery code isn't right, or it was used before.");
   }
 
   if (getAuthErrorCode(error) === "ACCOUNT_TEMPORARILY_LOCKED") {
-    return "Too many wrong codes. Wait 15 minutes, then sign in again.";
+    return textKey(
+      "Too many wrong codes. Wait 15 minutes, then sign in again.",
+    );
   }
 
   if (getErrorStatus(error) === 429) {
-    return "Too many attempts. Wait a moment, then try again.";
+    return textKey("Too many attempts. Wait a moment, then try again.");
   }
 
   // If the code did count, sending it again asks for the password.
   return isOutcomeUnknown(error)
-    ? "Check the connection, then try again."
+    ? textKey("Check the connection, then try again.")
     : null;
 }

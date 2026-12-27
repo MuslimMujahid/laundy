@@ -10,11 +10,12 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useAppForm } from "@/lib/hooks/forms";
+import { t, textKey, type PlainText } from "@/lib/i18n";
 import { getErrorStatus } from "@/lib/services/api/api";
 
 export const signInSchema = z.object({
-  email: z.email("Enter an email address"),
-  password: z.string().min(1, "Enter your password"),
+  email: z.email(textKey("Enter an email address")),
+  password: z.string().min(1, textKey("Enter your password")),
 });
 
 export type SignInInput = z.infer<typeof signInSchema>;
@@ -29,26 +30,26 @@ const defaultValues: SignInInput = { email: "", password: "" };
 const FIELDS = [
   {
     name: "email",
-    label: "Email",
+    label: () => t("Email"),
     type: "email",
     autoComplete: "username",
   },
   {
     name: "password",
-    label: "Password",
+    label: () => t("Password"),
     type: "password",
     autoComplete: "current-password",
   },
 ] as const;
 
-function toMessage(error: unknown): string {
+function toMessage(error: unknown): PlainText {
   switch (getErrorStatus(error)) {
     case 401:
-      return "The email or password is incorrect.";
+      return textKey("The email or password is incorrect.");
     case 429:
-      return "Too many attempts. Wait a moment, then try again.";
+      return textKey("Too many attempts. Wait a moment, then try again.");
     default:
-      return "Check the connection, then try again.";
+      return textKey("Check the connection, then try again.");
   }
 }
 
@@ -56,7 +57,7 @@ export function SignInForm({
   startsFocused = false,
   onSubmit,
 }: SignInFormProps) {
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<PlainText | null>(null);
 
   const form = useAppForm({
     defaultValues,
@@ -90,7 +91,7 @@ export function SignInForm({
 
               return (
                 <Field data-invalid={hasError}>
-                  <FieldLabel htmlFor={name}>{label}</FieldLabel>
+                  <FieldLabel htmlFor={name}>{label()}</FieldLabel>
                   <Input
                     id={name}
                     name={name}
@@ -112,15 +113,15 @@ export function SignInForm({
 
         {submitError ? (
           <Alert variant="destructive">
-            <AlertTitle>Couldn&apos;t sign in</AlertTitle>
-            <AlertDescription>{submitError}</AlertDescription>
+            <AlertTitle>{t("Couldn't sign in")}</AlertTitle>
+            <AlertDescription>{t(submitError)}</AlertDescription>
           </Alert>
         ) : null}
 
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <Button type="submit" size="lg" disabled={isSubmitting}>
-              {isSubmitting ? "Signing in…" : "Sign in"}
+              {isSubmitting ? t("Signing in…") : t("Sign in")}
             </Button>
           )}
         </form.Subscribe>

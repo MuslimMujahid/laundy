@@ -1,4 +1,5 @@
 import { countPayments, MoneyCard } from "@/components/payments/money-card";
+import { t } from "@/lib/i18n";
 import type { ShopReport } from "@/lib/services/api/reports/reports.api";
 import { describeChange } from "./report-period";
 
@@ -8,7 +9,7 @@ export function ReportMoney({ report }: { report: ShopReport }) {
 
   return (
     <MoneyCard
-      title="Money received"
+      title={t("Money received")}
       total={received}
       refundTotal={refunded}
       methods={methods.map(({ method, received: total }) => ({
@@ -21,7 +22,10 @@ export function ReportMoney({ report }: { report: ShopReport }) {
       }))}
     >
       <p className="mt-1 text-on-primary-soft">
-        {received.count === 0 ? "No payments" : countPayments(received.count)}.{" "}
+        {received.count === 0
+          ? t("No payments")
+          : countPayments(received.count)}
+        .{" "}
         {describeChange(
           received.amountIdr,
           previous.received.amountIdr,

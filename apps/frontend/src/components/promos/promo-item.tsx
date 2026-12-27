@@ -2,14 +2,18 @@ import { useRef, type ReactNode } from "react";
 import { ConfirmPanel } from "@/components/forms/confirm-panel";
 import { Button } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
+import { t } from "@/lib/i18n";
 import type { OwnedPromo } from "@/lib/services/api/promos/promos.api";
 import { describePromoDays, describeTerms } from "@/lib/utils/promo";
 import { formatShopTime } from "@/lib/utils/shop-time";
 
-const STATE_LABELS: Record<OwnedPromo["state"], string> = {
-  running: "Running",
-  planned: "Not started yet",
-  over: "Over",
+/** Behind the name. Those that are over have their own list. */
+const STATE_LABELS: Record<
+  Exclude<OwnedPromo["state"], "over">,
+  () => string
+> = {
+  running: () => t("running"),
+  planned: () => t("not started yet"),
 };
 
 type PromoItemProps = {
@@ -50,43 +54,54 @@ export function PromoItem({
         <div className="min-w-0">
           <p className="text-lg font-semibold break-words">
             {name}
-            {isOver ? null : (
+            {state === "over" ? null : (
               <span className="font-medium text-muted-foreground">
-                , {STATE_LABELS[state].toLowerCase()}
+                , {STATE_LABELS[state]()}
               </span>
             )}
           </p>
           <p className="break-words">{describeTerms(promo)}</p>
           <p className="text-muted-foreground">
-            {describePromoDays(promo)}. Made by {createdBy}{" "}
-            {formatShopTime(createdAt, timeZone)}
-            {endedAt
-              ? `. Ended by ${endedBy} ${formatShopTime(endedAt, timeZone)}`
-              : null}
+            {[
+              describePromoDays(promo),
+              t("Made by {name}, {time}", {
+                name: createdBy,
+                time: formatShopTime(createdAt, timeZone),
+              }),
+              ...(endedAt
+                ? [
+                    t("Ended by {name}, {time}", {
+                      name: endedBy ?? t("Someone"),
+                      time: formatShopTime(endedAt, timeZone),
+                    }),
+                  ]
+                : []),
+            ].join(". ")}
           </p>
         </div>
         {isOver || isConfirming ? null : (
           <Button
             variant="outline"
-            aria-label={`End ${name}`}
+            aria-label={t("End {name}", { name })}
             onClick={() => onConfirm(true)}
           >
-            End
+            {t("End")}
           </Button>
         )}
       </div>
 
       {isConfirming && !isOver ? (
         <ConfirmPanel
-          title={`End ${name}?`}
-          confirmLabel="Yes, end it"
+          title={t("End {name}?", { name })}
+          confirmLabel={t("Yes, end it")}
           blockedReason={blockedReason}
           className="bg-destructive-soft"
           onCancel={() => onConfirm(false)}
           onConfirm={onEnd}
         >
-          New orders can&apos;t get it any more, and it can&apos;t be started
-          again. Orders that already have it keep their discount.
+          {t(
+            "New orders can't get it any more, and it can't be started again. Orders that already have it keep their discount.",
+          )}
         </ConfirmPanel>
       ) : null}
 

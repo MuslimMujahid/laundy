@@ -2,6 +2,7 @@ import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { StaffSaveState } from "@/lib/hooks/use-staff-save";
 import { ROLE_LABELS } from "./staff-roles";
+import { t } from "@/lib/i18n";
 
 type StaffOutcomeProps = {
   state: StaffSaveState;
@@ -14,18 +15,19 @@ export function StaffOutcome({ state, onCheckAgain }: StaffOutcomeProps) {
     case "unknown":
       return (
         <OutcomeUnknown
-          title="Outcome unknown"
+          title={t("Outcome unknown")}
           isChecking={state.isChecking}
           onCheckAgain={onCheckAgain}
         >
-          This change may or may not have been saved. Checking again sends the
-          same change once more. It can only count once.
+          {t(
+            "This change may or may not have been saved. Checking again sends the same change once more. It can only count once.",
+          )}
         </OutcomeUnknown>
       );
     case "refused":
       return (
         <Alert variant="destructive">
-          <AlertTitle>The change was not saved</AlertTitle>
+          <AlertTitle>{t("The change was not saved")}</AlertTitle>
           <AlertDescription>{state.message}</AlertDescription>
         </Alert>
       );
@@ -43,10 +45,13 @@ function SavedNotice({
   if ("staffId" in request && !("expectedRevision" in request)) {
     return (
       <Alert role="status" variant="success">
-        <AlertTitle>The two-step sign-in of {name} is off</AlertTitle>
+        <AlertTitle>
+          {t("The two-step sign-in of {name} is off", { name })}
+        </AlertTitle>
         <AlertDescription>
-          They were signed out everywhere. To set it up again, they need a new
-          password link.
+          {t(
+            "They were signed out everywhere. To set it up again, they need a new password link.",
+          )}
         </AlertDescription>
       </Alert>
     );
@@ -58,10 +63,12 @@ function SavedNotice({
   if (revision !== revisionAfter) {
     return (
       <Alert role="status">
-        <AlertTitle>Saved, but changed again since</AlertTitle>
+        <AlertTitle>{t("Saved, but changed again since")}</AlertTitle>
         <AlertDescription>
-          Another owner changed the access of {name} after you did. This page
-          shows what counts now.
+          {t(
+            "Another owner changed the access of {name} after you did. This page shows what counts now.",
+            { name },
+          )}
         </AlertDescription>
       </Alert>
     );
@@ -70,10 +77,11 @@ function SavedNotice({
   if (isAddition) {
     return (
       <Alert role="status" variant="success">
-        <AlertTitle>{name} was added</AlertTitle>
+        <AlertTitle>{t("{name} was added", { name })}</AlertTitle>
         <AlertDescription>
-          They can&apos;t sign in yet. Make a password link for them and pass it
-          on.
+          {t(
+            "They can't sign in yet. Make a password link for them and pass it on.",
+          )}
         </AlertDescription>
       </Alert>
     );
@@ -82,12 +90,18 @@ function SavedNotice({
   return (
     <Alert role="status" variant="success">
       <AlertTitle>
-        {active ? `The access of ${name} was saved` : `${name} was deactivated`}
+        {active
+          ? t("The access of {name} was saved", { name })
+          : t("{name} was deactivated", { name })}
       </AlertTitle>
       <AlertDescription>
         {active
-          ? `From now on: ${roles.map((role) => ROLE_LABELS[role]).join(", ")}.`
-          : "They were signed out everywhere and can't open the shop any more."}
+          ? t("From now on: {roles}.", {
+              roles: roles.map((role) => ROLE_LABELS[role]()).join(", "),
+            })
+          : t(
+              "They were signed out everywhere and can't open the shop any more.",
+            )}
       </AlertDescription>
     </Alert>
   );

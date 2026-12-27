@@ -14,6 +14,7 @@ import {
   useOneTimeAction,
   type OneTimeActionOutcome,
 } from "@/lib/hooks/use-one-time-action";
+import { t, translateMessage } from "@/lib/i18n";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { useRecordPayment } from "@/lib/services/api/tickets/tickets.queries";
 import { formatRupiah } from "@/lib/utils/pricing";
@@ -73,7 +74,7 @@ export function usePayment({
     recordedId: payment?.actionId ?? null,
     send: (actionId) => {
       if (!evidence) {
-        throw new Error("A payment can't be sent without its method");
+        throw new Error(t("A payment can't be sent without its method"));
       }
 
       return recordPayment({
@@ -164,10 +165,11 @@ export function TicketPayment({
     if (ticket.cancellation) {
       return outcome || state.step === "unknown" ? (
         <Alert variant="destructive" className="rounded-none">
-          <AlertTitle>Your payment was not recorded</AlertTitle>
+          <AlertTitle>{t("Your payment was not recorded")}</AlertTitle>
           <AlertDescription>
-            The order was cancelled first. If you took the customer&apos;s
-            money, give it back.
+            {t(
+              "The order was cancelled first. If you took the customer's money, give it back.",
+            )}
           </AlertDescription>
         </Alert>
       ) : null;
@@ -176,9 +178,11 @@ export function TicketPayment({
     if (wasAlreadyPaid) {
       return (
         <Alert className="rounded-none border-t">
-          <AlertTitle>This ticket had already been paid</AlertTitle>
+          <AlertTitle>{t("This ticket had already been paid")}</AlertTitle>
           <AlertDescription>
-            Nothing was recorded a second time. Don&apos;t take the money again.
+            {t(
+              "Nothing was recorded a second time. Don't take the money again.",
+            )}
           </AlertDescription>
         </Alert>
       );
@@ -191,12 +195,13 @@ export function TicketPayment({
     if (state.step === "unknown") {
       return (
         <OutcomeUnknown
-          title="Outcome unknown"
+          title={t("Outcome unknown")}
           isChecking={state.isChecking}
           onCheckAgain={payment.checkAgain}
         >
-          This payment may or may not have been recorded. Don&apos;t ask for the
-          money again until this has been checked.
+          {t(
+            "This payment may or may not have been recorded. Don't ask for the money again until this has been checked.",
+          )}
         </OutcomeUnknown>
       );
     }
@@ -217,7 +222,7 @@ export function TicketPayment({
   const shown = content();
 
   return shown ? (
-    <TicketSection title="Payment" isTitleHidden>
+    <TicketSection title={t("Payment")} isTitleHidden>
       {shown}
     </TicketSection>
   ) : null;
@@ -238,12 +243,16 @@ function PaymentQuestion({
   const isSending = state.step === "sending";
 
   const uncertainReason = isTotalUncertain
-    ? "This ticket may have just been corrected or cancelled. No payment can be recorded until that has been checked."
+    ? t(
+        "This ticket may have just been corrected or cancelled. No payment can be recorded until that has been checked.",
+      )
     : null;
 
   const blockedReason = isOnline
-    ? (uncertainReason ?? missing)
-    : "Disconnected. No payment can be recorded until the connection is back.";
+    ? (uncertainReason ?? (missing && translateMessage(missing)))
+    : t(
+        "Disconnected. No payment can be recorded until the connection is back.",
+      );
 
   return (
     <div
@@ -262,11 +271,14 @@ function PaymentQuestion({
       <div className="surface-primary flex flex-col gap-5 px-4 py-5 @2xl:px-6 @2xl:py-6">
         <div>
           <p id="payment-question" className="text-xl font-bold @2xl:text-2xl">
-            Have you received {formatRupiah(amountIdr)} in full?
+            {t("Have you received {amount} in full?", {
+              amount: formatRupiah(amountIdr),
+            })}
           </p>
           <p id="payment-warning" className="mt-2 text-on-primary-soft">
-            A recorded payment can&apos;t be changed. It only goes back if the
-            whole order is cancelled.
+            {t(
+              "A recorded payment can't be changed. It only goes back if the whole order is cancelled.",
+            )}
           </p>
         </div>
         <BandButtons>
@@ -276,7 +288,7 @@ function PaymentQuestion({
             disabled={isSending}
             {...singlePress(cancel)}
           >
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             variant="tag"
@@ -285,7 +297,7 @@ function PaymentQuestion({
             aria-describedby={BLOCKED_REASON_ID}
             {...singlePress(confirm)}
           >
-            Yes, record payment
+            {t("Yes, record payment")}
           </Button>
         </BandButtons>
         <p
@@ -293,7 +305,7 @@ function PaymentQuestion({
           role="status"
           className="text-on-primary-soft empty:absolute"
         >
-          {isSending ? "Saving…" : blockedReason}
+          {isSending ? t("Saving…") : blockedReason}
         </p>
       </div>
     </div>
@@ -303,11 +315,13 @@ function PaymentQuestion({
 function PaymentNotice({ outcome }: { outcome: OneTimeActionOutcome }) {
   return (
     <Alert variant="destructive" className="rounded-none">
-      <AlertTitle>The payment was not recorded</AlertTitle>
+      <AlertTitle>{t("The payment was not recorded")}</AlertTitle>
       <AlertDescription>
         {outcome.kind === "refused"
           ? outcome.message
-          : "Record it again. If the first attempt still arrives, it won't count twice."}
+          : t(
+              "Record it again. If the first attempt still arrives, it won't count twice.",
+            )}
       </AlertDescription>
     </Alert>
   );

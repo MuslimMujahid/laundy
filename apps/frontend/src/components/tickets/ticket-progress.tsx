@@ -6,6 +6,7 @@ import {
   useTicketChange,
   type ChangeNotice,
 } from "@/lib/hooks/use-ticket-change";
+import { t } from "@/lib/i18n";
 import type {
   LineChangeRequest,
   Ticket,
@@ -17,7 +18,7 @@ import { formatRupiah } from "@/lib/utils/pricing";
 import { getBlockedReason } from "./blocked-reason";
 import { LineProgress, SERVICE_COLUMNS } from "./line-progress";
 import { listAdjustments } from "./priced-order";
-import { CHANGE_LABELS } from "./progress-labels";
+import { describeChange } from "./progress-labels";
 import { ReopenForm } from "./reopen-form";
 import { WorkPart } from "./work-card";
 
@@ -69,10 +70,12 @@ export function useLineWork({
     getBlockedReason(
       state.step,
       isOnline,
-      "You can change services again once the last change has been checked.",
+      t("You can change services again once the last change has been checked."),
     ) ??
     (isCancelUncertain
-      ? "This order may have just been cancelled. Don't work on it until that has been checked."
+      ? t(
+          "This order may have just been cancelled. Don't work on it until that has been checked.",
+        )
       : null);
 
   return {
@@ -149,17 +152,19 @@ export function TicketServices({
 
   const savedMessage =
     saved && savedLine
-      ? `Saved: ${CHANGE_LABELS[saved.change]} ${savedLine.label}.`
+      ? t("Saved: {change}.", {
+          change: describeChange[saved.change](savedLine.label),
+        })
       : null;
 
   return (
     // Without a place for the focus, because whatever takes a button away here
     // is explained at the top.
     <section
-      aria-label="Services"
+      aria-label={t("Services")}
       className="@container flex flex-col soft-card px-4 @2xl:px-6"
     >
-      <h2 className="sr-only">Services</h2>
+      <h2 className="sr-only">{t("Services")}</h2>
       <ul className="mt-2 @2xl:mt-0">
         {lines.map((line) => (
           <LineProgress
@@ -187,7 +192,7 @@ export function TicketServices({
         />
       ))}
       <AmountRow
-        label="Total"
+        label={t("Total")}
         amountIdr={totalIdr}
         canChange={canChange}
         className="text-lg font-bold *:last:text-xl"
@@ -261,16 +266,16 @@ function OutcomeUnknown({ isChecking, onCheckAgain }: OutcomeUnknownProps) {
 
   return (
     <Alert ref={alertRef} variant="destructive">
-      <AlertTitle>Outcome unknown</AlertTitle>
+      <AlertTitle>{t("Outcome unknown")}</AlertTitle>
       <AlertDescription className="flex flex-col items-start gap-3">
-        <p>This change may or may not have been saved.</p>
+        <p>{t("This change may or may not have been saved.")}</p>
         <Button
           variant="outline"
           focusableWhenDisabled
           disabled={isChecking}
           onClick={onCheckAgain}
         >
-          {isChecking ? "Checking…" : "Check again"}
+          {isChecking ? t("Checking…") : t("Check again")}
         </Button>
       </AlertDescription>
     </Alert>
@@ -281,10 +286,11 @@ function ProgressNoticeAlert({ notice }: { notice: ChangeNotice }) {
   if (notice.kind === "not-saved") {
     return (
       <Alert className="bg-background">
-        <AlertTitle>The change was not saved</AlertTitle>
+        <AlertTitle>{t("The change was not saved")}</AlertTitle>
         <AlertDescription>
-          Try again. If the first attempt still arrives, it won&apos;t count
-          twice.
+          {t(
+            "Try again. If the first attempt still arrives, it won't count twice.",
+          )}
         </AlertDescription>
       </Alert>
     );
@@ -293,10 +299,11 @@ function ProgressNoticeAlert({ notice }: { notice: ChangeNotice }) {
   if (notice.code === "LINE_CHANGED") {
     return (
       <Alert className="bg-background">
-        <AlertTitle>This service had already changed</AlertTitle>
+        <AlertTitle>{t("This service had already changed")}</AlertTitle>
         <AlertDescription>
-          Your change was not saved. Check the service and the history before
-          going on.
+          {t(
+            "Your change was not saved. Check the service and the history before going on.",
+          )}
         </AlertDescription>
       </Alert>
     );
@@ -304,7 +311,7 @@ function ProgressNoticeAlert({ notice }: { notice: ChangeNotice }) {
 
   return (
     <Alert variant="destructive">
-      <AlertTitle>The change was not saved</AlertTitle>
+      <AlertTitle>{t("The change was not saved")}</AlertTitle>
       <AlertDescription>{notice.message}</AlertDescription>
     </Alert>
   );

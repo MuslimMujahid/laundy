@@ -6,10 +6,12 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { t } from "@/lib/i18n";
 import type { ServiceUnit } from "@/lib/services/api/shop/shop.api";
 import { cn } from "@/lib/utils/cn";
 import {
   formatRupiah,
+  nameUnit,
   parseQuantity,
   previewAmount,
 } from "@/lib/utils/pricing";
@@ -60,12 +62,12 @@ export function QuantityField({
               {label}
               <span className="sr-only">
                 {" "}
-                ({unit === "kg" ? "kg" : "pieces"})
+                ({unit === "kg" ? "kg" : t("pieces")})
               </span>
             </span>
           </FieldLabel>
           <FieldDescription id={rateId}>
-            {formatRupiah(rateIdr)}/{unit}
+            {formatRupiah(rateIdr)}/{nameUnit(unit)}
           </FieldDescription>
         </div>
         <div className="relative">
@@ -92,7 +94,7 @@ export function QuantityField({
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-muted-foreground"
           >
-            {unit}
+            {nameUnit(unit)}
           </span>
         </div>
         <span

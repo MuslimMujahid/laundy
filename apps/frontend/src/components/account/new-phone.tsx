@@ -6,14 +6,15 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useRepeatableSave } from "@/lib/hooks/use-repeatable-save";
+import { t } from "@/lib/i18n";
 import { secondFactorQueryOptions } from "@/lib/services/api/second-factor/second-factor.queries";
 import type { ResetSecondFactorVariables } from "@/lib/services/api/staff/staff.api";
 import { useResetSecondFactor } from "@/lib/services/api/staff/staff.queries";
 
 /** Why nothing can be sent in some steps. */
-const BLOCKED_REASONS: Partial<Record<string, string>> = {
-  saving: "Saving…",
-  unknown: "Check first whether your old phone still works",
+const BLOCKED_REASONS: Partial<Record<string, () => string>> = {
+  saving: () => t("Saving…"),
+  unknown: () => t("Check first whether your old phone still works"),
 };
 
 type NewPhoneProps = {
@@ -41,24 +42,24 @@ export function NewPhone({ membershipId, onEnded }: NewPhoneProps) {
 
       return data;
     },
-    { STAFF_CHANGED: "It is already off. Open this page again." },
+    { STAFF_CHANGED: t("It is already off. Open this page again.") },
   );
 
   return (
     <div
       ref={contentRef}
       role="group"
-      aria-label="New phone"
+      aria-label={t("New phone")}
       tabIndex={-1}
       className="flex flex-col items-start gap-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       {...focusHandlers}
     >
       {isConfirming ? (
         <ConfirmPanel
-          title="Set up another phone?"
-          confirmLabel="Yes, use another phone"
+          title={t("Set up another phone?")}
+          confirmLabel={t("Yes, use another phone")}
           confirmVariant="default"
-          blockedReason={BLOCKED_REASONS[state.step] ?? null}
+          blockedReason={BLOCKED_REASONS[state.step]?.() ?? null}
           onCancel={() => setIsConfirming(false)}
           onConfirm={() =>
             void save({
@@ -68,10 +69,9 @@ export function NewPhone({ membershipId, onEnded }: NewPhoneProps) {
             })
           }
         >
-          The codes of your old phone and your recovery codes stop working at
-          once. You are signed out everywhere else. Have the new phone at hand,
-          and stay on this page until it is set up. If you leave before that,
-          you need a new password link to go on.
+          {t(
+            "The codes of your old phone and your recovery codes stop working at once. You are signed out everywhere else. Have the new phone at hand, and stay on this page until it is set up. If you leave before that, you need a new password link to go on.",
+          )}
         </ConfirmPanel>
       ) : (
         <Button
@@ -81,24 +81,25 @@ export function NewPhone({ membershipId, onEnded }: NewPhoneProps) {
             setIsConfirming(true);
           }}
         >
-          Set up another phone
+          {t("Set up another phone")}
         </Button>
       )}
 
       {state.step === "unknown" ? (
         <OutcomeUnknown
-          title="Outcome unknown"
+          title={t("Outcome unknown")}
           isChecking={state.isChecking}
           onCheckAgain={checkAgain}
         >
-          Your old phone may or may not still work. Checking again sends the
-          same request once more. It can only count once.
+          {t(
+            "Your old phone may or may not still work. Checking again sends the same request once more. It can only count once.",
+          )}
         </OutcomeUnknown>
       ) : null}
 
       {state.step === "refused" ? (
         <Alert variant="destructive">
-          <AlertTitle>Nothing was changed</AlertTitle>
+          <AlertTitle>{t("Nothing was changed")}</AlertTitle>
           <AlertDescription>{state.message}</AlertDescription>
         </Alert>
       ) : null}

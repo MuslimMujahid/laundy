@@ -1,21 +1,29 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { t } from "@/lib/i18n";
 import {
   listPendingTicketActions,
   type OneTimeAction,
 } from "@/lib/services/pending-ticket-action";
 
-const NOTICES: Record<OneTimeAction, { title: string; advice: string }> = {
+const NOTICES: Record<
+  OneTimeAction,
+  { title: () => string; advice: () => string }
+> = {
   payment: {
-    title: "Check a payment",
-    advice:
-      "These tickets have a payment that may or may not have been recorded. Don't ask for the money again before you open the ticket.",
+    title: () => t("Check a payment"),
+    advice: () =>
+      t(
+        "These tickets have a payment that may or may not have been recorded. Don't ask for the money again before you open the ticket.",
+      ),
   },
   collection: {
-    title: "Check a collection",
-    advice:
-      "These tickets have a collection that may or may not have been recorded. Don't hand over the laundry before you open the ticket.",
+    title: () => t("Check a collection"),
+    advice: () =>
+      t(
+        "These tickets have a collection that may or may not have been recorded. Don't hand over the laundry before you open the ticket.",
+      ),
   },
 };
 
@@ -36,9 +44,9 @@ export function PendingActionsNotice({ shopId }: { shopId: string }) {
 
   return pending.map(({ action, tickets }) => (
     <Alert key={action} variant="destructive" className="rounded-none">
-      <AlertTitle>{NOTICES[action].title}</AlertTitle>
+      <AlertTitle>{NOTICES[action].title()}</AlertTitle>
       <AlertDescription>
-        <p>{NOTICES[action].advice}</p>
+        <p>{NOTICES[action].advice()}</p>
         <ul>
           {tickets.map(({ ticketId, reference }) => (
             <li key={ticketId}>

@@ -1,4 +1,5 @@
 import { TicketNumber } from "@/components/payments/ticket-number";
+import { t } from "@/lib/i18n";
 import type { ShopReport } from "@/lib/services/api/reports/reports.api";
 import { formatRupiah } from "@/lib/utils/pricing";
 import {
@@ -12,10 +13,12 @@ import {
 
 const describeAge = (days: number) => {
   if (days === 0) {
-    return "Taken in today";
+    return t("Taken in today");
   }
 
-  return days === 1 ? "Taken in yesterday" : `Taken in ${days} days ago`;
+  return days === 1
+    ? t("Taken in yesterday")
+    : t("Taken in {days} days ago", { days });
 };
 
 type ReportUnpaidProps = { unpaid: ShopReport["unpaid"]; isAtShop: boolean };
@@ -26,32 +29,39 @@ export function ReportUnpaid({
   isAtShop,
 }: ReportUnpaidProps) {
   const rows = [
-    { label: "Taken in up to 7 days ago", ...ages.upTo7 },
-    { label: "8 to 30 days ago", ...ages.upTo30 },
-    { label: "Longer ago", ...ages.older },
+    { label: t("Taken in up to 7 days ago"), ...ages.upTo7 },
+    { label: t("8 to 30 days ago"), ...ages.upTo30 },
+    { label: t("Longer ago"), ...ages.older },
   ];
 
   return (
     <ReportCard
-      title="Still to be paid"
-      description="All unpaid orders as they are now, also from other days."
+      title={t("Still to be paid")}
+      description={t(
+        "All unpaid orders as they are now, also from other days.",
+      )}
     >
       <Headline value={formatRupiah(total.valueIdr)}>
         <p>
           {total.count === 0
-            ? "Every order is paid"
-            : `${countOrders(total.count)}. ${
-                ready.count === 0 ? "None" : ready.count
-              } of them ready to collect${
-                ready.count === 0
-                  ? ""
-                  : `, worth ${formatRupiah(ready.valueIdr)}`
-              }.`}
+            ? t("Every order is paid")
+            : ready.count === 0
+              ? t("{orders}. None of them ready to collect.", {
+                  orders: countOrders(total.count),
+                })
+              : t(
+                  "{orders}. {count} of them ready to collect, worth {amount}.",
+                  {
+                    orders: countOrders(total.count),
+                    count: ready.count,
+                    amount: formatRupiah(ready.valueIdr),
+                  },
+                )}
         </p>
       </Headline>
       {total.count > 0 ? (
         <>
-          <ul aria-label="By age" className="divide-y border-t">
+          <ul aria-label={t("By age")} className="divide-y border-t">
             {rows.map(({ label, count, valueIdr }) => (
               <Row
                 key={label}
@@ -61,9 +71,9 @@ export function ReportUnpaid({
               />
             ))}
           </ul>
-          <MoreDetails label="Show the unpaid orders">
+          <MoreDetails label={t("Show the unpaid orders")}>
             <Listed shown={tickets.length} total={total.count} order="oldest" />
-            <ul aria-label="Unpaid orders" className="divide-y">
+            <ul aria-label={t("Unpaid orders")} className="divide-y">
               {tickets.map((ticket) => (
                 <li
                   key={ticket.reference}
@@ -75,9 +85,11 @@ export function ReportUnpaid({
                       isLink={isAtShop}
                     />{" "}
                     <span className="text-muted-foreground">
-                      {describeAge(ticket.ageDays)}
-                      {ticket.isReady ? ", ready" : null}
-                      {ticket.isUnchecked ? ", not checked" : null}
+                      {[
+                        describeAge(ticket.ageDays),
+                        ...(ticket.isReady ? [t("ready")] : []),
+                        ...(ticket.isUnchecked ? [t("not checked")] : []),
+                      ].join(", ")}
                     </span>
                   </span>{" "}
                   <span className="shrink-0 font-semibold tabular-nums">

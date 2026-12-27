@@ -3,9 +3,10 @@ import { Page } from "@/components/shop/page";
 import { ShopLayout } from "@/components/shop/shop-layout";
 import { Staff } from "@/components/staff/staff";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/staff")({
-  head: () => ({ meta: [{ title: "Staff · Laundy" }] }),
+  head: () => ({ meta: [{ title: `${t("Staff")} · Laundy` }] }),
   component: StaffPage,
 });
 
@@ -22,9 +23,9 @@ function StaffPage() {
         ) : (
           <Page>
             <Alert>
-              <AlertTitle>Staff can&apos;t be changed here</AlertTitle>
+              <AlertTitle>{t("Staff can't be changed here")}</AlertTitle>
               <AlertDescription>
-                Only the owner decides who gets access.
+                {t("Only the owner decides who gets access.")}
               </AlertDescription>
             </Alert>
           </Page>

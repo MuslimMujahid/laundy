@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type {
   AddStaffMemberVariables,
   ChangeAccessVariables,
@@ -45,9 +46,10 @@ export function useStaffSave(
       return data;
     },
     {
-      STAFF_CHANGED: "Someone else changed this person first.",
-      EMAIL_TAKEN:
+      STAFF_CHANGED: t("Someone else changed this person first."),
+      EMAIL_TAKEN: t(
         "Someone already signs in with this email address. Use another one.",
+      ),
     },
   );
 

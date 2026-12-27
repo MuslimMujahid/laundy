@@ -104,7 +104,7 @@ const total = () => document.querySelector("output")?.textContent;
 const saves = () => api.sent.filter(({ url }) => url === "/tickets");
 const sentLast = () => saves().at(-1);
 
-describe("023 A12: a promo on a new order", () => {
+describe("024 A12: a promo on a new order", () => {
   it("isn't asked about in a shop without promos", async () => {
     api.on[RATES] = rates([]);
     await open();

@@ -1,3 +1,6 @@
+import { getLanguage, t } from "@/lib/i18n";
+import { formatDate } from "@/lib/utils/shop-time";
+
 export type CalendarDay = {
   /** Such as "2026-12-28". */
   date: string;
@@ -11,9 +14,7 @@ export type CalendarDay = {
 const DAY_MS = 24 * 60 * 60_000;
 
 const format = (date: Date, options: Intl.DateTimeFormatOptions) =>
-  date
-    .toLocaleDateString("en-GB", { ...options, timeZone: "UTC" })
-    .replace(",", "");
+  formatDate(date, { ...options, timeZone: "UTC" });
 
 /** Days in a row, from the one that is `offset` days after `start`. */
 export function toDays(
@@ -47,5 +48,11 @@ export function getMonday(day: string): string {
 
 /** The months of these days, such as "December 2026 and January 2027". */
 export function toMonths(days: CalendarDay[]): string {
-  return [...new Set(days.map(({ month }) => month))].join(" and ");
+  return [...new Set(days.map(({ month }) => month))].join(` ${t("and")} `);
 }
+
+/** Above the days, from Monday. Two letters in English, three in Indonesian. */
+export const toWeekdays = (): string[] =>
+  getLanguage() === "id"
+    ? ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]
+    : ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];

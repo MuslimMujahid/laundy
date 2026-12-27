@@ -4,18 +4,19 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { useAppForm } from "@/lib/hooks/forms";
+import { t, textKey } from "@/lib/i18n";
 
 const setPasswordSchema = z
   .object({
     password: z
       .string()
-      .min(8, "Use at least 8 characters")
-      .max(128, "Use at most 128 characters"),
+      .min(8, textKey("Use at least 8 characters"))
+      .max(128, textKey("Use at most 128 characters")),
     repeated: z.string(),
   })
   .refine(({ password, repeated }) => password === repeated, {
     path: ["repeated"],
-    message: "This isn't the same password",
+    message: textKey("This isn't the same password"),
     // Otherwise it only shows once the password itself is long enough.
     when: () => true,
   });
@@ -36,7 +37,7 @@ export function SetPasswordForm({ hasFailed, onSubmit }: SetPasswordFormProps) {
   return (
     <form
       noValidate
-      aria-label="Choose a password"
+      aria-label={t("Choose a password")}
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -49,8 +50,10 @@ export function SetPasswordForm({ hasFailed, onSubmit }: SetPasswordFormProps) {
               id="password"
               type="password"
               autoComplete="new-password"
-              label="New password"
-              hint="At least 8 characters. Only you should know it, because what you do is recorded in your name."
+              label={t("New password")}
+              hint={t(
+                "At least 8 characters. Only you should know it, because what you do is recorded in your name.",
+              )}
               value={field.state.value}
               errors={field.state.meta.errors}
               onBlur={field.handleBlur}
@@ -64,7 +67,7 @@ export function SetPasswordForm({ hasFailed, onSubmit }: SetPasswordFormProps) {
               id="repeated"
               type="password"
               autoComplete="new-password"
-              label="The same password again"
+              label={t("The same password again")}
               value={field.state.value}
               errors={field.state.meta.errors}
               onBlur={field.handleBlur}
@@ -75,9 +78,13 @@ export function SetPasswordForm({ hasFailed, onSubmit }: SetPasswordFormProps) {
 
         {hasFailed ? (
           <Alert variant="destructive">
-            <AlertTitle>It isn&apos;t clear whether this was saved</AlertTitle>
+            <AlertTitle>
+              {t("It isn't clear whether this was saved")}
+            </AlertTitle>
             <AlertDescription>
-              Check the connection, then save again with the same password.
+              {t(
+                "Check the connection, then save again with the same password.",
+              )}
             </AlertDescription>
           </Alert>
         ) : null}
@@ -90,7 +97,7 @@ export function SetPasswordForm({ hasFailed, onSubmit }: SetPasswordFormProps) {
               focusableWhenDisabled
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Saving…" : "Save password"}
+              {isSubmitting ? t("Saving…") : t("Save password")}
             </Button>
           )}
         </form.Subscribe>

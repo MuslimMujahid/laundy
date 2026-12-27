@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { t, textKey } from "@/lib/i18n";
 import type { CreatePromoVariables } from "@/lib/services/api/promos/promos.api";
-import { formatRupiah, MAX_PRICE_IDR, parsePrice } from "@/lib/utils/pricing";
+import { formatNumber, MAX_PRICE_IDR, parsePrice } from "@/lib/utils/pricing";
 
 export type PromoInput = {
   name: string;
@@ -44,11 +45,15 @@ export const createPromoSchema = (today: string) =>
       name: z
         .string()
         .trim()
-        .min(1, "Give the promo a name")
-        .max(60, "Use at most 60 characters"),
-      kind: z.enum(["percent", "amount"], { error: "Choose one" }).nullable(),
+        .min(1, textKey("Give the promo a name"))
+        .max(60, textKey("Use at most 60 characters")),
+      kind: z
+        .enum(["percent", "amount"], { error: textKey("Choose one") })
+        .nullable(),
       value: z.string(),
-      scope: z.enum(["order", "services"], { error: "Choose one" }).nullable(),
+      scope: z
+        .enum(["order", "services"], { error: textKey("Choose one") })
+        .nullable(),
       serviceIds: z.array(z.string()),
       minimum: z.string().trim(),
       firstDay: z.string(),
@@ -59,36 +64,38 @@ export const createPromoSchema = (today: string) =>
         context.addIssue({ code: "custom", path: [field], message });
 
       if (input.kind === null) {
-        refuse("kind", "Choose one");
+        refuse("kind", textKey("Choose one"));
       }
 
       if (input.kind === "percent" && parsePercent(input.value) === null) {
-        refuse("value", "Enter a whole number from 1 to 100");
+        refuse("value", textKey("Enter a whole number from 1 to 100"));
       }
 
       if (input.kind === "amount" && parsePrice(input.value) === null) {
         refuse(
           "value",
-          `Enter whole rupiah, from 1 to ${formatRupiah(MAX_PRICE_IDR).slice(2)}`,
+          t("Enter whole rupiah from 1 to {most}", {
+            most: formatNumber(MAX_PRICE_IDR),
+          }),
         );
       }
 
       if (input.scope === null) {
-        refuse("scope", "Choose one");
+        refuse("scope", textKey("Choose one"));
       }
 
       if (input.scope === "services" && input.serviceIds.length === 0) {
-        refuse("serviceIds", "Choose at least one service");
+        refuse("serviceIds", textKey("Choose at least one service"));
       }
 
       if (input.minimum && parsePrice(input.minimum) === null) {
-        refuse("minimum", "Enter whole rupiah, or leave it empty");
+        refuse("minimum", textKey("Enter whole rupiah, or leave it empty"));
       }
 
       if (input.lastDay && input.lastDay < today) {
-        refuse("lastDay", "This day has already passed");
+        refuse("lastDay", textKey("This day has already passed"));
       } else if (input.lastDay && input.lastDay < input.firstDay) {
-        refuse("lastDay", "This is before the first day");
+        refuse("lastDay", textKey("This is before the first day"));
       }
     });
 

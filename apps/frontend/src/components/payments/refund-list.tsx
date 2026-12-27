@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { DailyRefund } from "@/lib/services/api/payments/payments.api";
 import { formatRupiah } from "@/lib/utils/pricing";
 import { formatShopClock } from "@/lib/utils/shop-time";
@@ -21,7 +22,7 @@ export function RefundList({ refunds, timeZone, isAtShop }: RefundListProps) {
         id="refund-list"
         className="border-b px-4 py-4 text-lg font-semibold sm:px-6"
       >
-        Given back for cancelled orders
+        {t("Given back for cancelled orders")}
       </h2>
       <ul className="divide-y">
         {refunds.map(
@@ -47,7 +48,9 @@ export function RefundList({ refunds, timeZone, isAtShop }: RefundListProps) {
                   <span className="text-muted-foreground">{staffName}</span>
                 </p>
                 {reason === null ? null : (
-                  <p className="break-words">Reason: {reason}</p>
+                  <p className="break-words">
+                    {t("Reason: {reason}", { reason })}
+                  </p>
                 )}
               </div>
               <p className="shrink-0 text-right">
@@ -55,7 +58,7 @@ export function RefundList({ refunds, timeZone, isAtShop }: RefundListProps) {
                   {formatRupiah(amountIdr)}
                 </span>{" "}
                 <span className="block text-muted-foreground">
-                  {METHOD_LABELS[method]}
+                  {METHOD_LABELS[method]()}
                 </span>
               </p>
             </li>

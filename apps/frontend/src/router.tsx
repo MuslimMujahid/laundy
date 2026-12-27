@@ -1,6 +1,7 @@
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { Loading } from "./components/brand/loading";
+import { t } from "./lib/i18n";
 import { routeTree } from "./routeTree.gen";
 import { createQueryClient } from "./lib/query-client";
 
@@ -25,7 +26,7 @@ export function getRouter() {
 function PendingPage() {
   return (
     <main className="flex min-h-dvh flex-col">
-      <Loading isWholePage>Loading…</Loading>
+      <Loading isWholePage>{t("Loading…")}</Loading>
     </main>
   );
 }

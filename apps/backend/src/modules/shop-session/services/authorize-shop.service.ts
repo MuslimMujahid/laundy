@@ -110,7 +110,10 @@ export class AuthorizeShopService {
     access: ShopAccess | null,
     roles: StaffRole[],
   ): ShopAccess {
-    return this.requireAtShop(this.requireSame(membershipId, access), roles);
+    return this.requireAtShop(
+      this.requireMemberAs(membershipId, access),
+      roles,
+    );
   }
 
   /** The session's shop, if it belongs to an owner, at the shop or elsewhere. */
@@ -120,7 +123,9 @@ export class AuthorizeShopService {
 
   /** The same check for a change sent from a page. */
   requireOwnerAs(membershipId: string, access: ShopAccess | null): ShopAccess {
-    return this.requireRole(this.requireSame(membershipId, access), ['owner']);
+    return this.requireRole(this.requireMemberAs(membershipId, access), [
+      'owner',
+    ]);
   }
 
   /**
@@ -168,10 +173,7 @@ export class AuthorizeShopService {
    * signed in elsewhere in the browser. Its changes must not be recorded in the
    * colleague's name.
    */
-  private requireSame(
-    membershipId: string,
-    access: ShopAccess | null,
-  ): ShopAccess {
+  requireMemberAs(membershipId: string, access: ShopAccess | null): ShopAccess {
     const member = this.requireMember(access);
 
     if (member.membershipId !== membershipId.toLowerCase()) {

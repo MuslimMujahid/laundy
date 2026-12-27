@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { describedBy, type FieldProps } from "@/components/forms/field-props";
+import { t } from "@/lib/i18n";
 import type { Promo } from "@/lib/services/api/promos/promos.api";
 import { formatRupiah } from "@/lib/utils/pricing";
 import {
@@ -42,7 +43,7 @@ export function PromoField({
 
   return (
     <FieldSet className="gap-3">
-      <FieldLegend id={legendId}>Promo</FieldLegend>
+      <FieldLegend id={legendId}>{t("Promo")}</FieldLegend>
       <RadioGroup
         aria-labelledby={legendId}
         aria-invalid={hasError}
@@ -53,7 +54,7 @@ export function PromoField({
       >
         <Field orientation="horizontal">
           <RadioGroupItem id={`${id}-none`} value={NONE} />
-          <FieldLabel htmlFor={`${id}-none`}>No promo</FieldLabel>
+          <FieldLabel htmlFor={`${id}-none`}>{t("No promo")}</FieldLabel>
         </Field>
         {promos.map((promo) => {
           const reason = whyNoDiscount(promo, lines);

@@ -1,3 +1,5 @@
+import { formatDate } from "./shop-time";
+
 /** Two days on the shop's calendar, such as "2026-12-28", both included. */
 export type DayRange = { from: string; to: string };
 
@@ -12,10 +14,8 @@ export function monthOf(day: string): DayRange {
   };
 }
 
-const format = (day: string, options: Intl.DateTimeFormatOptions) =>
-  new Date(day)
-    .toLocaleDateString("en-GB", { ...options, timeZone: "UTC" })
-    .replace(",", "");
+export const formatDay = (day: string, options: Intl.DateTimeFormatOptions) =>
+  formatDate(new Date(day), { ...options, timeZone: "UTC" });
 
 /** As short as it can be, such as "1–26 December" or "December 2026". */
 export function describeRange(
@@ -27,7 +27,7 @@ export function describeRange(
   const month = monthOf(from);
 
   if (from === to) {
-    return format(from, {
+    return formatDay(from, {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -36,18 +36,18 @@ export function describeRange(
   }
 
   if (from === month.from && to === month.to) {
-    return format(from, { month: "long", ...year });
+    return formatDay(from, { month: "long", ...year });
   }
 
-  const end = format(to, { day: "numeric", month: "long", ...year });
+  const end = formatDay(to, { day: "numeric", month: "long", ...year });
 
   if (from.slice(0, 7) === to.slice(0, 7)) {
-    return `${format(from, { day: "numeric" })}–${end}`;
+    return `${formatDay(from, { day: "numeric" })}–${end}`;
   }
 
   const isSameYear = from.slice(0, 4) === to.slice(0, 4);
 
-  const start = format(from, {
+  const start = formatDay(from, {
     day: "numeric",
     month: "long",
     ...(isSameYear ? {} : year),

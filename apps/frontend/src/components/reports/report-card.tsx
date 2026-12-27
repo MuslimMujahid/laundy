@@ -1,5 +1,6 @@
 import { ChevronDownIcon } from "lucide-react";
 import { useId, type ReactNode } from "react";
+import { t } from "@/lib/i18n";
 
 type ReportCardProps = {
   title: string;
@@ -84,23 +85,30 @@ export function MoreDetails({
   );
 }
 
-/** Says so if the list has only some of them. */
-export function Listed({
-  shown,
-  total,
-  order,
-}: {
+const LISTED = {
+  newest: (parts: { count: number; total: number }) =>
+    t("The newest {count} of {total}", parts),
+  oldest: (parts: { count: number; total: number }) =>
+    t("The oldest {count} of {total}", parts),
+  latest: (parts: { count: number; total: number }) =>
+    t("The latest {count} of {total}", parts),
+};
+
+type ListedProps = {
   shown: number;
   total: number;
-  /** Which ones they are, such as "oldest". */
-  order: string;
-}) {
+  /** Which ones they are. */
+  order: keyof typeof LISTED;
+};
+
+/** Says so if the list has only some of them. */
+export function Listed({ shown, total, order }: ListedProps) {
   return shown < total ? (
     <p className="py-2 text-sm text-muted-foreground">
-      The {order} {shown} of {total}
+      {LISTED[order]({ count: shown, total })}
     </p>
   ) : null;
 }
 
 export const countOrders = (count: number) =>
-  count === 1 ? "1 order" : `${count} orders`;
+  count === 1 ? t("1 order") : t("{count} orders", { count });

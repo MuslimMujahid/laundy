@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { t } from "@/lib/i18n";
 import type { ReportPeriod } from "@/lib/services/api/reports/reports.api";
 import { cn } from "@/lib/utils/cn";
 import { describeRange, type DayRange } from "@/lib/utils/day-range";
@@ -9,11 +10,31 @@ import { shiftDay, toRange, type ReportSearch } from "./report-period";
 
 type SteppedPeriod = Exclude<ReportPeriod, "custom">;
 
-const PERIODS: { period: SteppedPeriod; label: string; current: string }[] = [
-  { period: "day", label: "Day", current: "Today" },
-  { period: "week", label: "Week", current: "This week" },
-  { period: "month", label: "Month", current: "This month" },
-];
+const PERIODS: Record<
+  SteppedPeriod,
+  Record<"label" | "current" | "previous" | "next", () => string>
+> = {
+  day: {
+    label: () => t("Day"),
+    current: () => t("Today"),
+    previous: () => t("Previous day"),
+    next: () => t("Next day"),
+  },
+  week: {
+    label: () => t("Week"),
+    current: () => t("This week"),
+    previous: () => t("Previous week"),
+    next: () => t("Next week"),
+  },
+  month: {
+    label: () => t("Month"),
+    current: () => t("This month"),
+    previous: () => t("Previous month"),
+    next: () => t("Next month"),
+  },
+};
+
+const STEPPED = ["day", "week", "month"] as const satisfies SteppedPeriod[];
 
 /** Leaves out what the address doesn't have to say. */
 const toSearch = (period: SteppedPeriod, day?: string): ReportSearch => ({
@@ -41,15 +62,15 @@ export function PeriodNav({ period, range, today }: PeriodNavProps) {
   const day = range && !isCurrent ? range.from : undefined;
 
   return (
-    <nav aria-label="Period" className="flex flex-col gap-4">
-      <ul className="grid grid-cols-4 gap-2 sm:flex">
-        {PERIODS.map((option) => (
-          <li key={option.period}>
+    <nav aria-label={t("Period")} className="flex flex-col gap-4">
+      <ul className="grid grid-cols-[repeat(4,auto)] gap-2 sm:flex">
+        {STEPPED.map((option) => (
+          <li key={option}>
             <PeriodLink
-              isChosen={option.period === period}
-              search={toSearch(option.period, day)}
+              isChosen={option === period}
+              search={toSearch(option, day)}
             >
-              {option.label}
+              {PERIODS[option].label()}
             </PeriodLink>
           </li>
         ))}
@@ -58,7 +79,7 @@ export function PeriodNav({ period, range, today }: PeriodNavProps) {
             isChosen={period === "custom"}
             search={range ? { period: "custom", ...range } : {}}
           >
-            Dates
+            {t("Dates")}
           </PeriodLink>
         </li>
       </ul>
@@ -91,7 +112,7 @@ function PeriodLink({ isChosen, search, children }: PeriodLinkProps) {
       aria-current={isChosen ? "true" : undefined}
       className={cn(
         buttonVariants({ variant: isChosen ? "default" : "outline" }),
-        "w-full px-3 sm:px-5",
+        "w-full px-2 sm:px-5",
       )}
     >
       {children}
@@ -115,7 +136,7 @@ function Steps({ period, range, today, isCurrent }: StepsProps) {
   const linkClass = cn(buttonVariants({ variant: "outline" }), "px-3");
   const next = shiftDay(range.to, 1);
   const hasNext = today !== undefined && next <= today;
-  const current = PERIODS.find((option) => option.period === period)?.current;
+  const labels = PERIODS[period];
 
   // The next one may be the current one, which has the shorter address.
   const leadsToCurrent =
@@ -127,20 +148,20 @@ function Steps({ period, range, today, isCurrent }: StepsProps) {
         <Link
           to="/reports"
           search={toSearch(period, shiftDay(range.from, -1))}
-          aria-label={`Previous ${period}`}
+          aria-label={labels.previous()}
           className={linkClass}
         >
           <ChevronLeftIcon aria-hidden="true" />
         </Link>
         <p aria-live="polite" className="min-w-0 text-lg font-bold">
-          {isCurrent ? `${current}, ` : null}
+          {isCurrent ? `${labels.current()}, ` : null}
           {describeRange(range, { withYear: true })}
         </p>
         {hasNext ? (
           <Link
             to="/reports"
             search={toSearch(period, leadsToCurrent ? undefined : next)}
-            aria-label={`Next ${period}`}
+            aria-label={labels.next()}
             className={linkClass}
           >
             <ChevronRightIcon aria-hidden="true" />
@@ -153,7 +174,7 @@ function Steps({ period, range, today, isCurrent }: StepsProps) {
           search={toSearch(period)}
           className={cn(buttonVariants({ variant: "outline" }))}
         >
-          {current}
+          {labels.current()}
         </Link>
       ) : null}
     </div>

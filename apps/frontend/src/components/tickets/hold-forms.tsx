@@ -2,6 +2,7 @@ import { Choice } from "@/components/forms/choice";
 import { choiceSchema } from "@/components/forms/choice-schema";
 import { z } from "zod";
 import { useAppForm } from "@/lib/hooks/forms";
+import { t, textKey } from "@/lib/i18n";
 import type {
   Hold,
   HoldKind,
@@ -12,15 +13,18 @@ import { FormFrame, type FormFrameProps } from "@/components/forms/form-frame";
 import { HOLD_LABELS } from "./hold-labels";
 import { ReasonField, reasonSchema } from "./reason-field";
 
-const HOLD_QUESTIONS: Record<HoldKind, string> = {
-  lost_ticket: "The customer has lost their ticket",
-  dispute: "The customer disputes the order",
+const HOLD_QUESTIONS: Record<HoldKind, () => string> = {
+  lost_ticket: () => t("The customer has lost their ticket"),
+  dispute: () => t("The customer disputes the order"),
 };
 
 const createHoldSchema = (kinds: HoldKind[]) =>
   z.object({
-    kind: choiceSchema(kinds, "Choose why the laundry can't be handed over"),
-    reason: reasonSchema("Enter what happened"),
+    kind: choiceSchema(
+      kinds,
+      textKey("Choose why the laundry can't be handed over"),
+    ),
+    reason: reasonSchema(textKey("Enter what happened")),
   });
 
 type HoldSchema = ReturnType<typeof createHoldSchema>;
@@ -53,8 +57,8 @@ export function PutOnHoldForm({
 
   return (
     <FormFrame
-      title={`Put ${reference} on hold`}
-      submitLabel="Put on hold"
+      title={t("Put {reference} on hold", { reference })}
+      submitLabel={t("Put on hold")}
       onSubmit={() => void form.handleSubmit()}
       {...frame}
     >
@@ -63,11 +67,11 @@ export function PutOnHoldForm({
           <Choice
             startsFocused
             name="hold-kind"
-            legend="Why can't the laundry be handed over?"
+            legend={t("Why can't the laundry be handed over?")}
             value={field.state.value}
             options={kinds.map((kind) => ({
               value: kind,
-              label: HOLD_QUESTIONS[kind],
+              label: HOLD_QUESTIONS[kind](),
             }))}
             errors={field.state.meta.errors}
             onChange={field.handleChange}
@@ -78,7 +82,7 @@ export function PutOnHoldForm({
         {(field) => (
           <ReasonField
             id="hold-reason"
-            label="What happened?"
+            label={t("What happened?")}
             value={field.state.value}
             errors={field.state.meta.errors}
             onBlur={field.handleBlur}
@@ -93,13 +97,13 @@ export function PutOnHoldForm({
 const lostTicketSchema = z.object({
   proof: choiceSchema(
     ["ticket_copy", "phone_check"],
-    "Choose what shows that this is the customer",
+    textKey("Choose what shows that this is the customer"),
   ),
-  note: reasonSchema("Enter what you saw or heard"),
+  note: reasonSchema(textKey("Enter what you saw or heard")),
 });
 
 const disputeSchema = z.object({
-  note: reasonSchema("Enter how it was settled"),
+  note: reasonSchema(textKey("Enter how it was settled")),
 });
 
 const emptyProof: z.input<typeof lostTicketSchema> = { proof: null, note: "" };
@@ -132,21 +136,26 @@ function LostTicketForm({
   const options: { value: HoldProof; label: string }[] = [
     {
       value: "ticket_copy",
-      label: `A photo or copy of the ticket that shows ${reference}`,
+      label: t("A photo or copy of the ticket that shows {reference}", {
+        reference,
+      }),
     },
   ];
 
   if (customerPhone) {
     options.push({
       value: "phone_check",
-      label: `They answered a call or message to ${customerPhone}, the number on this ticket`,
+      label: t(
+        "They answered a call or message to {phone}, the number on this ticket",
+        { phone: customerPhone },
+      ),
     });
   }
 
   return (
     <FormFrame
-      title="Settle the lost ticket"
-      submitLabel="Accept the proof"
+      title={t("Settle the lost ticket")}
+      submitLabel={t("Accept the proof")}
       onSubmit={() => void form.handleSubmit()}
       {...frame}
     >
@@ -155,8 +164,10 @@ function LostTicketForm({
           <Choice
             startsFocused
             name="hold-proof"
-            legend="What shows that this is the customer?"
-            hint="A name or an identity card isn't enough. Without one of these, cancel and keep the laundry in the shop."
+            legend={t("What shows that this is the customer?")}
+            hint={t(
+              "A name or an identity card isn't enough. Without one of these, cancel and keep the laundry in the shop.",
+            )}
             value={field.state.value}
             options={options}
             errors={field.state.meta.errors}
@@ -168,8 +179,10 @@ function LostTicketForm({
         {(field) => (
           <ReasonField
             id="hold-note"
-            label="What did you see or hear?"
-            hint="Everyone who opens this ticket can read this. Leave out identity numbers and other customer details."
+            label={t("What did you see or hear?")}
+            hint={t(
+              "Everyone who opens this ticket can read this. Leave out identity numbers and other customer details.",
+            )}
             value={field.state.value}
             errors={field.state.meta.errors}
             onBlur={field.handleBlur}
@@ -190,8 +203,8 @@ function DisputeForm({ onSubmit, ...frame }: SettleHoldFormProps) {
 
   return (
     <FormFrame
-      title="Settle the dispute"
-      submitLabel="Settle the dispute"
+      title={t("Settle the dispute")}
+      submitLabel={t("Settle the dispute")}
       onSubmit={() => void form.handleSubmit()}
       {...frame}
     >
@@ -199,7 +212,7 @@ function DisputeForm({ onSubmit, ...frame }: SettleHoldFormProps) {
         {(field) => (
           <ReasonField
             id="hold-note"
-            label="How was it settled with the customer?"
+            label={t("How was it settled with the customer?")}
             autoFocus
             value={field.state.value}
             errors={field.state.meta.errors}
@@ -218,7 +231,7 @@ export function SettleHoldForm({
   ticket: { reference, customerPhone },
   ...form
 }: Omit<SettleHoldFormProps, "description"> & { hold: Hold; ticket: Ticket }) {
-  const description = `${HOLD_LABELS[kind]}: ${reason}`;
+  const description = `${HOLD_LABELS[kind]()}: ${reason}`;
 
   return kind === "lost_ticket" ? (
     <LostTicketForm

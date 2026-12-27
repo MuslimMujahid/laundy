@@ -1,4 +1,5 @@
 import type {
+  Language as PrismaLanguage,
   Membership,
   Shop,
   ShopComputer,
@@ -6,6 +7,9 @@ import type {
 } from '../../generated/prisma/client';
 
 export type StaffRole = PrismaStaffRole;
+
+/** What someone can read Laundy in. */
+export type Language = PrismaLanguage;
 
 /** Limits a query to one shop. Always taken from the session, never the request. */
 export type ShopScope = {
@@ -25,6 +29,8 @@ export type ShopAccess = ShopScope & {
   whatsappSince: Shop['whatsappSince'];
   membershipId: Membership['id'];
   roles: StaffRole[];
+  /** Null if they never chose one. */
+  language: Language | null;
   /** The registered computer of a session at the shop. An owner elsewhere has none. */
   computer: Pick<ShopComputer, 'id' | 'name'> | null;
   /** Whether the session began with a code from an authenticator app. */

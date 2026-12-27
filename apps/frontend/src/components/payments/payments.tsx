@@ -5,6 +5,7 @@ import { toDays } from "@/components/forms/calendar-days";
 import { FiguresPage } from "@/components/shop/figures-page";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
+import { t } from "@/lib/i18n";
 import { isRefused } from "@/lib/services/api/api";
 import type { DailyPayments } from "@/lib/services/api/payments/payments.api";
 import { dailyPaymentsQueryOptions } from "@/lib/services/api/payments/payments.queries";
@@ -30,8 +31,9 @@ export function Payments({ session, day }: PaymentsProps) {
 
   return (
     <FiguresPage
-      title="Payments"
-      subject="the payments"
+      title={t("Payments")}
+      loadingText={t("Loading the payments…")}
+      failedTitle={t("Couldn't load the payments")}
       session={session}
       takenAt={daily?.takenAt}
       query={query}
@@ -63,7 +65,7 @@ function DayLinks({ shownDay, today }: DayLinksProps) {
 
   return (
     <nav
-      aria-label="Day"
+      aria-label={t("Day")}
       className="flex min-h-11 flex-wrap items-center gap-3"
     >
       <div className="flex max-w-full items-center gap-3">
@@ -71,7 +73,7 @@ function DayLinks({ shownDay, today }: DayLinksProps) {
           <Link
             to="/payments"
             search={{ day: previous.date }}
-            aria-label="Previous day"
+            aria-label={t("Previous day")}
             className={linkClass}
           >
             <ChevronLeftIcon aria-hidden="true" />
@@ -79,7 +81,7 @@ function DayLinks({ shownDay, today }: DayLinksProps) {
         ) : null}
         {shown ? (
           <p aria-live="polite" className="min-w-0 text-lg font-bold">
-            {shown.date === today ? "Today, " : null}
+            {shown.date === today ? `${t("Today")}, ` : null}
             {shown.name}
           </p>
         ) : null}
@@ -88,7 +90,7 @@ function DayLinks({ shownDay, today }: DayLinksProps) {
           <Link
             to="/payments"
             search={{ day: next.date === today ? undefined : next.date }}
-            aria-label="Next day"
+            aria-label={t("Next day")}
             className={linkClass}
           >
             <ChevronRightIcon aria-hidden="true" />
@@ -101,7 +103,7 @@ function DayLinks({ shownDay, today }: DayLinksProps) {
           search={{}}
           className={cn(buttonVariants({ variant: "outline" }))}
         >
-          Today
+          {t("Today")}
         </Link>
       ) : null}
     </nav>
@@ -126,11 +128,11 @@ function Day({
       <PaymentTotals {...totals} />
       {payments.some(({ isFromCheck }) => isFromCheck) ? (
         <Alert role="note">
-          <AlertTitle>Some of this may be from another day</AlertTitle>
+          <AlertTitle>{t("Some of this may be from another day")}</AlertTitle>
           <AlertDescription>
-            An owner found out about these payments while checking orders after
-            a backup. They count on the day of the check, but the money may have
-            come in earlier.
+            {t(
+              "An owner found out about these payments while checking orders after a backup. They count on the day of the check, but the money may have come in earlier.",
+            )}
           </AlertDescription>
         </Alert>
       ) : null}

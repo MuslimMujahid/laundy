@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { CheckIcon, TriangleAlertIcon } from "lucide-react";
+import { t } from "@/lib/i18n";
 import type {
   FoundTicket,
   ListedTicket,
@@ -11,6 +12,7 @@ import {
   describeDayAndTime,
   describeShopDay,
   formatShopClock,
+  shopDaysFromNow,
 } from "@/lib/utils/shop-time";
 import { describeWarnings, describeWork } from "./describe-work";
 
@@ -55,26 +57,34 @@ export function TicketListItem({ ticket, now, found }: TicketListItemProps) {
           {found ? (
             <span className="block">
               {found.customerPhone
-                ? `${found.customerPhone}, taken in`
-                : "Taken in"}{" "}
-              {describeDayAndTime(ticket.intakeAt, timeZone, now)}
+                ? t("{phone}, taken in {time}", {
+                    phone: found.customerPhone,
+                    time: describeDayAndTime(ticket.intakeAt, timeZone, now),
+                  })
+                : t("Taken in {time}", {
+                    time: describeDayAndTime(ticket.intakeAt, timeZone, now),
+                  })}
             </span>
           ) : null}
         </span>
         <span className="text-right text-sm whitespace-nowrap text-muted-foreground">
           {formatRupiah(totalIdr)}{" "}
           {isPaid && status === "cancelled" ? (
-            <span className="font-semibold text-foreground">Given back</span>
+            <span className="font-semibold text-foreground">
+              {t("Given back")}
+            </span>
           ) : isPaid ? (
             <span className="font-semibold text-success">
               <CheckIcon
                 aria-hidden="true"
                 className="mr-0.5 inline size-4 stroke-3 align-[-0.2em]"
               />
-              Paid
+              {t("Paid")}
             </span>
           ) : (
-            <span className="font-semibold text-foreground">Not paid</span>
+            <span className="font-semibold text-foreground">
+              {t("Not paid")}
+            </span>
           )}
         </span>
       </Link>
@@ -101,13 +111,13 @@ function Promise({ ticket, now }: { ticket: ListedTicket; now: number }) {
 
   const day = describeShopDay(promisedAt, timeZone, now);
   const hasPassed = promisedMs <= now;
-  const isToday = day === "Today";
+  const isToday = shopDaysFromNow(promisedAt, timeZone, now) === 0;
 
   return (
     <span
       className={cn("text-right font-semibold", isToday && "whitespace-nowrap")}
     >
-      {hasPassed ? "Promised " : null}
+      {hasPassed ? `${t("Promised")} ` : null}
       {hasPassed && isToday ? null : `${day} `}
       {formatShopClock(promisedAt, timeZone)}{" "}
     </span>

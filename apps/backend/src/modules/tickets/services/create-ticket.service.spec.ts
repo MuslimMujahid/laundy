@@ -140,7 +140,7 @@ describe('CreateTicketService', () => {
     );
   });
 
-  describe("023 A6: a promo's days", () => {
+  describe("024 A6: a promo's days", () => {
     const LATER = new Date('2026-12-28T07:00:00.000Z');
 
     it.each([

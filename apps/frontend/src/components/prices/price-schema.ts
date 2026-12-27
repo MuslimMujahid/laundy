@@ -1,12 +1,18 @@
 import { z } from "zod";
 import { choiceSchema } from "@/components/forms/choice-schema";
+import { t, textKey } from "@/lib/i18n";
 import type {
   PriceList,
   ServiceRate,
   ServiceUnit,
   SetPricesVariables,
 } from "@/lib/services/api/shop/shop.api";
-import { formatRupiah, MAX_PRICE_IDR, parsePrice } from "@/lib/utils/pricing";
+import {
+  formatRupiah,
+  MAX_PRICE_IDR,
+  nameUnit,
+  parsePrice,
+} from "@/lib/utils/pricing";
 
 export type NewService = {
   /** Tells the rows on the page apart. */
@@ -34,7 +40,11 @@ export const noChanges: PriceInput = {
   newServices: [],
 };
 
-const PRICE_ERROR = `Enter whole rupiah from 1 to ${formatRupiah(MAX_PRICE_IDR).slice(2)}`;
+const describePriceError = () =>
+  t("Enter whole rupiah from 1 to {most}", {
+    most: formatRupiah(MAX_PRICE_IDR).slice(2),
+  });
+
 const UNITS = ["kg", "piece"] as const;
 
 /** Names that differ only in letter case or spaces are the same. */
@@ -52,12 +62,15 @@ export function createPriceSchema(services: ServiceRate[]) {
           label: z
             .string()
             .trim()
-            .min(1, "Enter the name of the service")
-            .max(60, "Use at most 60 characters"),
-          unit: choiceSchema(UNITS, "Choose how the service is counted"),
-          price: z
-            .string()
-            .refine((text) => parsePrice(text) !== null, PRICE_ERROR),
+            .min(1, textKey("Enter the name of the service"))
+            .max(60, textKey("Use at most 60 characters")),
+          unit: choiceSchema(
+            UNITS,
+            textKey("Choose how the service is counted"),
+          ),
+          price: z.string().refine((text) => parsePrice(text) !== null, {
+            error: describePriceError,
+          }),
         }),
       ),
     })
@@ -71,7 +84,7 @@ export function createPriceSchema(services: ServiceRate[]) {
           context.addIssue({
             code: "custom",
             path: ["prices", serviceId],
-            message: PRICE_ERROR,
+            message: describePriceError(),
           });
         }
       }
@@ -83,7 +96,7 @@ export function createPriceSchema(services: ServiceRate[]) {
           context.addIssue({
             code: "custom",
             path: ["newServices", index, "label"],
-            message: "There is already a service with this name",
+            message: textKey("There is already a service with this name"),
           });
         }
 
@@ -95,7 +108,7 @@ export function createPriceSchema(services: ServiceRate[]) {
 export type PriceChange = { key: string; name: string; change: string };
 
 const perUnit = (amountIdr: number, unit: ServiceUnit) =>
-  `${formatRupiah(amountIdr)}/${unit}`;
+  `${formatRupiah(amountIdr)}/${nameUnit(unit)}`;
 
 /** What saving would change, leaving out what can't be read yet. */
 export function describeChanges(
@@ -106,7 +119,7 @@ export function describeChanges(
     const row = { key: serviceId, name: label };
 
     if (stopped[serviceId]) {
-      return [{ ...row, change: "no longer offered" }];
+      return [{ ...row, change: t("no longer offered") }];
     }
 
     const price = parsePrice(prices[serviceId] ?? "");
@@ -116,7 +129,10 @@ export function describeChanges(
       : [
           {
             ...row,
-            change: `${formatRupiah(amountIdr)} to ${perUnit(price, unit)}`,
+            change: t("{before} to {after}", {
+              before: formatRupiah(amountIdr),
+              after: perUnit(price, unit),
+            }),
           },
         ];
   });
@@ -129,7 +145,7 @@ export function describeChanges(
           {
             key,
             name: label.trim(),
-            change: `new, ${perUnit(amountIdr, unit)}`,
+            change: t("new, {price}", { price: perUnit(amountIdr, unit) }),
           },
         ]
       : [];
@@ -158,7 +174,9 @@ export function describeDropped(
           {
             key: serviceId,
             name: label,
-            change: `no longer offered, so ${perUnit(price, unit)} was dropped`,
+            change: t("no longer offered, so {price} was dropped", {
+              price: perUnit(price, unit),
+            }),
           },
         ];
   });

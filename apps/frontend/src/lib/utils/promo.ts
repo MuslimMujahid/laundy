@@ -1,3 +1,4 @@
+import { getLanguage, t } from "@/lib/i18n";
 import { describeRange } from "@/lib/utils/day-range";
 import type { Promo } from "@/lib/services/api/promos/promos.api";
 import { formatRupiah } from "./pricing";
@@ -53,25 +54,28 @@ export function whyNoDiscount(
 
   if (eligible === 0) {
     return lines.length === 0
-      ? "Enter the services first"
-      : "None on this order";
+      ? t("Enter the services first")
+      : t("None on this order");
   }
 
   const { minimumIdr } = promo;
 
   if (minimumIdr !== null && eligible < minimumIdr) {
-    return `${formatRupiah(minimumIdr - eligible)} short of ${formatRupiah(minimumIdr)}`;
+    return t("{missing} short of {minimum}", {
+      missing: formatRupiah(minimumIdr - eligible),
+      minimum: formatRupiah(minimumIdr),
+    });
   }
 
-  return "The order costs too little for it";
+  return t("The order costs too little for it");
 }
 
 function listServices({ services }: Pick<Promo, "services">): string | null {
   return services.length === 0
     ? null
-    : new Intl.ListFormat("en-GB", { type: "conjunction" }).format(
-        services.map(({ label }) => label),
-      );
+    : new Intl.ListFormat(getLanguage() === "id" ? "id-ID" : "en-GB", {
+        type: "conjunction",
+      }).format(services.map(({ label }) => label));
 }
 
 /** What it takes off, such as "10% off Cuci Setrika, from Rp50,000". */
@@ -84,8 +88,11 @@ export function describeTerms(promo: Promo): string {
   const services = listServices(promo);
 
   return [
-    `${amount} off ${services ?? "the whole order"}`,
-    promo.minimumIdr !== null && `from ${formatRupiah(promo.minimumIdr)}`,
+    services
+      ? t("{amount} off {services}", { amount, services })
+      : t("{amount} off the whole order", { amount }),
+    promo.minimumIdr !== null &&
+      t("from {amount}", { amount: formatRupiah(promo.minimumIdr) }),
   ]
     .filter(Boolean)
     .join(", ");
@@ -101,13 +108,15 @@ export function describePromoDays({
 
   if (firstDay && lastDay) {
     return firstDay === lastDay
-      ? `Only on ${day(firstDay)}`
+      ? t("Only on {day}", { day: day(firstDay) })
       : describeRange({ from: firstDay, to: lastDay }, { withYear: true });
   }
 
   if (firstDay) {
-    return `From ${day(firstDay)}`;
+    return t("From {day}", { day: day(firstDay) });
   }
 
-  return lastDay ? `Until ${day(lastDay)}` : "Every day, until you end it";
+  return lastDay
+    ? t("Until {day}", { day: day(lastDay) })
+    : t("Every day, until you end it");
 }
