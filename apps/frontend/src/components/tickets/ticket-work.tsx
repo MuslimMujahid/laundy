@@ -31,7 +31,7 @@ export type TicketPerson = {
   isCounterStaff: boolean;
   /** Whether this is the owner, in a session at the shop. */
   isOwnerAtShop: boolean;
-  shop: Pick<ShopSession["shop"], "id" | "operatingMode">;
+  shop: Pick<ShopSession["shop"], "id" | "name" | "operatingMode">;
 };
 
 type TicketWorkProps = TicketPerson & { ticket: Ticket };
@@ -201,6 +201,7 @@ export function TicketWork({
         {isFormOpen ? null : (
           <TicketActions
             ticket={ticket}
+            shopName={shop.name}
             holdWork={holdWork}
             orderWork={orderWork}
             onOpen={closeEverything}

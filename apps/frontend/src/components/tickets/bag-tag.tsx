@@ -28,10 +28,10 @@ export function BagTag({ ticket, now }: BagTagProps) {
         <TagHole className="top-1/2 left-6.5 -translate-y-1/2" />
         <h1
           className={cn(
-            "leading-tight font-bold tracking-[-0.04em] whitespace-nowrap @3xl:text-5xl",
+            "leading-tight font-bold tracking-[-0.04em] whitespace-nowrap",
             hasLongNumber(reference)
-              ? "text-[length:min(var(--text-4xl),15cqw)]"
-              : "text-[length:min(var(--text-4xl),18cqw)]",
+              ? "text-[length:min(var(--text-4xl),15cqw)] @3xl:text-[length:min(var(--text-5xl),7cqw)]"
+              : "text-[length:min(var(--text-4xl),18cqw)] @3xl:text-[length:min(var(--text-5xl),8.5cqw)]",
           )}
         >
           <span className="sr-only">Ticket</span> {reference}

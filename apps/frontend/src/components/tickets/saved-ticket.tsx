@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef } from "react";
 import { TagHole } from "@/components/brand/tag-hole";
 import { singlePress } from "@/components/forms/single-press";
 import { describeMethod } from "@/components/payments/payment-labels";
-import { NotaLink } from "@/components/nota/nota-link";
+import { NotaButton, useNotaPrint } from "@/components/nota/print-nota";
 import { StaleNotice } from "@/components/shop/stale-notice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
@@ -28,7 +28,7 @@ import { SummaryLines } from "./order-summary";
 import { TicketMessages } from "./ticket-messages";
 import { TicketPayment, usePayment } from "./ticket-payment";
 
-const BLOCKED_REASON_ID = "saved-payment-blocked-reason";
+const BLOCKED_REASON_ID = "saved-ticket-blocked-reason";
 
 type SavedTicketProps = Pick<ShopSession, "shop" | "membershipId"> & {
   /** The ticket as it was when the save was confirmed. */
@@ -66,6 +66,8 @@ export function SavedTicket({
     isActive: isWebOnly,
   });
 
+  const nota = useNotaPrint({ ticket, shopName: shop.name });
+
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusHandlers = useFocusRecovery(headingRef);
 
@@ -74,6 +76,10 @@ export function SavedTicket({
   useLayoutEffect(() => headingRef.current?.focus(), []);
 
   const canAsk = payment.isOpen && !payment.isAsking && !payment.isUncertain;
+
+  const disconnectedReason = canAsk
+    ? "Disconnected. No payment can be recorded and no nota printed until the connection is back."
+    : "Disconnected. No nota can be printed until the connection is back.";
 
   return (
     <div
@@ -153,11 +159,11 @@ export function SavedTicket({
             New ticket
           </Button>
           <div className="flex flex-wrap gap-3">
-            <NotaLink
-              ticket={ticket}
-              variant="outline"
+            <NotaButton
+              nota={nota}
               size="lg"
               className="flex-1"
+              aria-describedby={BLOCKED_REASON_ID}
             />
             <Link
               to="/tickets/$reference"
@@ -170,17 +176,16 @@ export function SavedTicket({
               Open {reference}
             </Link>
           </div>
-          {canAsk ? (
-            <p
-              id={BLOCKED_REASON_ID}
-              role="status"
-              className="text-muted-foreground empty:absolute"
-            >
-              {isOnline
-                ? null
-                : "Disconnected. No payment can be recorded until the connection is back."}
-            </p>
-          ) : null}
+          <p
+            id={BLOCKED_REASON_ID}
+            role="status"
+            className="text-muted-foreground empty:absolute"
+          >
+            {isOnline ? null : disconnectedReason}
+          </p>
+          <p role="status" className="empty:absolute">
+            {nota.failure}
+          </p>
         </div>
       </div>
     </div>

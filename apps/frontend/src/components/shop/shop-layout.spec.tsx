@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TicketView } from "@/components/tickets/ticket-view";
 import { createQueryClient } from "@/lib/query-client";
 import { api } from "@/lib/services/api/api";
+import { settle } from "@/lib/testing/settle";
 import { ShopLayout } from "./shop-layout";
 
 type Reply = { status: number; data: unknown } | "no reply";
@@ -148,7 +149,7 @@ async function openTicket() {
               canChangeProgress
               isCounterStaff
               isOwnerAtShop={false}
-              shop={{ id: "shop-a", operatingMode: "web" }}
+              shop={{ id: "shop-a", name: "Melati", operatingMode: "web" }}
             />
           )}
         </ShopLayout>
@@ -357,6 +358,24 @@ describe("the header", () => {
     fireEvent.pointerDown(document.body);
     expect(name.getAttribute("aria-expanded")).toBe("false");
   });
+
+  it.each([
+    [0, "Set up shop details"],
+    [1, "Shop details"],
+  ])(
+    "019 A16: at version %i of the texts it says %s",
+    async (version, name) => {
+      replies["/shop-session"] = sessionOf("ada", "shop-a", [
+        "owner",
+        "counter",
+      ]);
+
+      replies["/shop-details"] = { status: 200, data: { data: { version } } };
+      await openTicket();
+      await settle();
+      expect(link(name)).toBe(true);
+    },
+  );
 
   it("leads each person only to the pages they may use", async () => {
     await openTicket();

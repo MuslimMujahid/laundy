@@ -165,7 +165,7 @@ const openTicket = (
       canChangeProgress={roles.includes("processing")}
       isCounterStaff={roles.includes("counter")}
       isOwnerAtShop={roles.includes("owner")}
-      shop={{ id: "shop-a", operatingMode }}
+      shop={{ id: "shop-a", name: "Melati", operatingMode }}
     />
   ));
 

@@ -88,7 +88,7 @@ export function ShopLayout({
   }
 
   return (
-    <div className="flex min-h-dvh flex-col print:min-h-0">
+    <div className="flex min-h-dvh flex-col">
       <ShopHeader
         session={session}
         hasSearchRow={hasSearchRow}
@@ -97,7 +97,7 @@ export function ShopLayout({
       />
       <main className="flex flex-1 flex-col">
         {signOut.isError ? (
-          <Alert variant="destructive" className="rounded-none print:hidden">
+          <Alert variant="destructive" className="rounded-none">
             <AlertTitle>You may still be signed in</AlertTitle>
             <AlertDescription>
               The sign-out wasn&apos;t confirmed. Check the connection, then try
@@ -142,7 +142,7 @@ export function ShopLayout({
       {isWarning ? (
         <Alert
           variant="destructive"
-          className="fixed inset-x-4 bottom-4 z-30 print:hidden mx-auto w-auto max-w-155 border-[1.5px] border-destructive shadow-lg"
+          className="fixed inset-x-4 bottom-4 z-30 mx-auto w-auto max-w-155 border-[1.5px] border-destructive shadow-lg"
         >
           <AlertTitle>You will be signed out in a minute</AlertTitle>
           <AlertDescription>

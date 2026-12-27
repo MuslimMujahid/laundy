@@ -237,24 +237,6 @@ async function searchFor(query: string) {
 }
 
 describe("a ticket list", () => {
-  it("018 A14: stays beside the nota of the open ticket", async () => {
-    backend.lists.overdue = [ticket("W-1"), ticket("W-2")];
-    await open("/tickets/W-1/nota?list=overdue");
-    await waitFor(() => expect(shown()).toEqual(["W-1", "W-2"]));
-
-    expect(await heading("Nota")).toBeDefined();
-    expect(screen.queryByRole("region", { name: "What to do" })).toBeNull();
-
-    const linkTo = (name: RegExp) => screen.getByRole("link", { name });
-
-    expect(linkTo(/^W-1/).getAttribute("aria-current")).toBe("page");
-    expect(linkTo(/^W-2/).getAttribute("aria-current")).toBeNull();
-
-    expect(linkTo(/^Back to the ticket/).getAttribute("href")).toBe(
-      "/tickets/W-1?list=overdue",
-    );
-  });
-
   it("013 A14: leads to the orders that need a check after a backup", async () => {
     backend.session.recoveries = [
       {

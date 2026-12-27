@@ -1,5 +1,5 @@
 import { singlePress } from "@/components/forms/single-press";
-import { NotaLink } from "@/components/nota/nota-link";
+import { NotaButton, useNotaPrint } from "@/components/nota/print-nota";
 import { Button } from "@/components/ui/button";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import type { OrderForm, OrderWork } from "./ticket-corrections";
@@ -14,6 +14,7 @@ const ORDER_ACTIONS: { form: OrderForm; label: string }[] = [
 
 type TicketActionsProps = {
   ticket: Ticket;
+  shopName: string;
   holdWork: HoldWork;
   orderWork: OrderWork;
   /** Call before a form opens. */
@@ -23,21 +24,26 @@ type TicketActionsProps = {
 /** What isn't part of the ordinary way of a ticket. */
 export function TicketActions({
   ticket,
+  shopName,
   holdWork,
   orderWork,
   onOpen,
 }: TicketActionsProps) {
+  const nota = useNotaPrint({ ticket, shopName });
   const { canAdd, openHolds } = holdWork;
   const { canChange, closedNote } = orderWork;
 
   const blockedReason =
     (canAdd ? holdWork.blockedReason : null) ??
-    (canChange ? orderWork.blockedReason : null);
+    (canChange ? orderWork.blockedReason : null) ??
+    (nota.hasNota && !nota.isOnline
+      ? "Disconnected. No nota can be printed until the connection is back."
+      : null);
 
   return (
     <div className="flex flex-col gap-2 @2xl:ml-auto @2xl:items-end">
       <div className="flex flex-col gap-3 empty:hidden @2xl:flex-row @2xl:flex-wrap @2xl:justify-end">
-        <NotaLink ticket={ticket} variant="outline" />
+        <NotaButton nota={nota} aria-describedby={BLOCKED_REASON_ID} />
         {canAdd ? (
           <Button
             variant="outline"
@@ -78,6 +84,12 @@ export function TicketActions({
         className="text-sm text-muted-foreground empty:absolute @2xl:text-right"
       >
         {blockedReason}
+      </p>
+      <p
+        role="status"
+        className="text-sm empty:absolute @2xl:max-w-105 @2xl:text-right"
+      >
+        {nota.failure}
       </p>
       {closedNote ? (
         <p className="text-sm text-muted-foreground @2xl:max-w-105 @2xl:text-right">

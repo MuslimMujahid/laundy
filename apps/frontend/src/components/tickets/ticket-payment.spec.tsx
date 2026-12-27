@@ -303,7 +303,7 @@ async function openTicket(
       canChangeProgress={canChangeProgress}
       isCounterStaff={isCounterStaff}
       isOwnerAtShop={false}
-      shop={{ id: "shop-a", operatingMode }}
+      shop={{ id: "shop-a", name: "Melati", operatingMode }}
     />,
   );
 
@@ -426,7 +426,7 @@ describe("recording a payment", () => {
     await openTicket(false);
 
     expect(answerTo(PAID)).toBe("Not yet. Rp54,000 to pay");
-    expect(listButtons()).toEqual([]);
+    expect(listButtons()).toEqual(["Print nota"]);
   });
 
   it.each<OperatingMode>(["mobile", "hybrid"])(
@@ -435,7 +435,7 @@ describe("recording a payment", () => {
       await openTicket(true, operatingMode);
 
       expect(work().textContent).toContain("designated phone");
-      expect(listButtons()).toEqual([]);
+      expect(listButtons()).toEqual(["Print nota"]);
     },
   );
 
@@ -496,9 +496,7 @@ describe("right after a ticket is saved", () => {
   it("018 A10: the nota is one press away", async () => {
     await openSavedTicket();
 
-    expect(
-      screen.getByRole("link", { name: "Print nota" }).getAttribute("href"),
-    ).toBe("/tickets/W-0001/nota");
+    expect(screen.getByRole("button", { name: "Print nota" })).toBeDefined();
   });
 
   it("a payment by a colleague shows up", async () => {

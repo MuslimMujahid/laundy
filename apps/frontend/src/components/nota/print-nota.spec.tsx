@@ -1,13 +1,13 @@
-import { focusManager, onlineManager } from "@tanstack/react-query";
+import { onlineManager } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShopDetails } from "@/lib/services/api/shop-details/shop-details.api";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
-import { createFakeApi, ok, refused } from "@/lib/testing/fake-api";
-import { button, renderPage } from "@/lib/testing/render-page";
+import { createFakeApi, ok } from "@/lib/testing/fake-api";
+import { button, press, renderPage } from "@/lib/testing/render-page";
 import { settle } from "@/lib/testing/settle";
 import { stopClock } from "@/lib/testing/ticket-page";
-import { NotaPage } from "./nota-page";
+import { NotaButton, useNotaPrint } from "./print-nota";
 
 const TICKET = "GET /tickets/by-reference/W-0017";
 const DETAILS = "GET /shop-details";
@@ -97,6 +97,7 @@ stopClock();
 
 beforeEach(() => {
   print.mockReset();
+  document.title = "Ticket · Laundy";
   api.on[DETAILS] = ok(noDetails);
   vi.stubGlobal("print", print);
 });
@@ -104,17 +105,27 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   act(() => onlineManager.setOnline(true));
-  focusManager.setFocused(undefined);
 });
 
-const show = (isOwner = false) =>
-  renderPage(() => (
-    <NotaPage reference="W-0017" shopName="Melati" isOwner={isOwner} />
-  ));
+/** A page with the button. It got the ticket a while ago. */
+function Desk({ shown }: { shown: Ticket }) {
+  const nota = useNotaPrint({ ticket: shown, shopName: "Melati" });
 
-async function open(changes: Partial<Ticket> = {}) {
+  return (
+    <>
+      <NotaButton nota={nota} />
+      <p>{nota.failure}</p>
+    </>
+  );
+}
+
+const show = (shown = ticket) => renderPage(() => <Desk shown={shown} />);
+
+/** Prints a ticket that the server has as given. */
+async function printNota(changes: Partial<Ticket> = {}) {
   api.on[TICKET] = ok({ ...ticket, ...changes });
   await show();
+  await press("Print nota");
 }
 
 const nota = () => screen.queryByRole("article", { name: "Nota W-0017" });
@@ -127,18 +138,12 @@ const lines = () =>
 
 const text = () => nota()?.textContent ?? "";
 
-const printButton = () => screen.queryByRole("button", { name: "Print" });
-
-function returnToTab() {
-  act(() => {
-    focusManager.setFocused(false);
-    focusManager.setFocused(true);
-  });
-}
+const printButton = () => screen.queryByRole("button", { name: "Print nota" });
+const NOT_CONFIRMED = /wasn't printed, because the server didn't confirm/;
 
 describe("a nota", () => {
   it("018 A1: says what was taken in and what it costs", async () => {
-    await open();
+    await printNota();
 
     expect(lines().filter(Boolean)).toEqual([
       "Nama | Ibu Sari",
@@ -157,18 +162,18 @@ describe("a nota", () => {
   });
 
   it("018 A2: says that it is paid, and how", async () => {
-    await open({ payment });
+    await printNota({ payment });
     expect(text()).toContain("LUNASQRIS, 25 Des 2026 14.20");
     expect(text()).not.toContain("BELUM");
   });
 
   it("018 A3: doesn't guess how it was paid", async () => {
-    await open({ payment: { ...payment, method: null } });
+    await printNota({ payment: { ...payment, method: null } });
     expect(text()).toContain("LUNAS25 Des 2026 14.20");
   });
 
   it("018 A4: says when it was handed over", async () => {
-    await open({
+    await printNota({
       payment,
       collection: {
         actionId: "collection",
@@ -182,7 +187,7 @@ describe("a nota", () => {
   });
 
   it("018 A5: keeps what others shouldn't read to itself", async () => {
-    await open({
+    await printNota({
       holds: [
         {
           actionId: "hold",
@@ -200,95 +205,129 @@ describe("a nota", () => {
 });
 
 describe("printing", () => {
-  it("018 A9: opens the print window, once for a double click", async () => {
-    await open();
-    fireEvent.click(button("Print"), { detail: 1 });
-    fireEvent.click(button("Print"), { detail: 2 });
+  it("018 A9: opens the print window with the nota, once for a double click", async () => {
+    api.on[TICKET] = ok(ticket);
+
+    const titles: string[] = [];
+
+    print.mockImplementation(() => {
+      expect(nota()).not.toBeNull();
+      titles.push(document.title);
+    });
+
+    await show();
+    expect(nota()).toBeNull();
+    fireEvent.click(button("Print nota"), { detail: 1 });
+    fireEvent.click(button("Print nota"), { detail: 2 });
+    await settle();
+    // Browsers suggest it as the name of a PDF.
+    expect(titles).toEqual(["Nota W-0017"]);
+
+    act(() => void window.dispatchEvent(new Event("afterprint")));
+    expect(nota()).toBeNull();
+    expect(document.title).toBe("Ticket · Laundy");
+    expect(printButton()?.ariaDisabled).not.toBe("true");
+  });
+
+  it("018 A14: asks the server first, so it has a colleague's payment", async () => {
+    await printNota({ payment });
+    expect(text()).toContain("LUNAS");
     expect(print).toHaveBeenCalledTimes(1);
+
+    api.on[TICKET] = ok(ticket);
+    await press("Print nota");
+    expect(text()).toContain("BELUM DIBAYAR");
+    expect(print).toHaveBeenCalledTimes(2);
+  });
+
+  it("018 A7: isn't possible while disconnected", async () => {
+    api.on[TICKET] = ok(ticket);
+    await show();
+    act(() => onlineManager.setOnline(false));
+    expect(printButton()?.ariaDisabled).toBe("true");
+    await press("Print nota");
+    expect(print).not.toHaveBeenCalled();
   });
 
   it.each([
-    ["the connection is lost", () => onlineManager.setOnline(false)],
-    [
-      "the ticket can't be loaded again",
-      () => {
-        api.on[TICKET] = "no reply";
-        returnToTab();
-      },
-    ],
-    [
-      "the shop details can't be loaded again",
-      () => {
-        api.on[DETAILS] = "no reply";
-        returnToTab();
-      },
-    ],
-  ])("018 A7: isn't possible once %s", async (_, lose) => {
-    await open();
-    act(lose);
-    await settle();
-    screen.getByText("This may be out of date");
+    ["018 A7: the ticket", TICKET, ok(ticket)],
+    ["019 A15: what it says about the shop", DETAILS, ok(details)],
+  ])(
+    "%s has to be confirmed, or nothing is printed",
+    async (_, key, answer) => {
+      api.on[TICKET] = ok(ticket);
+      api.on[key] = "no reply";
+      await show();
+      await press("Print nota");
+      screen.getByText(NOT_CONFIRMED);
+      expect(nota()).toBeNull();
+      expect(print).not.toHaveBeenCalled();
+
+      api.on[key] = answer;
+      await press("Print nota");
+      expect(screen.queryByText(NOT_CONFIRMED)).toBeNull();
+      expect(print).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("018 A8: stops when staff have gone on to something else", async () => {
+    let answer: (reply: ReturnType<typeof ok>) => void = () => undefined;
+
+    api.on[TICKET] = () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      });
+
+    await show();
+    await press("Print nota");
     expect(printButton()?.ariaDisabled).toBe("true");
-    screen.getByText(/can't be printed until/);
-    fireEvent.click(button("Print"), { detail: 1 });
+    cleanup();
+    answer(ok(ticket));
+    await settle();
     expect(print).not.toHaveBeenCalled();
   });
 });
 
-describe("without a nota", () => {
+describe("018 A6: a ticket without a nota", () => {
+  const CANCELLED = {
+    cancellation: {
+      actionId: "a",
+      reason: "Changed their mind",
+      staffName: "Rina",
+      cancelledAt: "2026-12-25T07:12:00.000Z",
+    },
+  };
+
+  const UNCHECKED = {
+    recovery: {
+      recordsUntil: "2026-12-25T07:12:00.000Z",
+      startedAt: "2026-12-25T07:20:00.000Z",
+    },
+  };
+
   it.each([
-    [
-      "was cancelled",
-      {
-        cancellation: {
-          actionId: "a",
-          reason: "Changed their mind",
-          staffName: "Rina",
-          cancelledAt: "2026-12-25T07:12:00.000Z",
-        },
-      },
-      /This order was cancelled/,
-    ],
-    [
-      "has to be checked",
-      {
-        recovery: {
-          recordsUntil: "2026-12-25T07:12:00.000Z",
-          startedAt: "2026-12-25T07:20:00.000Z",
-        },
-      },
-      /an owner has to check it first/,
-    ],
-  ])("018 A6: a ticket that %s says why", async (_, change, reason) => {
-    await open(change);
+    ["was cancelled", CANCELLED],
+    ["has to be checked", UNCHECKED],
+  ])("has no button when it %s", async (_, change) => {
+    await show({ ...ticket, ...change });
+    expect(printButton()).toBeNull();
+  });
+
+  it.each([
+    ["was cancelled", CANCELLED, /This order was cancelled/],
+    ["has to be checked", UNCHECKED, /an owner has to check it first/],
+  ])("says so when it %s a moment ago", async (_, change, reason) => {
+    await printNota(change);
     screen.getByText(reason);
     expect(nota()).toBeNull();
-    expect(printButton()).toBeNull();
-  });
-
-  it("018 A8: an unknown ticket says so", async () => {
-    api.on[TICKET] = refused(404);
-    await show();
-    screen.getByText("No ticket has the reference W-0017");
-    expect(printButton()).toBeNull();
-  });
-
-  it("a ticket that can't be loaded can be tried again", async () => {
-    api.on[TICKET] = "no reply";
-    await show();
-    api.on[TICKET] = ok(ticket);
-    fireEvent.click(button("Try again"));
-    await settle();
-    expect(nota()).not.toBeNull();
+    expect(print).not.toHaveBeenCalled();
   });
 });
 
 describe("what a nota says about the shop", () => {
-  const link = () => screen.queryByRole("link", { name: /^Add them/ });
-
   it("019 A14: is above and below the order, as the owner wrote it", async () => {
     api.on[DETAILS] = ok(details);
-    await open();
+    await printNota();
 
     expect(text()).toMatch(
       /^MelatiJl\. Melati No\. 5\nSlemanTelp\. WA 0812 0000 0099Nota laundry/,
@@ -305,37 +344,8 @@ describe("what a nota says about the shop", () => {
 
   it("leaves out what isn't filled in", async () => {
     api.on[DETAILS] = ok({ ...details, phone: null, terms: null });
-    await open();
+    await printNota();
     expect(text()).toContain("Sleman");
     expect(text()).not.toMatch(/Telp|Ketentuan/);
-  });
-
-  it("019 A15: must be known before anything can be printed", async () => {
-    api.on[DETAILS] = "no reply";
-    await open();
-    screen.getByText("Couldn't load what the nota says about the shop");
-    expect(nota()).toBeNull();
-    expect(printButton()).toBeNull();
-
-    api.on[DETAILS] = ok(details);
-    fireEvent.click(button("Try again"));
-    await settle();
-    expect(text()).toContain("Sleman");
-  });
-
-  it("019 A16: can be filled in by an owner, who sees where", async () => {
-    api.on[TICKET] = ok(ticket);
-    await show(true);
-    expect(link()?.getAttribute("href")).toBe("/shop-details");
-  });
-
-  it("019 A16: isn't offered to staff, or once it is filled in", async () => {
-    await open();
-    expect(link()).toBeNull();
-    cleanup();
-    api.on[DETAILS] = ok(details);
-    await show(true);
-    expect(nota()).not.toBeNull();
-    expect(link()).toBeNull();
   });
 });

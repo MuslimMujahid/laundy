@@ -225,7 +225,7 @@ async function openTicket({
           canChangeProgress={false}
           isCounterStaff={isCounterStaff}
           isOwnerAtShop={isOwnerAtShop}
-          shop={{ id: "shop-a", operatingMode }}
+          shop={{ id: "shop-a", name: "Melati", operatingMode }}
         />,
       )}
     </QueryClientProvider>,
@@ -334,7 +334,7 @@ describe("putting a ticket on hold", () => {
     await openTicket();
 
     expect(button("Put on hold").previousElementSibling).toBe(
-      screen.getByRole("link", { name: "Print nota" }),
+      button("Print nota"),
     );
   });
 

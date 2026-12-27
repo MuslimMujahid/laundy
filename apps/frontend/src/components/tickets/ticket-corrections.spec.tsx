@@ -282,7 +282,7 @@ async function openTicket({
           canChangeProgress={canChangeProgress}
           isCounterStaff={isCounterStaff}
           isOwnerAtShop={isOwnerAtShop}
-          shop={{ id: "shop-a", operatingMode }}
+          shop={{ id: "shop-a", name: "Melati", operatingMode }}
         />,
       )}
     </QueryClientProvider>,

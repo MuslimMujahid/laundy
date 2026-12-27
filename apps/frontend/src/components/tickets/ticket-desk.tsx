@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronLeftIcon } from "lucide-react";
-import { NotaPage } from "@/components/nota/nota-page";
 import { RecoveryNotice } from "@/components/shop/recovery-notice";
 import { useTicketSearch } from "@/lib/hooks/use-ticket-search";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
@@ -14,28 +13,21 @@ type TicketDeskProps = {
   list: TicketListName;
   /** The ticket that is open, if any. */
   reference: string | undefined;
-  /** Whether it shows the nota of that ticket instead. */
-  isNotaOpen: boolean;
   session: ShopSession;
 };
 
 /** The lists on the left, and the open ticket beside them. */
-export function TicketDesk({
-  list,
-  reference,
-  isNotaOpen,
-  session,
-}: TicketDeskProps) {
+export function TicketDesk({ list, reference, session }: TicketDeskProps) {
   const { shop, membershipId, roles, recoveries } = session;
   const isCounterStaff = roles.includes("counter");
   const { text } = useTicketSearch(membershipId);
   const isOpen = reference !== undefined;
 
   return (
-    <div className="flex flex-1 flex-col lg:flex-row print:block">
+    <div className="flex flex-1 flex-col lg:flex-row">
       <div
         className={cn(
-          "flex-col bg-card lg:sticky lg:top-18 lg:flex lg:h-[calc(100dvh-4.5rem)] lg:w-[35%] lg:max-w-125 lg:min-w-96 lg:shrink-0 lg:overflow-y-auto print:hidden",
+          "flex-col bg-card lg:sticky lg:top-18 lg:flex lg:h-[calc(100dvh-4.5rem)] lg:w-[35%] lg:max-w-125 lg:min-w-96 lg:shrink-0 lg:overflow-y-auto",
           // There is no room for both on a phone.
           isOpen ? "hidden" : "flex flex-1 lg:flex-none",
         )}
@@ -54,7 +46,7 @@ export function TicketDesk({
 
       <div
         className={cn(
-          "min-w-0 flex-1 flex-col print:block",
+          "min-w-0 flex-1 flex-col",
           isOpen || recoveries.length > 0
             ? "flex"
             : "hidden items-center justify-center lg:flex",
@@ -63,13 +55,6 @@ export function TicketDesk({
       >
         {reference === undefined ? (
           <NoTicketOpen session={session} />
-        ) : isNotaOpen ? (
-          <NotaPage
-            key={reference}
-            reference={reference}
-            shopName={shop.name}
-            isOwner={roles.includes("owner")}
-          />
         ) : (
           <div className="flex flex-col gap-4 px-4 pt-2 pb-8 lg:gap-5 lg:px-8 lg:pt-7 lg:pb-10">
             <Link

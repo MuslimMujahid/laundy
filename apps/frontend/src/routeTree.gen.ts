@@ -22,7 +22,6 @@ import { Route as TwoStepRouteImport } from './routes/two-step'
 import { Route as WhatsappRouteImport } from './routes/whatsapp'
 import { Route as TicketsIndexRouteImport } from './routes/tickets.index'
 import { Route as TicketsReferenceRouteImport } from './routes/tickets.$reference'
-import { Route as TicketsReferenceNotaRouteImport } from './routes/tickets.$reference.nota'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -89,11 +88,6 @@ const TicketsReferenceRoute = TicketsReferenceRouteImport.update({
   path: '/$reference',
   getParentRoute: () => TicketsRoute,
 } as any)
-const TicketsReferenceNotaRoute = TicketsReferenceNotaRouteImport.update({
-  id: '/nota',
-  path: '/nota',
-  getParentRoute: () => TicketsReferenceRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -107,9 +101,8 @@ export interface FileRoutesByFullPath {
   '/tickets': typeof TicketsRouteWithChildren
   '/two-step': typeof TwoStepRoute
   '/whatsapp': typeof WhatsappRoute
-  '/tickets/$reference': typeof TicketsReferenceRouteWithChildren
+  '/tickets/$reference': typeof TicketsReferenceRoute
   '/tickets/': typeof TicketsIndexRoute
-  '/tickets/$reference/nota': typeof TicketsReferenceNotaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -122,9 +115,8 @@ export interface FileRoutesByTo {
   '/staff': typeof StaffRoute
   '/two-step': typeof TwoStepRoute
   '/whatsapp': typeof WhatsappRoute
-  '/tickets/$reference': typeof TicketsReferenceRouteWithChildren
+  '/tickets/$reference': typeof TicketsReferenceRoute
   '/tickets': typeof TicketsIndexRoute
-  '/tickets/$reference/nota': typeof TicketsReferenceNotaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -139,9 +131,8 @@ export interface FileRoutesById {
   '/tickets': typeof TicketsRouteWithChildren
   '/two-step': typeof TwoStepRoute
   '/whatsapp': typeof WhatsappRoute
-  '/tickets/$reference': typeof TicketsReferenceRouteWithChildren
+  '/tickets/$reference': typeof TicketsReferenceRoute
   '/tickets/': typeof TicketsIndexRoute
-  '/tickets/$reference/nota': typeof TicketsReferenceNotaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -159,7 +150,6 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/tickets/$reference'
     | '/tickets/'
-    | '/tickets/$reference/nota'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -174,7 +164,6 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/tickets/$reference'
     | '/tickets'
-    | '/tickets/$reference/nota'
   id:
     | '__root__'
     | '/'
@@ -190,7 +179,6 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/tickets/$reference'
     | '/tickets/'
-    | '/tickets/$reference/nota'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -300,34 +288,16 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TicketsReferenceRouteImport
       parentRoute: typeof TicketsRoute
     }
-    '/tickets/$reference/nota': {
-      id: '/tickets/$reference/nota'
-      path: '/nota'
-      fullPath: '/tickets/$reference/nota'
-      preLoaderRoute: typeof TicketsReferenceNotaRouteImport
-      parentRoute: typeof TicketsReferenceRoute
-    }
   }
 }
 
-interface TicketsReferenceRouteChildren {
-  TicketsReferenceNotaRoute: typeof TicketsReferenceNotaRoute
-}
-
-const TicketsReferenceRouteChildren: TicketsReferenceRouteChildren = {
-  TicketsReferenceNotaRoute: TicketsReferenceNotaRoute,
-}
-
-const TicketsReferenceRouteWithChildren =
-  TicketsReferenceRoute._addFileChildren(TicketsReferenceRouteChildren)
-
 interface TicketsRouteChildren {
-  TicketsReferenceRoute: typeof TicketsReferenceRouteWithChildren
+  TicketsReferenceRoute: typeof TicketsReferenceRoute
   TicketsIndexRoute: typeof TicketsIndexRoute
 }
 
 const TicketsRouteChildren: TicketsRouteChildren = {
-  TicketsReferenceRoute: TicketsReferenceRouteWithChildren,
+  TicketsReferenceRoute: TicketsReferenceRoute,
   TicketsIndexRoute: TicketsIndexRoute,
 }
 

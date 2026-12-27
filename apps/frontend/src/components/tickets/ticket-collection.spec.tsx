@@ -230,7 +230,7 @@ async function openTicket({
           canChangeProgress={canChangeProgress}
           isCounterStaff={isCounterStaff}
           isOwnerAtShop={false}
-          shop={{ id: "shop-a", operatingMode }}
+          shop={{ id: "shop-a", name: "Melati", operatingMode }}
         />,
       )}
     </QueryClientProvider>,
@@ -283,7 +283,7 @@ describe("confirming a collection", () => {
     expect(screen.getByRole("link", { name: "New ticket" })).toBeTruthy();
 
     expect(screen.getByText("Collected by the customer")).toBeTruthy();
-    expect(listButtons()).toEqual([]);
+    expect(listButtons()).toEqual(["Print nota"]);
 
     expect(backend.sent).toEqual([
       {
@@ -415,7 +415,7 @@ describe("confirming a collection", () => {
     await openTicket({ isCounterStaff: false });
 
     expect(answerTo("Hand over?")).toBe("Yes. Compare the number first");
-    expect(listButtons()).toEqual([]);
+    expect(listButtons()).toEqual(["Print nota"]);
   });
 
   it.each<OperatingMode>(["mobile", "hybrid"])(
@@ -424,7 +424,7 @@ describe("confirming a collection", () => {
       await openTicket({ operatingMode });
 
       expect(work().textContent).toContain("designated phone");
-      expect(listButtons()).toEqual([]);
+      expect(listButtons()).toEqual(["Print nota"]);
     },
   );
 });
@@ -435,7 +435,7 @@ describe("a ticket that was already collected", () => {
     await openTicket({ canChangeProgress: true });
 
     expect(answerTo("Collected?")).toBe("Yes. Confirmed by Budi at 14:15");
-    expect(listButtons()).toEqual([]);
+    expect(listButtons()).toEqual(["Print nota"]);
     expect(screen.queryByText(/hand/i)).toBeNull();
   });
 
@@ -448,7 +448,7 @@ describe("a ticket that was already collected", () => {
 
     expect(answerTo("Hand over?")).toBe("No. Collected already, at 14:15");
     expect(screen.queryByText(HAND_OVER)).toBeNull();
-    expect(listButtons()).toEqual([]);
+    expect(listButtons()).toEqual(["Print nota"]);
   });
 
   it("warns them even if the ticket can't be loaded again", async () => {
@@ -475,7 +475,7 @@ describe("a ticket that was already collected", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /Reopen Bed/ })[0]!);
     await screen.findByText("Refused: ALREADY_COLLECTED");
     expect(answerTo("Collected?")).toMatch(/^Yes/);
-    expect(listButtons()).toEqual([]);
+    expect(listButtons()).toEqual(["Print nota"]);
   });
 });
 

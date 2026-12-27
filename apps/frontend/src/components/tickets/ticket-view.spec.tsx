@@ -185,7 +185,7 @@ async function openTicket(canChangeProgress = true, reference = "W-0001") {
           canChangeProgress={canChangeProgress}
           isCounterStaff={false}
           isOwnerAtShop={false}
-          shop={{ id: "shop-a", operatingMode: "web" }}
+          shop={{ id: "shop-a", name: "Melati", operatingMode: "web" }}
         />,
       )}
     </QueryClientProvider>,
@@ -256,6 +256,7 @@ describe("a ticket's services", () => {
       "Start Bed Cover",
       "Start Bed Cover",
       "Start Karpet",
+      "Print nota",
     ]);
   });
 
@@ -266,7 +267,7 @@ describe("a ticket's services", () => {
     expect(screen.getByText("Ready")).toBeTruthy();
     expect(screen.getByText("Finished Bed Cover")).toBeTruthy();
     expect(screen.getByText("Next: start the Karpet")).toBeTruthy();
-    expect(listButtons()).toEqual([]);
+    expect(listButtons()).toEqual(["Print nota"]);
   });
 
   it("show a change once it is confirmed, with who made it", async () => {
@@ -696,17 +697,17 @@ describe("reopening", () => {
 });
 
 describe("018 A10: the nota", () => {
-  const findLink = () => screen.queryByRole("link", { name: "Print nota" });
+  const findPrint = () => screen.queryByRole("button", { name: "Print nota" });
 
   it("is one press away", async () => {
     await openTicket();
-    expect(findLink()?.getAttribute("href")).toBe("/tickets/W-0001/nota");
+    expect(findPrint()).not.toBeNull();
   });
 
   it("is there for staff who can't do anything else with it", async () => {
     await openTicket(false);
     expect(screen.queryByRole("button", { name: "Put on hold" })).toBeNull();
-    expect(findLink()).not.toBeNull();
+    expect(findPrint()).not.toBeNull();
   });
 
   it.each([
@@ -733,6 +734,6 @@ describe("018 A10: the nota", () => {
   ])("isn't there for a ticket that is %s", async (_, change) => {
     backend.ticket = { ...ticketWith("in_progress"), ...change };
     await openTicket();
-    expect(findLink()).toBeNull();
+    expect(findPrint()).toBeNull();
   });
 });

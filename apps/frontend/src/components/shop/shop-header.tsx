@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronDownIcon, MenuIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -5,6 +6,7 @@ import { Wordmark } from "@/components/brand/wordmark";
 import { TicketSearchForm } from "@/components/tickets/ticket-search-form";
 import { buttonVariants } from "@/components/ui/button";
 import { useTicketSearch } from "@/lib/hooks/use-ticket-search";
+import { shopDetailsQueryOptions } from "@/lib/services/api/shop-details/shop-details.queries";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { cn } from "@/lib/utils/cn";
 
@@ -49,7 +51,7 @@ export function ShopHeader({
 
   return (
     <header
-      className="surface-primary relative z-20 flex print:hidden lg:sticky lg:top-0 flex-wrap items-center gap-x-6 px-4 lg:gap-x-4 lg:min-h-18 xl:gap-x-6 lg:flex-nowrap lg:px-8"
+      className="surface-primary relative z-20 flex lg:sticky lg:top-0 flex-wrap items-center gap-x-6 px-4 lg:gap-x-4 lg:min-h-18 xl:gap-x-6 lg:flex-nowrap lg:px-8"
       onKeyDown={(event) => {
         if (event.key === "Escape" && isMenuOpen) {
           setIsMenuOpen(false);
@@ -227,6 +229,7 @@ function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const { data: details } = useQuery(shopDetailsQueryOptions());
 
   useEffect(() => {
     if (!isOpen) {
@@ -306,7 +309,7 @@ function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
             onChoose();
           }}
         >
-          Shop details
+          {details?.data.version === 0 ? "Set up shop details" : "Shop details"}
         </Link>
         <Link
           to="/whatsapp"
