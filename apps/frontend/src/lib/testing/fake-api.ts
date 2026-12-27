@@ -31,6 +31,8 @@ export const shopSession = (
     timeZone: "Asia/Jakarta",
     operatingMode: "web",
     sendsWhatsapp: false,
+    // Shops start in Indonesian, but most tests read English.
+    language: "en",
     offersDelivery: false,
     offersPickup: false,
     hasOpenPickups: false,
@@ -41,7 +43,6 @@ export const shopSession = (
   context: "shop",
   computerName: "Counter",
   idleMinutes: 30,
-  language: null,
   secondFactor: false,
   recoveries: [],
   ...changes,

@@ -7,9 +7,6 @@ import { t } from "@/lib/i18n";
 import type { Pickup } from "@/lib/services/api/pickups/pickups.api";
 import { pickupQueryOptions } from "@/lib/services/api/pickups/pickups.queries";
 
-// Indonesian, because staff can save the paper as a file under this name.
-const SHEET_NAME = "Jemput";
-
 type SlipPrintOptions = {
   pickupId: string;
   membershipId: string;
@@ -96,7 +93,10 @@ export function useSlipPrint({
     print,
     /** Has to be on the page once. */
     sheet: pickup ? (
-      <PaperSheet title={`${SHEET_NAME} ${pickup.reference}`} onPrinted={clear}>
+      <PaperSheet
+        title={t("Pickup {reference}", { reference: pickup.reference })}
+        onPrinted={clear}
+      >
         <PickupSlip pickup={pickup} shopName={shopName} timeZone={timeZone} />
       </PaperSheet>
     ) : null,

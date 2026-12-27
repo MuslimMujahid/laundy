@@ -66,8 +66,10 @@ Added on 27 December 2026. Each one has its own checks in its spec, with the evi
 | Promos · PROMO-01        | [024](../specs/024_promos.md)        |
 | Home delivery · DELIV-01 | [025](../specs/025_home_delivery.md) |
 | Home pickup · PICK-01    | [026](../specs/026_home_pickup.md)   |
+| Settings page · SET-01   | [027](../specs/027_settings_page.md) |
+| One language · LANG-01   | [028](../specs/028_shop_language.md) |
 
-**For stage 2.** The Android app has to use the same rules: the total with a discount and a fee, a promo that ended while a phone was offline, one handover for an order that is out, and one ticket per request. Until then a shop that decides on a phone doesn't see home pickup or home delivery.
+**For stage 2.** The Android app has to use the same rules: the total with a discount and a fee, a promo that ended while a phone was offline, one handover for an order that is out, and one ticket per request. The app has the language of the shop too. Until then a shop that decides on a phone doesn't see home pickup or home delivery.
 
 ## Stage 2 · Android without a shop computer
 

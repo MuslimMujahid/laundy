@@ -1,6 +1,4 @@
 import type { ReactNode } from "react";
-import { LanguageChoice } from "./language-choice";
-import { showLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 import { Logo } from "./logo";
 
@@ -32,11 +30,7 @@ export function FrontDoor({ children }: FrontDoorProps) {
         <Logo surface="butter" className="relative h-20 lg:h-auto lg:w-3/5" />
       </div>
       <main className="flex flex-1 justify-center px-4 py-8 lg:items-center">
-        <div className="flex w-full max-w-100 flex-col gap-6">
-          {children}
-          {/* Only for this browser. An account has its own. */}
-          <LanguageChoice onChoose={showLanguage} className="mt-2" />
-        </div>
+        <div className="flex w-full max-w-100 flex-col gap-6">{children}</div>
       </main>
     </div>
   );

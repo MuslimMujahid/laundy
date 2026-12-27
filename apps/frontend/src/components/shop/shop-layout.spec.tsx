@@ -15,7 +15,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TicketView } from "@/components/tickets/ticket-view";
 import { createQueryClient } from "@/lib/query-client";
 import { api } from "@/lib/services/api/api";
-import { settle } from "@/lib/testing/settle";
 import { ShopLayout } from "./shop-layout";
 
 type Reply = { status: number; data: unknown } | "no reply";
@@ -24,6 +23,7 @@ function sessionOf(
   membershipId: string,
   shopId = "shop-a",
   roles = ["counter"],
+  context = "shop",
 ): Reply {
   return {
     status: 200,
@@ -36,11 +36,12 @@ function sessionOf(
           operatingMode: "web",
           sendsWhatsapp: false,
           offersDelivery: false,
+          language: "en",
         },
         membershipId,
         staffName: "Bu Ratna",
         roles,
-        context: "shop",
+        context,
         computerName: "Counter",
         idleMinutes: null,
         secondFactor: false,
@@ -379,9 +380,6 @@ describe("signing out", () => {
 });
 
 describe("the header", () => {
-  const link = (name: string) =>
-    screen.queryAllByRole("link", { name }).length > 0;
-
   it("014 A9: opens an owner's menu, and closes it with Escape", async () => {
     replies["/shop-session"] = sessionOf("ada", "shop-a", ["owner", "counter"]);
     await openTicket();
@@ -392,8 +390,12 @@ describe("the header", () => {
     expect(name.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(name);
     expect(name.getAttribute("aria-expanded")).toBe("true");
-    within(menu).getByRole("link", { name: "Set up two-step sign-in" });
-    within(menu).getByRole("link", { name: "WhatsApp messages" });
+
+    expect(
+      within(menu)
+        .getAllByRole("link")
+        .map(({ textContent }) => textContent),
+    ).toEqual(["Set up two-step sign-in"]);
 
     const signOut = within(menu).getByRole("button", { name: "Sign out" });
 
@@ -408,29 +410,26 @@ describe("the header", () => {
   });
 
   it.each([
-    [0, "Set up shop details"],
-    [1, "Shop details"],
+    [["owner"], "shop", ["Tickets", "Payments", "Reports", "Settings"]],
+    [["owner"], "remote", ["Overview", "Payments", "Reports", "Settings"]],
+    [
+      ["counter", "owner"],
+      "shop",
+      ["Tickets", "Payments", "Reports", "Settings", "New ticket"],
+    ],
+    [["counter"], "shop", ["Tickets", "New ticket"]],
+    [["processing"], "shop", ["Tickets"]],
   ])(
-    "019 A16: at version %i of the texts it says %s",
-    async (version, name) => {
-      replies["/shop-session"] = sessionOf("ada", "shop-a", [
-        "owner",
-        "counter",
-      ]);
-
-      replies["/shop-details"] = { status: 200, data: { data: { version } } };
+    "027 A1, A2: leads %j in context %s only to %j",
+    async (roles, context, pages) => {
+      replies["/shop-session"] = sessionOf("ada", "shop-a", roles, context);
       await openTicket();
-      await settle();
-      expect(link(name)).toBe(true);
+
+      expect(
+        within(screen.getByRole("navigation", { name: "Pages" }))
+          .getAllByRole("link")
+          .map(({ textContent }) => textContent),
+      ).toEqual(pages);
     },
   );
-
-  it("leads each person only to the pages they may use", async () => {
-    await openTicket();
-    expect(link("Tickets")).toBe(true);
-    expect(link("New ticket")).toBe(true);
-    expect(link("Prices")).toBe(false);
-    expect(link("Staff")).toBe(false);
-    expect(link("Computers")).toBe(false);
-  });
 });

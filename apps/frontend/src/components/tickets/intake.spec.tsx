@@ -28,6 +28,7 @@ const SHOP = {
   timeZone: "Asia/Jakarta",
   operatingMode: "web",
   sendsWhatsapp: false,
+  language: "en",
   offersDelivery: false,
   offersPickup: false,
   hasOpenPickups: false,
@@ -427,7 +428,7 @@ describe("020: the papers of a new ticket", () => {
       .queryAllByRole("article")
       .map((paper) => paper.getAttribute("aria-label"));
 
-  const BOTH = ["Nota W-0001", "Untuk tas cucian W-0001"];
+  const BOTH = ["Nota W-0001", "For the laundry bag W-0001"];
 
   it("A22: come out by themselves, once", async () => {
     backend.saves = [SAVED];

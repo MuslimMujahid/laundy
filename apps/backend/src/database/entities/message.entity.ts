@@ -3,7 +3,7 @@ import type {
   MessageKind as PrismaMessageKind,
   TicketMessage as PrismaTicketMessage,
 } from '../../generated/prisma/client';
-import type { ShopScope } from './shop-access.entity';
+import type { Language, ShopScope } from './shop-access.entity';
 import type { TicketSummary } from './ticket.entity';
 
 export type MessageKind = PrismaMessageKind;
@@ -22,6 +22,8 @@ export type DueMessage = Pick<
 > &
   ShopScope & {
     shopName: string;
+    /** Of the shop right now, not of when the message was queued. */
+    language: Language;
     ticket: TicketSummary;
   };
 

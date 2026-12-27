@@ -1,12 +1,12 @@
 export type Language = "en" | "id";
 
 /** Each in its own language, for people who can't read the other one. */
-export const LANGUAGES: { value: Language; name: string; short: string }[] = [
-  { value: "en", name: "English", short: "EN" },
-  { value: "id", name: "Indonesia", short: "ID" },
+export const LANGUAGES: { value: Language; name: string }[] = [
+  { value: "en", name: "English" },
+  { value: "id", name: "Indonesia" },
 ];
 
-/** Remembers the language of this browser, also for the sign-in page. */
+/** Remembers the language that this browser showed last, for the sign-in page. */
 export const LANGUAGE_COOKIE = "laundy_language";
 
 export const isLanguage = (value: unknown): value is Language =>

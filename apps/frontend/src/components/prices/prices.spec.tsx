@@ -748,22 +748,3 @@ describe("a page that may not show prices", () => {
     expect(backend.loads).toBe(loads);
   });
 });
-
-describe("the link to the prices", () => {
-  it.each<[StaffRole[], "shop" | "remote", boolean]>([
-    [["owner"], "shop", true],
-    [["owner"], "remote", true],
-    [["counter", "owner"], "shop", true],
-    [["counter"], "shop", false],
-    [["processing"], "shop", false],
-    [[], "shop", false],
-  ])("for %j in context %s is there: %s", async (roles, context, isShown) => {
-    backend.roles = roles;
-    backend.context = context;
-    await openPage();
-
-    expect(screen.queryByRole("link", { name: "Prices" }) !== null).toBe(
-      isShown,
-    );
-  });
-});

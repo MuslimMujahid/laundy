@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { t } from "@/lib/i18n";
 import type {
   PaymentMethod,
   Ticket,
@@ -7,10 +8,10 @@ import type { ShopTexts } from "@/lib/services/api/shop-details/shop-details.api
 import { formatNotaTime } from "@/lib/utils/nota-format";
 import { Paper, PaperPrices, type PricedOrder } from "./paper-parts";
 
-const METHODS: Record<PaymentMethod, string> = {
-  cash: "Tunai",
-  transfer: "Transfer",
-  qris: "QRIS",
+const METHODS: Record<PaymentMethod, () => string> = {
+  cash: () => t("Cash"),
+  transfer: () => t("Transfer"),
+  qris: () => "QRIS",
 };
 
 /** The part of a ticket that is on a nota. */
@@ -36,8 +37,8 @@ type NotaProps = {
 };
 
 /**
- * What a customer takes home and brings back, in their language. Someone else
- * may find it, so it doesn't have their phone number or address.
+ * What a customer takes home and brings back. Someone else may find it, so it
+ * doesn't have their phone number or address.
  */
 export function Nota({
   ticket,
@@ -49,7 +50,7 @@ export function Nota({
   const time = (instant: string | number) => formatNotaTime(instant, timeZone);
 
   return (
-    <Paper label={`Nota ${reference}`}>
+    <Paper label={t("Nota {reference}", { reference })}>
       <header className="text-center">
         <p className="text-[1.35em] leading-tight font-bold break-words">
           {shopName}
@@ -57,23 +58,25 @@ export function Nota({
         {address ? (
           <p className="mt-[1mm] break-words whitespace-pre-line">{address}</p>
         ) : null}
-        {phone ? <p className="break-words">Telp. {phone}</p> : null}
-        <p>Nota laundry</p>
+        {phone ? (
+          <p className="break-words">{t("Tel. {phone}", { phone })}</p>
+        ) : null}
+        <p>{t("Laundry ticket")}</p>
       </header>
 
       <p className="border-y border-dashed border-black py-[2mm] text-center text-[2.2em] leading-none font-bold break-words">
         {reference}
       </p>
 
-      <dl className="flex flex-col gap-[0.5mm]">
-        <Row term="Nama">{ticket.customerName}</Row>
-        <Row term="Diterima">{time(ticket.intakeAt)}</Row>
-        <Row term="Selesai">{time(ticket.promisedAt)}</Row>
+      <dl className="grid grid-cols-[minmax(4em,auto)_minmax(0,1fr)] gap-x-[1.5mm] gap-y-[0.5mm]">
+        <Row term={t("Name")}>{ticket.customerName}</Row>
+        <Row term={t("Taken in")}>{time(ticket.intakeAt)}</Row>
+        <Row term={t("Ready by")}>{time(ticket.promisedAt)}</Row>
         {delivery && !collection ? (
-          <Row term="Diantar">{time(delivery.deliverAt)}</Row>
+          <Row term={t("Delivery")}>{time(delivery.deliverAt)}</Row>
         ) : null}
         {collection ? (
-          <Row term={delivery ? "Diantar" : "Diambil"}>
+          <Row term={delivery ? t("Delivery") : t("Picked up")}>
             {time(collection.collectedAt)}
           </Row>
         ) : null}
@@ -83,33 +86,35 @@ export function Nota({
 
       <div className="break-inside-avoid border-2 border-black p-[2mm] text-center">
         <p className="text-[1.35em] font-bold">
-          {payment ? "LUNAS" : "BELUM LUNAS"}
+          {payment ? t("PAID") : t("NOT PAID")}
         </p>
         <p>
           {payment
             ? [
-                payment.method && METHODS[payment.method],
+                payment.method && METHODS[payment.method](),
                 time(payment.recordedAt),
               ]
                 .filter(Boolean)
                 .join(", ")
-            : `per ${time(confirmedAt)}`}
+            : t("as of {time}", { time: time(confirmedAt) })}
         </p>
       </div>
 
       {terms ? (
         <div className="border-t border-dashed border-black pt-[2mm] text-[0.9em]">
-          <p className="font-bold">Ketentuan</p>
+          <p className="font-bold">{t("Terms")}</p>
           <p className="break-words whitespace-pre-line">{terms}</p>
         </div>
       ) : null}
 
       <footer className="text-center">
         {collection || delivery ? null : (
-          <p>Mohon bawa nota ini saat mengambil cucian.</p>
+          <p>{t("Please bring this ticket when you collect your laundry.")}</p>
         )}
-        {delivery && !collection ? <p>Cucian akan kami antar.</p> : null}
-        <p>Terima kasih!</p>
+        {delivery && !collection ? (
+          <p>{t("We will bring your laundry to you.")}</p>
+        ) : null}
+        <p>{t("Thank you!")}</p>
       </footer>
     </Paper>
   );
@@ -117,9 +122,9 @@ export function Nota({
 
 function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="flex gap-[1.5mm]">
-      <dt className="w-[4em] shrink-0">{term}</dt>
-      <dd className="min-w-0 flex-1 font-semibold break-words">{children}</dd>
+    <div className="contents">
+      <dt>{term}</dt>
+      <dd className="font-semibold break-words">{children}</dd>
     </div>
   );
 }

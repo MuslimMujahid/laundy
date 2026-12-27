@@ -419,7 +419,7 @@ describe("the slip of a request", () => {
     await press("Print the slip, J-0001");
 
     expect(paper).toBe(
-      "Shop APenjemputanJ-0001Ibu Sari0812 3333 4444Jl. Kenanga 14Green gateDijemput Jum, 25 Des 17.00Tempel di tas. Ditimbang di toko.",
+      "Shop APickup slipJ-0001Ibu Sari0812 3333 4444Jl. Kenanga 14Green gatePickup on Fri 25 Dec 17:00Attach this to the bag. It is weighed at the shop.",
     );
   });
 
@@ -466,11 +466,11 @@ describe("026 P9: who gets to see it", () => {
     ],
     ["Home pickups are for counter staff.", { roles: ["owner"], shop: shop() }],
     [
-      "This shop doesn't fetch laundry from customers. An owner can turn it on under Prices.",
+      "This shop doesn't fetch laundry from customers. An owner can turn it on under Settings.",
       { roles: ["counter"], shop: shop({ offersPickup: false }) },
     ],
     [
-      "This shop doesn't fetch laundry from customers. An owner can turn it on under Prices.",
+      "This shop doesn't fetch laundry from customers. An owner can turn it on under Settings.",
       { roles: ["counter"], shop: shop({ operatingMode: "hybrid" }) },
     ],
   ])("says %s", async (reason, session) => {

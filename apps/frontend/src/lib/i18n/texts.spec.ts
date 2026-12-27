@@ -12,10 +12,6 @@ const sources = import.meta.glob<string>(
   { query: "?raw", import: "default", eager: true },
 );
 
-/** Printed for customers, who get Indonesian whatever the staff chose. */
-const CUSTOMER_PAPERS =
-  /\/nota\/(nota|bag-paper|courier-slip|pickup-slip|address-slip|paper-parts)\.tsx$/;
-
 /** Attributes that someone sees, or hears from a screen reader. */
 const TEXT_ATTRIBUTES = new Set([
   "alt",
@@ -105,9 +101,9 @@ const partsOf = (text: string) =>
 
 describe("the texts of the app", () => {
   it("are all shown through t", () => {
-    const untranslated = Object.entries(sources)
-      .filter(([path]) => !CUSTOMER_PAPERS.test(path))
-      .flatMap(([path, source]) => findUntranslated(path, source));
+    const untranslated = Object.entries(sources).flatMap(([path, source]) =>
+      findUntranslated(path, source),
+    );
 
     expect(Object.keys(sources).length).toBeGreaterThan(100);
     expect(untranslated).toEqual([]);

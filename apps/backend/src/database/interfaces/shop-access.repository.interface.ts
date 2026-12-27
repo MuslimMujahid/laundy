@@ -25,8 +25,8 @@ export interface IShopAccessRepository {
     startedAfter: Date,
   ): Promise<NoticedRecovery[]>;
 
-  /** What this person reads Laundy in from now on. */
-  setLanguage(access: ShopAccess, language: Language): Promise<void>;
+  /** What everyone in this shop and its customers read from now on. */
+  setLanguage(scope: ShopScope, language: Language): Promise<void>;
 
   moveSessionEnd(sessionId: string, expiresAt: Date): Promise<void>;
 }

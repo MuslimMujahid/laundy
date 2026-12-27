@@ -242,7 +242,7 @@ describe("when it is on", () => {
       screen
         .getByRole("link", { name: "Register this computer" })
         .getAttribute("href"),
-    ).toBe("/computers");
+    ).toBe("/settings/computers");
   });
 
   it("can move to another phone after a confirmation", async () => {

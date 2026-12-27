@@ -16,7 +16,7 @@ import {
   type,
 } from "@/lib/testing/render-page";
 import { settle } from "@/lib/testing/settle";
-import { ShopDetailsPage } from "./shop-details";
+import { ShopSettings } from "./shop-settings";
 
 const GET = "GET /shop-details";
 const POST = "POST /shop-details";
@@ -72,7 +72,7 @@ afterEach(() => {
 
 async function open(details: ShopDetails = nothing) {
   api.on[GET] = ok(details);
-  await renderPage(() => <ShopDetailsPage session={shopSession()} />);
+  await renderPage(() => <ShopSettings session={shopSession()} />);
 }
 
 const example = () => screen.getByRole("article").textContent ?? "";
@@ -97,18 +97,18 @@ async function returnToTab() {
 describe("the shop details", () => {
   it("019 A10: are on the example before they are saved", async () => {
     await open();
-    expect(example()).toMatch(/^Shop ANota laundry/);
-    expect(example()).not.toMatch(/Telp|Ketentuan/);
+    expect(example()).toMatch(/^Shop ALaundry ticket/);
+    expect(example()).not.toMatch(/Tel\.|Terms/);
 
     type("Address", " Jl.  Melati 5 \n\n\n\n Sleman ");
     type("Phone number", "0812 0000 0099");
     type("Terms", "Ambil dalam 30 hari.");
 
     expect(example()).toMatch(
-      /^Shop AJl\. Melati 5\n\nSlemanTelp\. 0812 0000 0099Nota laundry/,
+      /^Shop AJl\. Melati 5\n\nSlemanTel\. 0812 0000 0099Laundry ticket/,
     );
 
-    expect(example()).toContain("KetentuanAmbil dalam 30 hari.");
+    expect(example()).toContain("TermsAmbil dalam 30 hari.");
     expect(api.sent).toEqual([]);
   });
 
@@ -222,7 +222,7 @@ describe("the shop details", () => {
 
   it("say so when they can't be loaded, and can be tried again", async () => {
     api.on[GET] = "no reply";
-    await renderPage(() => <ShopDetailsPage session={shopSession()} />);
+    await renderPage(() => <ShopSettings session={shopSession()} />);
     screen.getByText("Couldn't load the shop details");
     api.on[GET] = ok(filledIn);
     await press("Try again");

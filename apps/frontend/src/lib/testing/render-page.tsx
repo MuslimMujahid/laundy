@@ -10,15 +10,18 @@ import type { ReactNode } from "react";
 import { createQueryClient } from "@/lib/query-client";
 import { settle } from "./settle";
 
-/** Shows a page with everything that the app puts around it. */
-export async function renderPage(page: () => ReactNode) {
+/**
+ * Shows a page with everything that the app puts around it. The address only
+ * decides which links are those of the current page.
+ */
+export async function renderPage(page: () => ReactNode, address = "/") {
   const queryClient = createQueryClient();
 
   queryClient.setDefaultOptions({ queries: { retry: false } });
 
   const router = createRouter({
     routeTree: createRootRoute({ component: page }),
-    history: createMemoryHistory(),
+    history: createMemoryHistory({ initialEntries: [address] }),
   });
 
   render(

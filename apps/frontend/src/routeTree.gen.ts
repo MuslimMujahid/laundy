@@ -25,6 +25,14 @@ import { Route as PickupsIndexRouteImport } from './routes/pickups.index'
 import { Route as PickupsPickupIdRouteImport } from './routes/pickups.$pickupId'
 import { Route as PricesDeliveryRouteImport } from './routes/prices_.delivery'
 import { Route as PricesPromosRouteImport } from './routes/prices_.promos'
+import { Route as SettingsIndexRouteImport } from './routes/settings.index'
+import { Route as SettingsComputersRouteImport } from './routes/settings.computers'
+import { Route as SettingsDeliveryRouteImport } from './routes/settings.delivery'
+import { Route as SettingsPricesRouteImport } from './routes/settings.prices'
+import { Route as SettingsPromosRouteImport } from './routes/settings.promos'
+import { Route as SettingsShopRouteImport } from './routes/settings.shop'
+import { Route as SettingsStaffRouteImport } from './routes/settings.staff'
+import { Route as SettingsWhatsappRouteImport } from './routes/settings.whatsapp'
 import { Route as TicketsIndexRouteImport } from './routes/tickets.index'
 import { Route as TicketsReferenceRouteImport } from './routes/tickets.$reference'
 
@@ -108,6 +116,46 @@ const PricesPromosRoute = PricesPromosRouteImport.update({
   path: '/prices/promos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsComputersRoute = SettingsComputersRouteImport.update({
+  id: '/settings/computers',
+  path: '/settings/computers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsDeliveryRoute = SettingsDeliveryRouteImport.update({
+  id: '/settings/delivery',
+  path: '/settings/delivery',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsPricesRoute = SettingsPricesRouteImport.update({
+  id: '/settings/prices',
+  path: '/settings/prices',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsPromosRoute = SettingsPromosRouteImport.update({
+  id: '/settings/promos',
+  path: '/settings/promos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsShopRoute = SettingsShopRouteImport.update({
+  id: '/settings/shop',
+  path: '/settings/shop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsStaffRoute = SettingsStaffRouteImport.update({
+  id: '/settings/staff',
+  path: '/settings/staff',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsWhatsappRoute = SettingsWhatsappRouteImport.update({
+  id: '/settings/whatsapp',
+  path: '/settings/whatsapp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TicketsIndexRoute = TicketsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -135,8 +183,16 @@ export interface FileRoutesByFullPath {
   '/pickups/$pickupId': typeof PickupsPickupIdRoute
   '/prices/delivery': typeof PricesDeliveryRoute
   '/prices/promos': typeof PricesPromosRoute
+  '/settings/computers': typeof SettingsComputersRoute
+  '/settings/delivery': typeof SettingsDeliveryRoute
+  '/settings/prices': typeof SettingsPricesRoute
+  '/settings/promos': typeof SettingsPromosRoute
+  '/settings/shop': typeof SettingsShopRoute
+  '/settings/staff': typeof SettingsStaffRoute
+  '/settings/whatsapp': typeof SettingsWhatsappRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
   '/pickups/': typeof PickupsIndexRoute
+  '/settings/': typeof SettingsIndexRoute
   '/tickets/': typeof TicketsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -154,8 +210,16 @@ export interface FileRoutesByTo {
   '/pickups/$pickupId': typeof PickupsPickupIdRoute
   '/prices/delivery': typeof PricesDeliveryRoute
   '/prices/promos': typeof PricesPromosRoute
+  '/settings/computers': typeof SettingsComputersRoute
+  '/settings/delivery': typeof SettingsDeliveryRoute
+  '/settings/prices': typeof SettingsPricesRoute
+  '/settings/promos': typeof SettingsPromosRoute
+  '/settings/shop': typeof SettingsShopRoute
+  '/settings/staff': typeof SettingsStaffRoute
+  '/settings/whatsapp': typeof SettingsWhatsappRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
   '/pickups': typeof PickupsIndexRoute
+  '/settings': typeof SettingsIndexRoute
   '/tickets': typeof TicketsIndexRoute
 }
 export interface FileRoutesById {
@@ -175,8 +239,16 @@ export interface FileRoutesById {
   '/pickups/$pickupId': typeof PickupsPickupIdRoute
   '/prices_/delivery': typeof PricesDeliveryRoute
   '/prices_/promos': typeof PricesPromosRoute
+  '/settings/computers': typeof SettingsComputersRoute
+  '/settings/delivery': typeof SettingsDeliveryRoute
+  '/settings/prices': typeof SettingsPricesRoute
+  '/settings/promos': typeof SettingsPromosRoute
+  '/settings/shop': typeof SettingsShopRoute
+  '/settings/staff': typeof SettingsStaffRoute
+  '/settings/whatsapp': typeof SettingsWhatsappRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
   '/pickups/': typeof PickupsIndexRoute
+  '/settings/': typeof SettingsIndexRoute
   '/tickets/': typeof TicketsIndexRoute
 }
 export interface FileRouteTypes {
@@ -197,8 +269,16 @@ export interface FileRouteTypes {
     | '/pickups/$pickupId'
     | '/prices/delivery'
     | '/prices/promos'
+    | '/settings/computers'
+    | '/settings/delivery'
+    | '/settings/prices'
+    | '/settings/promos'
+    | '/settings/shop'
+    | '/settings/staff'
+    | '/settings/whatsapp'
     | '/tickets/$reference'
     | '/pickups/'
+    | '/settings/'
     | '/tickets/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -216,8 +296,16 @@ export interface FileRouteTypes {
     | '/pickups/$pickupId'
     | '/prices/delivery'
     | '/prices/promos'
+    | '/settings/computers'
+    | '/settings/delivery'
+    | '/settings/prices'
+    | '/settings/promos'
+    | '/settings/shop'
+    | '/settings/staff'
+    | '/settings/whatsapp'
     | '/tickets/$reference'
     | '/pickups'
+    | '/settings'
     | '/tickets'
   id:
     | '__root__'
@@ -236,8 +324,16 @@ export interface FileRouteTypes {
     | '/pickups/$pickupId'
     | '/prices_/delivery'
     | '/prices_/promos'
+    | '/settings/computers'
+    | '/settings/delivery'
+    | '/settings/prices'
+    | '/settings/promos'
+    | '/settings/shop'
+    | '/settings/staff'
+    | '/settings/whatsapp'
     | '/tickets/$reference'
     | '/pickups/'
+    | '/settings/'
     | '/tickets/'
   fileRoutesById: FileRoutesById
 }
@@ -257,7 +353,15 @@ export interface RootRouteChildren {
   PickupsPickupIdRoute: typeof PickupsPickupIdRoute
   PricesDeliveryRoute: typeof PricesDeliveryRoute
   PricesPromosRoute: typeof PricesPromosRoute
+  SettingsComputersRoute: typeof SettingsComputersRoute
+  SettingsDeliveryRoute: typeof SettingsDeliveryRoute
+  SettingsPricesRoute: typeof SettingsPricesRoute
+  SettingsPromosRoute: typeof SettingsPromosRoute
+  SettingsShopRoute: typeof SettingsShopRoute
+  SettingsStaffRoute: typeof SettingsStaffRoute
+  SettingsWhatsappRoute: typeof SettingsWhatsappRoute
   PickupsIndexRoute: typeof PickupsIndexRoute
+  SettingsIndexRoute: typeof SettingsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -374,6 +478,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricesPromosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/': {
+      id: '/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/computers': {
+      id: '/settings/computers'
+      path: '/settings/computers'
+      fullPath: '/settings/computers'
+      preLoaderRoute: typeof SettingsComputersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/delivery': {
+      id: '/settings/delivery'
+      path: '/settings/delivery'
+      fullPath: '/settings/delivery'
+      preLoaderRoute: typeof SettingsDeliveryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/prices': {
+      id: '/settings/prices'
+      path: '/settings/prices'
+      fullPath: '/settings/prices'
+      preLoaderRoute: typeof SettingsPricesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/promos': {
+      id: '/settings/promos'
+      path: '/settings/promos'
+      fullPath: '/settings/promos'
+      preLoaderRoute: typeof SettingsPromosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/shop': {
+      id: '/settings/shop'
+      path: '/settings/shop'
+      fullPath: '/settings/shop'
+      preLoaderRoute: typeof SettingsShopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/staff': {
+      id: '/settings/staff'
+      path: '/settings/staff'
+      fullPath: '/settings/staff'
+      preLoaderRoute: typeof SettingsStaffRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/whatsapp': {
+      id: '/settings/whatsapp'
+      path: '/settings/whatsapp'
+      fullPath: '/settings/whatsapp'
+      preLoaderRoute: typeof SettingsWhatsappRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tickets/': {
       id: '/tickets/'
       path: '/'
@@ -420,7 +580,15 @@ const rootRouteChildren: RootRouteChildren = {
   PickupsPickupIdRoute: PickupsPickupIdRoute,
   PricesDeliveryRoute: PricesDeliveryRoute,
   PricesPromosRoute: PricesPromosRoute,
+  SettingsComputersRoute: SettingsComputersRoute,
+  SettingsDeliveryRoute: SettingsDeliveryRoute,
+  SettingsPricesRoute: SettingsPricesRoute,
+  SettingsPromosRoute: SettingsPromosRoute,
+  SettingsShopRoute: SettingsShopRoute,
+  SettingsStaffRoute: SettingsStaffRoute,
+  SettingsWhatsappRoute: SettingsWhatsappRoute,
   PickupsIndexRoute: PickupsIndexRoute,
+  SettingsIndexRoute: SettingsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

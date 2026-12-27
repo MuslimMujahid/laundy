@@ -23,7 +23,6 @@ const SESSION_FIELDS = {
         where: { active: true },
         select: {
           id: true,
-          language: true,
           providerId: true,
           shopId: true,
           shop: {
@@ -31,6 +30,7 @@ const SESSION_FIELDS = {
               name: true,
               timeZone: true,
               operatingMode: true,
+              language: true,
               whatsappSince: true,
               deliverySettings: {
                 select: { offersDelivery: true, offersPickup: true },
@@ -104,6 +104,7 @@ export async function findShopAccess(
     shopName: membership.shop.name,
     timeZone: membership.shop.timeZone,
     operatingMode: membership.shop.operatingMode,
+    language: membership.shop.language,
     whatsappSince: membership.shop.whatsappSince,
     offersDelivery:
       membership.shop.deliverySettings[0]?.offersDelivery ?? false,
@@ -111,7 +112,6 @@ export async function findShopAccess(
     hasOpenPickups: membership.shop.pickups.length > 0,
     membershipId: membership.id,
     roles: membership.roles.map(({ role }) => role),
-    language: membership.language,
     computer: shopComputer && { id: shopComputer.id, name: shopComputer.name },
     secondFactor,
   };
@@ -176,13 +176,11 @@ export class PrismaShopAccessRepository implements IShopAccessRepository {
   }
 
   async setLanguage(
-    { providerId, shopId, membershipId }: ShopAccess,
+    { providerId, shopId }: ShopScope,
     language: Language,
   ): Promise<void> {
-    await this.prisma.membership.update({
-      where: {
-        providerId_shopId_id: { providerId, shopId, id: membershipId },
-      },
+    await this.prisma.shop.update({
+      where: { id: shopId, providerId },
       data: { language },
       select: { id: true },
     });

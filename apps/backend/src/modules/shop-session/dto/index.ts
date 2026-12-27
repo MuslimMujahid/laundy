@@ -1,1 +1,1 @@
-export * from './choose-language.dto';
+export * from './set-shop-language.dto';

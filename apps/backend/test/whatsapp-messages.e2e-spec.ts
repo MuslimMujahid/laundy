@@ -315,6 +315,34 @@ Kami akan mengirim pesan lagi saat cucian Anda siap diambil.`,
     expect(textsBy(opened)).toEqual([RECEIVED]);
   });
 
+  it('028 A12: sends what waited once, in the language of now', async () => {
+    const opened = await openShop();
+
+    setBehavior(opened, 'off');
+
+    const ticket = await takeIn(opened);
+
+    await sendAll();
+
+    await opened.staff.browser
+      .put('/shop-language')
+      .send({ membershipId: opened.staff.membership.id, language: 'en' })
+      .expect(204);
+
+    setBehavior(opened, null);
+    await waitForRetry(opened);
+    await sendAll();
+
+    expect(sentBy(opened)).toEqual([
+      expect.objectContaining({
+        phone: NUMBER,
+        message: expect.stringContaining(
+          `Ticket number: *${ticket.reference}*`,
+        ) as string,
+      }),
+    ]);
+  });
+
   it('gives up on old news, and tells staff to call', async () => {
     const opened = await openShop();
 

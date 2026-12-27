@@ -5,12 +5,7 @@ import { TextField } from "@/components/forms/text-field";
 import { Nota } from "@/components/nota/nota";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  FieldError,
-  FieldGroup,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
+import { FieldError, FieldGroup, FieldSet } from "@/components/ui/field";
 import { useAppForm } from "@/lib/hooks/forms";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { t } from "@/lib/i18n";
@@ -106,7 +101,7 @@ export function DetailsForm({
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_80mm] lg:gap-10">
       <form
         noValidate
-        aria-label={t("Shop details")}
+        aria-labelledby="texts-title"
         className="flex flex-col gap-5 lg:soft-card lg:p-10 lg:pt-9"
         onSubmit={(event) => {
           event.preventDefault();
@@ -117,9 +112,6 @@ export function DetailsForm({
         {header}
         <FieldGroup>
           <FieldSet disabled={isLocked}>
-            <FieldLegend className="sr-only">
-              {t("Texts on the nota")}
-            </FieldLegend>
             <form.Field name="address">
               {({ state, handleBlur, handleChange }) => (
                 <TextAreaField
@@ -153,7 +145,7 @@ export function DetailsForm({
                   id="terms"
                   label={t("Terms")}
                   hint={t(
-                    "In Indonesian, because customers read them. For example what happens to laundry that nobody collects, or that is damaged. Up to 20 lines.",
+                    "For example what happens to laundry that nobody collects, or that is damaged. Laundy doesn't translate them. Up to 20 lines.",
                   )}
                   size="large"
                   value={state.value}
@@ -225,9 +217,7 @@ export function DetailsForm({
       </form>
 
       <section aria-label={t("Example")} className="flex flex-col gap-3">
-        <h2 className="text-lg font-bold lg:text-xl">
-          {t("How a nota looks")}
-        </h2>
+        <h2 className="text-xl font-bold">{t("How a nota looks")}</h2>
         <Nota
           ticket={exampleTicket}
           shopName={shopName}

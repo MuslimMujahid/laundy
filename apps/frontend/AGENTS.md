@@ -46,7 +46,7 @@ Browser code can only read `import.meta.env.VITE_*`. These values are public and
 
 ## Texts
 
-The app is in English and Indonesian. What customers read (`nota.tsx`, `bag-paper.tsx`, WhatsApp) is always Indonesian.
+The app is in English and Indonesian, and so are the papers in `components/nota` and the WhatsApp messages of the backend. An owner chooses one language for the whole shop.
 
 - Show every text with `t("Save")` from `@/lib/i18n`, and add its Indonesian text to `src/lib/i18n/indonesian.ts`. Use `t("{count} services", { count })` for parts, and `rich` for a sentence with elements in it.
 - Call `t` while rendering, never in a constant at module level. For a text that is kept for later, such as a Zod message, use `textKey` and translate it where it is shown.

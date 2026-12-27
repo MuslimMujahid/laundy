@@ -177,7 +177,7 @@ export function TicketDelivery({ ticket, work }: TicketDeliveryProps) {
       : Promise.resolve();
 
   return (
-    <TicketSection title={t("Delivery")} isTitleHidden>
+    <TicketSection title={t("Home delivery")} isTitleHidden>
       <ChangeOutcome
         state={state}
         unknown={{

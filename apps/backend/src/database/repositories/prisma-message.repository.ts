@@ -84,12 +84,12 @@ export class PrismaMessageRepository implements IMessageRepository {
           kind: true,
           phone: true,
           attempts: true,
-          shop: { select: { name: true } },
+          shop: { select: { name: true, language: true } },
           ticket: { select: summarySelect },
         },
       });
 
-    return { ...message, shopName: shop.name };
+    return { ...message, shopName: shop.name, language: shop.language };
   }
 
   async saveSent(id: string, sentAt: Date): Promise<void> {

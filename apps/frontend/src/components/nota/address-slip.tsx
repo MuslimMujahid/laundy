@@ -5,7 +5,7 @@ import { formatPickupTime } from "@/lib/utils/nota-format";
 import { Paper } from "./paper-parts";
 
 type AddressSlipProps = {
-  /** What the trip is for, such as "Pengantaran". */
+  /** What the trip is for, such as "Delivery slip". */
   title: string;
   shopName: string;
   reference: string;
@@ -13,7 +13,7 @@ type AddressSlipProps = {
   customerPhone: string | null;
   address: string;
   note: string | null;
-  /** Before the time, such as "Diantar". */
+  /** Before the time, such as "Delivery". */
   timeLabel: string;
   at: string;
   timeZone: string;

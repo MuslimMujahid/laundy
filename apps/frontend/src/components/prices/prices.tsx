@@ -15,7 +15,6 @@ import type { PriceList } from "@/lib/services/api/shop/shop.api";
 import { priceListQueryOptions } from "@/lib/services/api/shop/shop.queries";
 import { formatShopTime } from "@/lib/utils/shop-time";
 import { PriceForm } from "./price-form";
-import { PricesNav } from "./prices-nav";
 
 type PricesProps = {
   membershipId: string;
@@ -47,7 +46,6 @@ export function Prices({ membershipId, timeZone }: PricesProps) {
     >
       <Page className="max-w-360">
         <h1 className="text-2xl font-bold lg:text-3xl">{t("Prices")}</h1>
-        <PricesNav current="/prices" />
         {isStale ? (
           <StaleNotice
             confirmedAt={priceQuery.dataUpdatedAt}

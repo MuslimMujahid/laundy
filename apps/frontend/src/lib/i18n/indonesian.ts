@@ -86,8 +86,6 @@ export const indonesian = {
   Computers: "Komputer",
   "Two-step sign-in": "Masuk dua langkah",
   "Set up two-step sign-in": "Aktifkan masuk dua langkah",
-  "Shop details": "Info toko",
-  "Set up shop details": "Isi info toko",
   "WhatsApp messages": "Pesan WhatsApp",
   "{name}, owner": "{name}, pemilik",
   "Sign out": "Keluar",
@@ -251,9 +249,6 @@ export const indonesian = {
   // Computers of the shop
   "Loading computers…": "Memuat komputer…",
   "Couldn't load the computers": "Komputer tidak bisa dimuat",
-  "Computers can't be changed here": "Komputer tidak bisa diubah di sini",
-  "Only the owner decides which computers are in the shop.":
-    "Hanya pemilik yang menentukan komputer mana yang ada di toko.",
   "No computer is registered yet, so nobody can work in the shop.":
     "Belum ada komputer yang terdaftar, jadi belum ada yang bisa bekerja di toko.",
   "You are using {computer}. To add another computer, sign in on it with your password and a code, and open this page there.":
@@ -292,9 +287,6 @@ export const indonesian = {
   // Staff
   "Loading staff…": "Memuat karyawan…",
   "Couldn't load the staff": "Karyawan tidak bisa dimuat",
-  "Staff can't be changed here": "Karyawan tidak bisa diubah di sini",
-  "Only the owner decides who gets access.":
-    "Hanya pemilik yang menentukan siapa yang mendapat akses.",
   "All staff": "Semua karyawan",
   Everyone: "Semua orang",
   "Choose someone": "Pilih seseorang",
@@ -386,8 +378,6 @@ export const indonesian = {
   // Prices
   "Loading prices…": "Memuat harga…",
   "Couldn't load the prices": "Harga tidak bisa dimuat",
-  "Prices can't be changed here": "Harga tidak bisa diubah di sini",
-  "Only the owner sets the prices.": "Hanya pemilik yang mengatur harga.",
   "Set by {name}, {time}.": "Diatur oleh {name}, {time}.",
   "Set when the shop was set up, {time}.":
     "Diatur saat toko pertama kali disiapkan, {time}.",
@@ -682,9 +672,6 @@ export const indonesian = {
   // What a nota says about the shop
   "Loading shop details…": "Memuat info toko…",
   "Couldn't load the shop details": "Info toko tidak bisa dimuat",
-  "Shop details can't be changed here": "Info toko tidak bisa diubah di sini",
-  "Only the owner sets what a nota says about the shop.":
-    "Hanya pemilik yang mengatur info toko di nota.",
   "Customers read these on every nota. What you leave empty isn't shown.":
     "Pelanggan membacanya di setiap nota. Yang dikosongkan tidak ditampilkan.",
   "Texts on the nota": "Teks di nota",
@@ -694,8 +681,8 @@ export const indonesian = {
   "The number that customers may call or message.":
     "Nomor yang boleh ditelepon atau dikirimi pesan oleh pelanggan.",
   Terms: "Ketentuan",
-  "In Indonesian, because customers read them. For example what happens to laundry that nobody collects, or that is damaged. Up to 20 lines.":
-    "Tulis dalam bahasa Indonesia, karena dibaca pelanggan. Misalnya bagaimana jika cucian tidak diambil atau rusak. Paling banyak 20 baris.",
+  "For example what happens to laundry that nobody collects, or that is damaged. Laundy doesn't translate them. Up to 20 lines.":
+    "Misalnya bagaimana jika cucian tidak diambil atau rusak. Laundy tidak menerjemahkannya. Paling banyak 20 baris.",
   Example: "Contoh",
   "How a nota looks": "Tampilan nota",
   "Enter a phone number, or leave this empty":
@@ -1163,7 +1150,6 @@ export const indonesian = {
   "Delivery: {name}": "Antar: {name}",
   "No delivery time yet": "Belum ada waktu antar",
   "Delivery {time}": "Diantar {time}",
-  Delivery: "Pengantaran",
   "Planned for {time}": "Rencana diantar {time}",
   "Planned for {time}, now late": "Rencana diantar {time}, sekarang terlambat",
   "{name} took it {time}": "Dibawa {name} {time}",
@@ -1463,9 +1449,6 @@ export const indonesian = {
   // Setting up WhatsApp
   "Couldn't load this page": "Halaman ini tidak bisa dimuat",
   "Asking WhatsApp…": "Menghubungi WhatsApp…",
-  "WhatsApp can't be changed here": "WhatsApp tidak bisa diubah di sini",
-  "Only the owner decides whether customers get messages.":
-    "Hanya pemilik yang menentukan apakah pelanggan mendapat pesan.",
   "Customers who agree get a message when their order is taken in, one when they have paid, and one when everything is ready. Messages come from the shop's own number.":
     "Pelanggan yang setuju mendapat pesan saat pesanannya diterima, saat sudah dibayar, dan saat semuanya siap. Pesan dikirim dari nomor toko sendiri.",
   "Use a separate number for this.": "Pakai nomor terpisah untuk ini.",
@@ -1615,8 +1598,8 @@ export const indonesian = {
   "Home pickups can only be opened at the shop.":
     "Penjemputan hanya bisa dibuka di toko.",
   "Home pickups are for counter staff.": "Penjemputan hanya untuk kasir.",
-  "This shop doesn't fetch laundry from customers. An owner can turn it on under Prices.":
-    "Toko ini tidak menjemput cucian dari pelanggan. Pemilik bisa mengaktifkannya di Harga.",
+  "This shop doesn't fetch laundry from customers. An owner can turn it on under Settings.":
+    "Toko ini tidak menjemput cucian dari pelanggan. Pemilik bisa mengaktifkannya di Pengaturan.",
   "There are no home pickups here": "Tidak ada penjemputan di sini",
   "Enter why nothing is fetched": "Isi kenapa tidak jadi dijemput",
   "Cancel {reference}?": "Batalkan {reference}?",
@@ -1639,4 +1622,64 @@ export const indonesian = {
     "Orang lain sudah lebih dulu mengubah permintaan ini. Lihat lagi.",
   "The shop doesn't offer home pickup any more.":
     "Toko tidak lagi menerima penjemputan.",
+
+  // Settings
+  Settings: "Pengaturan",
+  "All settings": "Semua pengaturan",
+  Shop: "Toko",
+  "The language, and what every nota says about the shop":
+    "Bahasa, dan info toko di setiap nota",
+  "The services, and what each of them costs": "Layanan dan harganya",
+  "The discounts that staff can give": "Diskon yang bisa diberikan karyawan",
+  "Whether you fetch and bring laundry, and what that costs":
+    "Apakah cucian dijemput dan diantar, dan biayanya",
+  "Who can sign in, and what they may do":
+    "Siapa yang bisa masuk, dan apa yang boleh dilakukan",
+  "Where staff can sign in": "Tempat karyawan bisa masuk",
+  "The shop's number, and what customers get from it":
+    "Nomor toko, dan pesan yang diterima pelanggan",
+  "The nota says nothing about the shop yet.":
+    "Nota belum berisi info apa pun tentang toko.",
+  "Only the owner can change the settings":
+    "Hanya pemilik yang bisa mengubah pengaturan",
+  "Ask them if something about the shop has to be different.":
+    "Hubungi pemilik kalau ada yang perlu diubah di toko.",
+  "For everyone in the shop, and for customers: also notas and WhatsApp messages change. What you typed yourself, such as the names of services, stays as it is.":
+    "Untuk semua orang di toko dan juga pelanggan: nota dan pesan WhatsApp ikut berubah. Yang Anda ketik sendiri, seperti nama layanan, tetap seperti semula.",
+  "The language may not have changed": "Bahasanya mungkin belum berubah",
+  "Check the connection, then choose it again.":
+    "Periksa koneksi, lalu pilih lagi.",
+
+  // On paper, for customers and on bags
+  "Nota {reference}": "Nota {reference}",
+  "Bag {reference}": "Tas {reference}",
+  "Delivery {reference}": "Antar {reference}",
+  "Pickup {reference}": "Jemput {reference}",
+  "Laundry ticket": "Nota laundry",
+  "Tel. {phone}": "Telp. {phone}",
+  "Ready by": "Selesai",
+  Delivery: "Diantar",
+  "Picked up": "Diambil",
+  PAID: "LUNAS",
+  "NOT PAID": "BELUM LUNAS",
+  "as of {time}": "per {time}",
+  "Please bring this ticket when you collect your laundry.":
+    "Mohon bawa nota ini saat mengambil cucian.",
+  "We will bring your laundry to you.": "Cucian akan kami antar.",
+  "Thank you!": "Terima kasih!",
+  "Discount {name}": "Diskon {name}",
+  "Delivery {name}": "Antar {name}",
+  "Pickup {name}": "Jemput {name}",
+  "Pickup and delivery {name}": "Antar jemput {name}",
+  "FOR THE LAUNDRY BAG": "UNTUK TAS CUCIAN",
+  "For the laundry bag {reference}": "Untuk tas cucian {reference}",
+  DELIVER: "ANTAR",
+  "Ask for {amount}": "Tagih {amount}",
+  "Already paid at the shop. Don't ask for money.":
+    "Sudah lunas di toko. Jangan menagih.",
+  "Delivery slip": "Pengantaran",
+  "Pickup slip": "Penjemputan",
+  "Pickup on": "Dijemput",
+  "Attach this to the bag. It is weighed at the shop.":
+    "Tempel di tas. Ditimbang di toko.",
 };

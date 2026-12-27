@@ -1,6 +1,6 @@
 # App language
 
-Status: Approved on 27 December 2026. The user asked for "language setting between English and Indonesia". The rest follows the recommendations, which the user approved in advance  
+Status: Replaced on 27 December 2026 by [028](028_shop_language.md): the shop has one language, which its owner chooses, also for customers. How texts are translated still counts. Approved on 27 December 2026. The user asked for "language setting between English and Indonesia". The rest follows the recommendations, which the user approved in advance  
 Owner: Shop owner for the Indonesian wording  
 Context: LANG-01 in [the PRD](../docs/PRD.md). Replaces "the app stays English" in [001](001_ticket_intake.md), [014](014_bag_tag_interface.md), [017](017_whatsapp_messages.md) and [018](018_nota.md).
 

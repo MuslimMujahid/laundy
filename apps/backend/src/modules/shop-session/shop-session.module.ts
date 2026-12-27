@@ -3,17 +3,18 @@ import { SHOP_ACCESS_REPOSITORY } from '../../database/interfaces';
 import { PrismaShopAccessRepository } from '../../database/repositories';
 import {
   AuthorizeShopService,
-  ChooseLanguageService,
+  SetShopLanguageService,
   RecordActivityService,
 } from './services';
+import { ShopLanguageController } from './shop-language.controller';
 import { ShopSessionController } from './shop-session.controller';
 
 @Module({
-  controllers: [ShopSessionController],
+  controllers: [ShopSessionController, ShopLanguageController],
   providers: [
     { provide: SHOP_ACCESS_REPOSITORY, useClass: PrismaShopAccessRepository },
     AuthorizeShopService,
-    ChooseLanguageService,
+    SetShopLanguageService,
     RecordActivityService,
   ],
   exports: [AuthorizeShopService],

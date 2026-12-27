@@ -577,6 +577,7 @@ function openIntake() {
         timeZone: "Asia/Jakarta",
         operatingMode: "web",
         sendsWhatsapp: false,
+        language: "en",
         offersDelivery: false,
         offersPickup: false,
         hasOpenPickups: false,

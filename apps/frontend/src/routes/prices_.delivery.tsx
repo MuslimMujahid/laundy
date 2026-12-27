@@ -1,22 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { DeliverySettingsPage } from "@/components/delivery/delivery-settings";
-import { PricesForOwner } from "@/components/prices/prices-for-owner";
-import { t } from "@/lib/i18n";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** From before the settings had a page, for bookmarks. */
 export const Route = createFileRoute("/prices_/delivery")({
-  head: () => ({ meta: [{ title: `${t("Pickup and delivery")} · Laundy` }] }),
-  component: DeliveryPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/settings/delivery", replace: true });
+  },
 });
-
-function DeliveryPage() {
-  return (
-    <PricesForOwner>
-      {({ shop, membershipId }) => (
-        <DeliverySettingsPage
-          membershipId={membershipId}
-          timeZone={shop.timeZone}
-        />
-      )}
-    </PricesForOwner>
-  );
-}

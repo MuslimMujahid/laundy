@@ -109,10 +109,13 @@ export class ConnectWhatsappService {
 }
 
 function describe(
-  { shopName, timeZone }: ShopAccess,
+  { shopName, timeZone, language }: ShopAccess,
   status: Omit<WhatsappStatus, 'examples'>,
 ): WhatsappStatus {
-  return { ...status, examples: exampleTexts({ shopName, timeZone }) };
+  return {
+    ...status,
+    examples: exampleTexts({ shopName, timeZone, language }),
+  };
 }
 
 function unavailable(message: string): ApiException {

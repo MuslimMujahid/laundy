@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef, type ReactNode } from "react";
 import { Loading } from "@/components/brand/loading";
-import { PricesNav } from "@/components/prices/prices-nav";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
 import { Page } from "@/components/shop/page";
@@ -49,8 +48,9 @@ export function DeliverySettingsPage({
       {...focusHandlers}
     >
       <Page className="max-w-360">
-        <h1 className="text-2xl font-bold lg:text-3xl">{t("Prices")}</h1>
-        <PricesNav current="/prices/delivery" />
+        <h1 className="text-2xl font-bold lg:text-3xl">
+          {t("Pickup and delivery")}
+        </h1>
         {settings && (!isOnline || query.isError) ? (
           <StaleNotice confirmedAt={query.dataUpdatedAt} timeZone={timeZone} />
         ) : null}

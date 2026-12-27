@@ -1,5 +1,6 @@
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { hasLongNumber } from "@/components/tickets/long-number";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 import { formatNotaRupiah, formatPickupTime } from "@/lib/utils/nota-format";
 import { Paper, PaperPrices, type PricedOrder } from "./paper-parts";
@@ -27,9 +28,9 @@ export function BagPaper({ ticket }: { ticket: BagTicket }) {
   } = ticket;
 
   return (
-    <Paper label={`Untuk tas cucian ${reference}`}>
+    <Paper label={t("For the laundry bag {reference}", { reference })}>
       <header className="text-center">
-        <p className="font-bold">UNTUK TAS CUCIAN</p>
+        <p className="font-bold">{t("FOR THE LAUNDRY BAG")}</p>
         <p
           className={cn(
             "mt-[2mm] leading-none font-bold tracking-tight whitespace-nowrap",
@@ -47,7 +48,7 @@ export function BagPaper({ ticket }: { ticket: BagTicket }) {
           {customerName}
         </p>
         <p className="mt-[1mm]">
-          Selesai{" "}
+          {t("Ready by")}{" "}
           <span className="block text-[1.35em] leading-tight font-bold">
             {formatPickupTime(promisedAt, timeZone)}
           </span>
@@ -56,7 +57,7 @@ export function BagPaper({ ticket }: { ticket: BagTicket }) {
 
       {delivery ? (
         <div className="break-inside-avoid border-2 border-black p-[2mm] text-center">
-          <p className="text-[1.6em] leading-tight font-bold">ANTAR</p>
+          <p className="text-[1.6em] leading-tight font-bold">{t("DELIVER")}</p>
           <p className="text-[1.35em] leading-tight font-bold">
             {formatPickupTime(delivery.deliverAt, timeZone)}
           </p>
@@ -73,9 +74,11 @@ export function BagPaper({ ticket }: { ticket: BagTicket }) {
         )}
       >
         <p className="text-[1.6em] leading-tight font-bold">
-          {payment ? "LUNAS" : "BELUM LUNAS"}
+          {payment ? t("PAID") : t("NOT PAID")}
         </p>
-        {payment ? null : <p>Tagih {formatNotaRupiah(totalIdr)}</p>}
+        {payment ? null : (
+          <p>{t("Ask for {amount}", { amount: formatNotaRupiah(totalIdr) })}</p>
+        )}
       </div>
     </Paper>
   );

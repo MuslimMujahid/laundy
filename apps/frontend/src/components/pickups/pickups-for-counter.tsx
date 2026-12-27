@@ -19,7 +19,7 @@ function whyRefused({ context, roles, shop }: ShopSession): string | null {
   return hasPickups(shop)
     ? null
     : t(
-        "This shop doesn't fetch laundry from customers. An owner can turn it on under Prices.",
+        "This shop doesn't fetch laundry from customers. An owner can turn it on under Settings.",
       );
 }
 

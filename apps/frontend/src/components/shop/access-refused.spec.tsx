@@ -45,7 +45,7 @@ it.each([
     "/two-step",
   );
 
-  screen.getByRole("link", { name: "Computers" });
+  screen.getByRole("link", { name: "Settings" });
 });
 
 it("shows employees neither", async () => {
@@ -55,6 +55,6 @@ it("shows employees neither", async () => {
 
   await openPage();
   screen.getByRole("link", { name: "Tickets" });
-  expect(screen.queryByRole("link", { name: "Computers" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
   expect(screen.queryByRole("link", { name: /wo-step/ })).toBeNull();
 });

@@ -9,7 +9,6 @@ import {
   getPriceList,
   getShopSession,
   reportActivity,
-  setLanguage,
   setPrices,
 } from "./shop.api";
 
@@ -42,28 +41,6 @@ export const priceListQueryOptions = () =>
 /** A lost report is no problem. The next one counts just as much. */
 export const useReportActivity = () =>
   useMutation({ mutationFn: reportActivity, networkMode: "always" });
-
-/** Fails at once while offline, instead of changing the language much later. */
-export function useSetLanguage() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: setLanguage,
-    networkMode: "always",
-    onSuccess: async (_, { membershipId, language }) => {
-      const { queryKey } = shopSessionQueryOptions();
-
-      // A request already on its way may carry the language from before.
-      await queryClient.cancelQueries({ queryKey });
-
-      queryClient.setQueryData(queryKey, (shown) =>
-        shown?.data.membershipId === membershipId
-          ? { ...shown, data: { ...shown.data, language } }
-          : shown,
-      );
-    },
-  });
-}
 
 /** Fails at once while offline, so a price can't change after the owner left. */
 export function useSetPrices() {

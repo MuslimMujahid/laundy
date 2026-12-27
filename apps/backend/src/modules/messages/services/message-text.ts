@@ -1,25 +1,38 @@
-import type { DueMessage, ShopAccess } from '../../../database/entities';
+import type {
+  DueMessage,
+  Language,
+  ShopAccess,
+} from '../../../database/entities';
 
 /** A name can hold line breaks, but the text has its own lines. */
 const onOneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-const formatRupiah = (amountIdr: number) =>
-  `Rp${new Intl.NumberFormat('id-ID').format(amountIdr)}`;
+/** Such as "Rp54.000", or "Rp54,000" in English. */
+const formatRupiah = (amountIdr: number, language: Language) =>
+  `Rp${new Intl.NumberFormat(language === 'id' ? 'id-ID' : 'en-GB').format(amountIdr)}`;
 
-/** Such as "Senin, 28 Desember 2026 pukul 14.00". */
-const formatTime = (time: Date, timeZone: string) =>
-  new Intl.DateTimeFormat('id-ID', {
-    timeZone,
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(time);
+/**
+ * Such as "Senin, 28 Desember 2026 pukul 14.00", or "Monday, 28 December 2026
+ * at 14:00".
+ */
+const formatTime = (time: Date, timeZone: string, language: Language) => {
+  const parts = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(language === 'id' ? 'id-ID' : 'en-GB', {
+      timeZone,
+      ...options,
+    });
 
-type MessageDetails = Pick<DueMessage, 'kind' | 'shopName'> & {
+  const day = parts({ day: 'numeric', month: 'long', year: 'numeric' });
+  const clock = parts({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+  // Put together here, because the joining words differ between versions of ICU.
+  return [
+    `${parts({ weekday: 'long' }).format(time)}, ${day.format(time)}`,
+    clock.format(time),
+  ].join(language === 'id' ? ' pukul ' : ' at ');
+};
+
+type MessageDetails = Pick<DueMessage, 'kind' | 'shopName' | 'language'> & {
   ticket: Pick<
     DueMessage['ticket'],
     | 'customerName'
@@ -32,43 +45,43 @@ type MessageDetails = Pick<DueMessage, 'kind' | 'shopName'> & {
   >;
 };
 
-/**
- * What a customer reads, in their language. Someone else may see their phone,
- * so it doesn't say what is in the bag.
- */
-export function messageText({
-  kind,
-  shopName,
-  ticket,
-}: MessageDetails): string {
-  const shop = onOneLine(shopName);
-  const greeting = `Halo ${onOneLine(ticket.customerName)},`;
-  const reference = `Nomor tiket: *${ticket.reference}*`;
-  const status = ticket.payment ? 'lunas' : 'belum lunas';
-  const total = `Total: ${formatRupiah(ticket.totalIdr)} (${status})`;
+/** What the sentences are about, written for the language. */
+type Facts = {
+  shop: string;
+  customer: string;
+  reference: string;
+  total: string;
+  promisedAt: string;
+  /** Null if the customer comes to collect it. */
+  deliverAt: string | null;
+  isPaid: boolean;
+};
 
-  const { deliverAt } = ticket;
+/** The paragraphs of a message. Each can have more than one line. */
+type Paragraphs = Record<MessageDetails['kind'], string[]>;
 
-  const plannedAt = deliverAt
-    ? [`Rencana antar: ${formatTime(deliverAt, ticket.timeZone)}`]
-    : [];
+function inIndonesian({ shop, customer, deliverAt, ...facts }: Facts) {
+  const greeting = `Halo ${customer},`;
+  const reference = `Nomor tiket: *${facts.reference}*`;
+  const total = `Total: ${facts.total} (${facts.isPaid ? 'lunas' : 'belum lunas'})`;
+  const planned = deliverAt ? [`Rencana antar: ${deliverAt}`] : [];
 
-  const paragraphs: Record<MessageDetails['kind'], string[]> = {
+  return {
     received: [
       `${greeting}\ncucian Anda sudah kami terima di ${shop}.`,
       [
         reference,
         total,
-        `Perkiraan selesai: ${formatTime(ticket.promisedAt, ticket.timeZone)}`,
-        ...plannedAt,
+        `Perkiraan selesai: ${facts.promisedAt}`,
+        ...planned,
       ].join('\n'),
       `Kami akan mengirim pesan lagi saat cucian Anda siap ${deliverAt ? 'diantar' : 'diambil'}.`,
     ],
     ready: deliverAt
       ? [
           `${greeting}\ncucian Anda di ${shop} sudah siap dan akan kami antar.`,
-          [reference, total, ...plannedAt].join('\n'),
-          ticket.payment
+          [reference, total, ...planned].join('\n'),
+          facts.isPaid
             ? 'Terima kasih!'
             : 'Mohon lunasi pembayaran sebelum cucian kami antar. Terima kasih!',
         ]
@@ -87,23 +100,94 @@ export function messageText({
       [reference, total].join('\n'),
       'Terima kasih!',
     ],
+  } satisfies Paragraphs;
+}
+
+function inEnglish({ shop, customer, deliverAt, ...facts }: Facts) {
+  const greeting = `Hello ${customer},`;
+  const reference = `Ticket number: *${facts.reference}*`;
+  const total = `Total: ${facts.total} (${facts.isPaid ? 'paid' : 'not paid yet'})`;
+  const planned = deliverAt ? [`Planned delivery: ${deliverAt}`] : [];
+
+  return {
+    received: [
+      `${greeting}\nWe have received your laundry at ${shop}.`,
+      [
+        reference,
+        total,
+        `Expected to be ready: ${facts.promisedAt}`,
+        ...planned,
+      ].join('\n'),
+      `We will send another message when your laundry is ready ${deliverAt ? 'to be delivered' : 'to collect'}.`,
+    ],
+    ready: deliverAt
+      ? [
+          `${greeting}\nYour laundry at ${shop} is ready, and we will bring it to you.`,
+          [reference, total, ...planned].join('\n'),
+          facts.isPaid
+            ? 'Thank you!'
+            : 'Please pay before we bring your laundry. Thank you!',
+        ]
+      : [
+          `${greeting}\nYour laundry is ready to collect at ${shop}.`,
+          [reference, total].join('\n'),
+          'Please mention the ticket number when you collect it. Thank you!',
+        ],
+    on_the_way: [
+      `${greeting}\nYour laundry from ${shop} is on its way to you.`,
+      [reference, total].join('\n'),
+      'Please make sure that someone can receive it. Thank you!',
+    ],
+    paid: [
+      `${greeting}\nWe have received your payment at ${shop}.`,
+      [reference, total].join('\n'),
+      'Thank you!',
+    ],
+  } satisfies Paragraphs;
+}
+
+/**
+ * What a customer reads, in the language of the shop. Someone else may see
+ * their phone, so it doesn't say what is in the bag.
+ */
+export function messageText({
+  kind,
+  shopName,
+  language,
+  ticket,
+}: MessageDetails): string {
+  const { deliverAt, promisedAt, timeZone } = ticket;
+  const inWords = (time: Date) => formatTime(time, timeZone, language);
+
+  const facts: Facts = {
+    shop: onOneLine(shopName),
+    customer: onOneLine(ticket.customerName),
+    reference: ticket.reference,
+    total: formatRupiah(ticket.totalIdr, language),
+    promisedAt: inWords(promisedAt),
+    deliverAt: deliverAt && inWords(deliverAt),
+    isPaid: ticket.payment !== null,
   };
 
-  return paragraphs[kind].join('\n\n');
+  const texts = language === 'id' ? inIndonesian(facts) : inEnglish(facts);
+
+  return texts[kind].join('\n\n');
 }
 
 /** Every text for an order that doesn't exist. */
 export function exampleTexts({
   shopName,
   timeZone,
-}: Pick<ShopAccess, 'shopName' | 'timeZone'>) {
+  language,
+}: Pick<ShopAccess, 'shopName' | 'timeZone' | 'language'>) {
   const text = (kind: MessageDetails['kind'], deliverAt: Date | null = null) =>
     messageText({
       kind,
       shopName,
+      language,
       ticket: {
         reference: 'W-0123',
-        customerName: 'Ibu Sari',
+        customerName: language === 'id' ? 'Ibu Sari' : 'Sari',
         promisedAt: new Date('2027-01-04T07:00:00.000Z'),
         timeZone,
         deliverAt,

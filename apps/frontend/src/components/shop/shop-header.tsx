@@ -1,15 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronDownIcon, MenuIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
-import { LanguageChoice } from "@/components/brand/language-choice";
 import { hasPickups } from "@/components/pickups/has-pickups";
 import { TicketSearchForm } from "@/components/tickets/ticket-search-form";
 import { buttonVariants } from "@/components/ui/button";
 import { useTicketSearch } from "@/lib/hooks/use-ticket-search";
-import { t, type Language } from "@/lib/i18n";
-import { shopDetailsQueryOptions } from "@/lib/services/api/shop-details/shop-details.queries";
+import { t } from "@/lib/i18n";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { cn } from "@/lib/utils/cn";
 
@@ -26,8 +23,6 @@ type ShopHeaderProps = {
   isOpening: boolean;
   isSigningOut: boolean;
   onSignOut: () => void;
-  isChangingLanguage: boolean;
-  onChooseLanguage: (language: Language) => void;
   /** Whether phones show the search field, which only fits above a list. */
   hasSearchRow: boolean;
 };
@@ -37,8 +32,6 @@ export function ShopHeader({
   isOpening,
   isSigningOut,
   onSignOut,
-  isChangingLanguage,
-  onChooseLanguage,
   hasSearchRow,
 }: ShopHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -55,18 +48,6 @@ export function ShopHeader({
       menuButtonRef.current?.focus();
     }
   }
-
-  const languageChoice = isOpening ? null : (
-    <LanguageChoice
-      isCompact={!isOwner}
-      isLocked={isChangingLanguage}
-      className={cn("my-4 lg:my-0", isOwner && "lg:my-1")}
-      onChoose={(language) => {
-        closeMenu();
-        onChooseLanguage(language);
-      }}
-    />
-  );
 
   const signOut = (
     <button
@@ -172,8 +153,7 @@ export function ShopHeader({
                 <>
                   <PageLink to="/payments">{t("Payments")}</PageLink>
                   <PageLink to="/reports">{t("Reports")}</PageLink>
-                  <PageLink to="/prices">{t("Prices")}</PageLink>
-                  <PageLink to="/staff">{t("Staff")}</PageLink>
+                  <PageLink to="/settings">{t("Settings")}</PageLink>
                 </>
               ) : null}
               {isCounterStaff ? (
@@ -193,7 +173,6 @@ export function ShopHeader({
 
         {session && isOwner ? (
           <AccountMenu session={session} onChoose={() => setIsMenuOpen(false)}>
-            {languageChoice}
             {signOut}
           </AccountMenu>
         ) : (
@@ -203,7 +182,6 @@ export function ShopHeader({
                 {session.staffName}
               </p>
             ) : null}
-            {languageChoice}
             {signOut}
           </div>
         )}
@@ -220,7 +198,7 @@ const CURRENT_PAGE =
   "data-[status=active]:font-semibold data-[status=active]:text-primary lg:data-[status=active]:border-primary lg:data-[status=active]:text-current";
 
 type PageLinkProps = {
-  to: "/" | "/pickups" | "/payments" | "/reports" | "/prices" | "/staff";
+  to: "/" | "/pickups" | "/payments" | "/reports" | "/settings";
   children: ReactNode;
 };
 
@@ -255,16 +233,15 @@ function TicketsLink({ membershipId }: { membershipId: string }) {
 type AccountMenuProps = {
   session: ShopSession;
   onChoose: () => void;
-  /** The language, and the button to sign out. */
+  /** The button to sign out. */
   children: ReactNode;
 };
 
-/** What an owner sets up once, for their account or for the shop. Always open in a phone's menu. */
+/** What an owner sets up for their own account. Always open in a phone's menu. */
 function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const { data: details } = useQuery(shopDetailsQueryOptions());
 
   useEffect(() => {
     if (!isOpen) {
@@ -335,38 +312,6 @@ function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
           {session.secondFactor
             ? t("Two-step sign-in")
             : t("Set up two-step sign-in")}
-        </Link>
-        <Link
-          to="/shop-details"
-          className={cn(MENU_ITEM, "lg:py-1 lg:font-semibold")}
-          onClick={() => {
-            setIsOpen(false);
-            onChoose();
-          }}
-        >
-          {details?.data.version === 0
-            ? t("Set up shop details")
-            : t("Shop details")}
-        </Link>
-        <Link
-          to="/computers"
-          className={cn(MENU_ITEM, "lg:py-1 lg:font-semibold")}
-          onClick={() => {
-            setIsOpen(false);
-            onChoose();
-          }}
-        >
-          {t("Computers")}
-        </Link>
-        <Link
-          to="/whatsapp"
-          className={cn(MENU_ITEM, "lg:py-1 lg:font-semibold")}
-          onClick={() => {
-            setIsOpen(false);
-            onChoose();
-          }}
-        >
-          {t("WhatsApp messages")}
         </Link>
         {children}
       </div>

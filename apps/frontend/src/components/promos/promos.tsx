@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Loading } from "@/components/brand/loading";
-import { PricesNav } from "@/components/prices/prices-nav";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
 import { Page, Panel } from "@/components/shop/page";
@@ -73,8 +72,7 @@ export function Promos({ membershipId, timeZone }: PromosProps) {
       {...focusHandlers}
     >
       <Page>
-        <h1 className="text-2xl font-bold lg:text-3xl">{t("Prices")}</h1>
-        <PricesNav current="/prices/promos" />
+        <h1 className="text-2xl font-bold lg:text-3xl">{t("Promos")}</h1>
 
         {isCreated ? outcome : null}
 

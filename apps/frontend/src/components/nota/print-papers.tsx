@@ -24,10 +24,11 @@ import { whyNoPaper } from "./why-no-paper";
 /** For the customer, on the bag, and for whoever brings it. */
 export type PaperKind = "nota" | "bag" | "courier";
 
-const SHEET_NAMES: Record<PaperKind, string> = {
-  nota: "Nota",
-  bag: "Tas",
-  courier: "Antar",
+/** Staff can save the papers as a file, which then gets this name. */
+const SHEET_NAMES: Record<PaperKind, (reference: string) => string> = {
+  nota: (reference) => t("Nota {reference}", { reference }),
+  bag: (reference) => t("Bag {reference}", { reference }),
+  courier: (reference) => t("Delivery {reference}", { reference }),
 };
 
 export const BOTH_PAPERS: PaperKind[] = ["nota", "bag"];
@@ -152,7 +153,7 @@ function Papers({
 
   return (
     <PaperSheet
-      title={`${SHEET_NAMES[first]} ${ticket.reference}`}
+      title={SHEET_NAMES[first](ticket.reference)}
       onPrinted={onPrinted}
     >
       {papers.map((paper) => {

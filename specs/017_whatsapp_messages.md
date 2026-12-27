@@ -52,7 +52,7 @@ Names of endpoints, fields, texts and limits below are **proposed**.
 
 | Starting condition or event                             | Expected behavior                                                                                        | Decision owner if unresolved                               |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Which language                                          | Indonesian, because customers read them. The app was English then. See [022](022_app_language.md)        | Settled with the recommendation. The owner can change them |
+| Which language                                          | The language of the shop, at first Indonesian. See [028](028_shop_language.md)                           | Settled with the recommendation. The owner can change them |
 | The customer's choice                                   | Off until staff ask. For a returning customer the form starts with the choice from the last order        | Settled with the recommendation                            |
 | Staff tick it without a usable number                   | The form asks for a mobile number, and the server refuses it too                                         | Settled with the recommendation                            |
 | Which numbers can get messages                          | `08…`, `8…`, `62…`, and any number that starts with `+`, with 10 to 15 digits                            | Settled with the recommendation                            |

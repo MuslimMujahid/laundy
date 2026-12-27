@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Loading } from "@/components/brand/loading";
+import { LanguageSetting } from "@/components/settings/language-setting";
 import { LoadFailure } from "@/components/shop/load-failure";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
 import { Page } from "@/components/shop/page";
@@ -19,14 +20,14 @@ import { shopDetailsQueryOptions } from "@/lib/services/api/shop-details/shop-de
 import { formatShopTime } from "@/lib/utils/shop-time";
 import { DetailsForm } from "./details-form";
 
-type ShopDetailsPageProps = {
+type ShopSettingsProps = {
   session: Pick<ShopSession, "membershipId" | "shop">;
 };
 
-/** Where the owner writes what every nota says about the shop. */
-export function ShopDetailsPage({
+/** The language of the shop, and what every nota says about it. */
+export function ShopSettings({
   session: { membershipId, shop },
-}: ShopDetailsPageProps) {
+}: ShopSettingsProps) {
   const query = useQuery(shopDetailsQueryOptions());
   const isOnline = useIsOnline();
   const { state, save, checkAgain, clear } = useDetailsSave(membershipId);
@@ -38,6 +39,8 @@ export function ShopDetailsPage({
 
   return (
     <Page className="max-w-360">
+      <h1 className="text-2xl font-bold lg:text-3xl">{t("Shop")}</h1>
+      <LanguageSetting membershipId={membershipId} />
       {details && (!isOnline || query.isError) ? (
         <StaleNotice
           confirmedAt={query.dataUpdatedAt}
@@ -58,9 +61,6 @@ export function ShopDetailsPage({
         />
       ) : (
         <>
-          <h1 className="text-2xl font-bold lg:text-3xl">
-            {t("Shop details")}
-          </h1>
           {hasFailed || !isOnline ? (
             <LoadFailure
               title={t("Couldn't load the shop details")}
@@ -103,7 +103,9 @@ function Title({
 }) {
   return (
     <div>
-      <h1 className="text-2xl font-bold lg:text-3xl">{t("Shop details")}</h1>
+      <h2 id="texts-title" className="text-xl font-bold">
+        {t("Texts on the nota")}
+      </h2>
       <p className="mt-1 text-muted-foreground">
         {t(
           "Customers read these on every nota. What you leave empty isn't shown.",

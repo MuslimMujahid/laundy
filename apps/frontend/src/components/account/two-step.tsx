@@ -61,7 +61,7 @@ export function TwoStep({ session }: TwoStepProps) {
               </p>
               {isRemote ? (
                 <Link
-                  to="/computers"
+                  to="/settings/computers"
                   data-slot="button"
                   className={cn(buttonVariants({ variant: "outline" }))}
                 >

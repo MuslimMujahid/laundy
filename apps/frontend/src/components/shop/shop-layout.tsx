@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { AccessRefused } from "./access-refused";
 import { Page } from "./page";
 import { ShopHeader } from "./shop-header";
@@ -9,13 +9,8 @@ import { Button } from "@/components/ui/button";
 import { useIdleSignOut } from "@/lib/hooks/use-idle-sign-out";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useLeaveShop } from "@/lib/hooks/use-leave-shop";
-import { useStaffLanguage } from "@/lib/hooks/use-staff-language";
-import { t, useLanguage } from "@/lib/i18n";
-import {
-  getErrorStatus,
-  isOutcomeUnknown,
-  toApiError,
-} from "@/lib/services/api/api";
+import { showLanguage, t, useLanguage } from "@/lib/i18n";
+import { getErrorStatus, toApiError } from "@/lib/services/api/api";
 import { useSignOut } from "@/lib/services/api/auth/auth.queries";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { shopSessionQueryOptions } from "@/lib/services/api/shop/shop.queries";
@@ -58,7 +53,14 @@ export function ShopLayout({
 
   const isRefused = refusal !== null;
   const session = isRefused ? undefined : sessionQuery.data?.data;
-  const language = useStaffLanguage(session);
+  const language = session?.shop.language;
+
+  // Before anything is painted in the language that this browser had.
+  useLayoutEffect(() => {
+    if (language) {
+      showLanguage(language);
+    }
+  }, [language]);
 
   // Everything below is rendered again in the other language.
   useLanguage();
@@ -110,8 +112,6 @@ export function ShopLayout({
         hasSearchRow={hasSearchRow}
         isSigningOut={signOut.isPending}
         onSignOut={endSession}
-        isChangingLanguage={language.isChanging}
-        onChooseLanguage={language.choose}
       />
       <main className="flex flex-1 flex-col">
         {signOut.isError ? (
@@ -121,17 +121,6 @@ export function ShopLayout({
               {t(
                 "The sign-out wasn't confirmed. Check the connection, then try again before leaving this computer.",
               )}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-
-        {language.failure ? (
-          <Alert variant="destructive" className="rounded-none pt-9">
-            <AlertTitle>{t("The language wasn't changed")}</AlertTitle>
-            <AlertDescription>
-              {isOutcomeUnknown(language.failure)
-                ? t("Check the connection, then try again.")
-                : toApiError(language.failure, t("Please try again")).message}
             </AlertDescription>
           </Alert>
         ) : null}

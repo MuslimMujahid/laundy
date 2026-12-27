@@ -73,6 +73,7 @@ const open = ({ sendsWhatsapp = false } = {}) =>
         timeZone: "Asia/Jakarta",
         operatingMode: "web",
         sendsWhatsapp,
+        language: "en",
         offersDelivery: false,
         offersPickup: false,
         hasOpenPickups: false,

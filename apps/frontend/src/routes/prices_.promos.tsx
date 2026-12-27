@@ -1,19 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { PricesForOwner } from "@/components/prices/prices-for-owner";
-import { Promos } from "@/components/promos/promos";
-import { t } from "@/lib/i18n";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** From before the settings had a page, for bookmarks. */
 export const Route = createFileRoute("/prices_/promos")({
-  head: () => ({ meta: [{ title: `${t("Promos")} · Laundy` }] }),
-  component: PromosPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/settings/promos", replace: true });
+  },
 });
-
-function PromosPage() {
-  return (
-    <PricesForOwner>
-      {({ shop, membershipId }) => (
-        <Promos membershipId={membershipId} timeZone={shop.timeZone} />
-      )}
-    </PricesForOwner>
-  );
-}

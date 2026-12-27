@@ -397,20 +397,6 @@ describe("the list", () => {
     ).toEqual(["Reactivate"]);
   });
 
-  it.each<[StaffRole[], "shop" | "remote", boolean]>([
-    [["owner"], "remote", true],
-    [["owner", "counter"], "shop", true],
-    [["counter", "processing"], "shop", false],
-  ])("links to it for %s, %s: %s", async (roles, context, isLinked) => {
-    backend.roles = roles;
-    backend.context = context;
-    await openPage();
-
-    expect(screen.queryByRole("link", { name: "Staff" }) !== null).toBe(
-      isLinked,
-    );
-  });
-
   it("can be loaded again after it failed", async () => {
     backend.loadFailure = "no reply";
     await openPage();

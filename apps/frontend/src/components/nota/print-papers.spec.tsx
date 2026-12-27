@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShopDetails } from "@/lib/services/api/shop-details/shop-details.api";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
+import { showLanguage } from "@/lib/i18n";
 import { createFakeApi, ok } from "@/lib/testing/fake-api";
 import { promoOf } from "@/lib/testing/promos";
 import { button, press, renderPage } from "@/lib/testing/render-page";
@@ -117,6 +118,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  showLanguage("en");
   act(() => onlineManager.setOnline(true));
 });
 
@@ -164,6 +166,8 @@ const printButton = () => screen.queryByRole("button", { name: "Print" });
 const NOT_CONFIRMED = /^Nothing was printed, because the server didn't confirm/;
 
 describe("a nota", () => {
+  beforeEach(() => showLanguage("id"));
+
   it("018 A1: says what was taken in and what it costs", async () => {
     await printNota();
 
@@ -245,6 +249,8 @@ const bagPaper = () =>
 const bagText = () => bagPaper()?.textContent ?? "";
 
 describe("the paper for the bag", () => {
+  beforeEach(() => showLanguage("id"));
+
   it("020 A20: says whose it is, when it is due and what to ask for", async () => {
     await printNota({}, ["bag"]);
 
@@ -290,6 +296,8 @@ const DELIVERY = {
 };
 
 describe("025 D18: the papers of an order that is brought", () => {
+  beforeEach(() => showLanguage("id"));
+
   const slip = () =>
     screen.queryByRole("article", { name: "Pengantaran W-0017" })
       ?.textContent ?? "";
@@ -344,6 +352,79 @@ describe("025 D18: the papers of an order that is brought", () => {
   });
 });
 
+describe("028 A9: in English", () => {
+  it("has the nota with everything on it", async () => {
+    api.on[DETAILS] = ok(details);
+
+    await printNota({
+      ...DELIVERY,
+      discount: { amountIdr: 4950, promo: promoOf({ percent: 10 }) },
+      totalIdr: 54_550,
+    });
+
+    expect(lines().filter(Boolean)).toEqual([
+      "Name | Ibu Sari",
+      "Taken in | 24 Dec 2026 09:10",
+      "Ready by | 26 Dec 2026 17:00",
+      "Delivery | 26 Dec 2026 20:00",
+      "3.5 kg × Rp7,000 | Rp24,500",
+      "1 piece × Rp25,000 | Rp25,000",
+      "Discount Promo Januari | -Rp4,950",
+      "Delivery Jauh | Rp10,000",
+      "Total | Rp54,550",
+    ]);
+
+    expect(text()).toContain("Tel. WA 0812 0000 0099Laundry ticket");
+    expect(text()).toContain("NOT PAIDas of 25 Dec 2026 14:30");
+    // What the owner typed stays as it is.
+    expect(text()).toContain("TermsAmbil dalam 30 hari.");
+    expect(text()).toContain("We will bring your laundry to you.Thank you!");
+  });
+
+  it("has a nota to collect with, and one that was handed over", async () => {
+    await printNota();
+    expect(text()).toContain("Please bring this ticket when you collect");
+    cleanup();
+
+    await printNota({
+      payment: { ...payment, method: "cash" },
+      collection: {
+        actionId: "collection",
+        staffName: "Ada",
+        collectedAt: "2026-12-25T07:25:00.000Z",
+      },
+    });
+
+    expect(lines()).toContain("Picked up | 25 Dec 2026 14:25");
+    expect(text()).toContain("PAIDCash, 25 Dec 2026 14:20");
+    expect(text()).not.toContain("NOT PAID");
+  });
+
+  it("has the paper for the bag", async () => {
+    await printNota(DELIVERY, ["bag"]);
+
+    const bag = screen.getByRole("article", {
+      name: "For the laundry bag W-0017",
+    });
+
+    expect(bag.textContent).toMatch(
+      /^FOR THE LAUNDRY BAGW-0017Ibu SariReady by Sat 26 Dec 17:00DELIVERSat 26 Dec 20:00/,
+    );
+
+    expect(bag.textContent).toMatch(/NOT PAIDAsk for Rp59,500$/);
+  });
+
+  it("has the slip of the courier", async () => {
+    await printNota({ ...DELIVERY, payment }, ["courier"]);
+
+    expect(
+      screen.getByRole("article", { name: "Delivery slip W-0017" }).textContent,
+    ).toBe(
+      "MelatiDelivery slipW-0017Ibu Sari0812 3456 7890Jl. Kenanga 12, RT 03Pagar hijauDelivery Sat 26 Dec 20:00Already paid at the shop. Don't ask for money.",
+    );
+  });
+});
+
 describe("printing", () => {
   it("018 A9: opens the print window with the nota, once for a double click", async () => {
     api.on[TICKET] = ok(ticket);
@@ -371,12 +452,13 @@ describe("printing", () => {
 
   it("018 A14: asks the server first, so it has a colleague's payment", async () => {
     await printNota({ payment });
-    expect(text()).not.toContain("BELUM");
+    expect(text()).toContain("PAIDQRIS");
+    expect(text()).not.toContain("NOT PAID");
     expect(print).toHaveBeenCalledTimes(1);
 
     api.on[TICKET] = ok(ticket);
     await press("Print");
-    expect(text()).toContain("BELUM LUNAS");
+    expect(text()).toContain("NOT PAID");
     expect(print).toHaveBeenCalledTimes(2);
   });
 
@@ -466,6 +548,8 @@ describe("018 A6: a ticket without a nota", () => {
 });
 
 describe("what a nota says about the shop", () => {
+  beforeEach(() => showLanguage("id"));
+
   it("019 A14: is above and below the order, as the owner wrote it", async () => {
     api.on[DETAILS] = ok(details);
     await printNota();

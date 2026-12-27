@@ -3,8 +3,10 @@ import {
   listAdjustments,
   type Adjustment,
 } from "@/components/tickets/priced-order";
+import { t } from "@/lib/i18n";
 import type { Discount, Ticket } from "@/lib/services/api/tickets/tickets.api";
-import { formatNotaQuantity, formatNotaRupiah } from "@/lib/utils/nota-format";
+import { formatNotaRupiah } from "@/lib/utils/nota-format";
+import { formatQuantity } from "@/lib/utils/pricing";
 
 type PaperProps = { label: string; children: ReactNode };
 
@@ -15,7 +17,6 @@ type PaperProps = { label: string; children: ReactNode };
 export function Paper({ label, children }: PaperProps) {
   return (
     <article
-      lang="id"
       aria-label={label}
       className="@container w-full bg-white text-black not-last:break-after-page"
     >
@@ -41,18 +42,18 @@ export type PricedOrder = Pick<Ticket, "totalIdr"> & {
   delivery: object | null;
 };
 
-const ADJUSTMENT_NAMES: Record<Adjustment["kind"], string> = {
-  discount: "Diskon",
-  delivery: "Antar",
-  pickup: "Jemput",
-  both: "Antar jemput",
+const ADJUSTMENTS: Record<Adjustment["kind"], (name: string) => string> = {
+  discount: (name) => t("Discount {name}", { name }),
+  delivery: (name) => t("Delivery {name}", { name }),
+  pickup: (name) => t("Pickup {name}", { name }),
+  both: (name) => t("Pickup and delivery {name}", { name }),
 };
 
 export function PaperPrices({ order }: { order: PricedOrder }) {
   return (
     <>
       <ul
-        aria-label="Layanan"
+        aria-label={t("Services")}
         className="flex flex-col gap-[2mm] border-t border-dashed border-black pt-[3mm]"
       >
         {order.lines.map(
@@ -61,7 +62,7 @@ export function PaperPrices({ order }: { order: PricedOrder }) {
               <p className="font-semibold break-words">{label}</p>
               <p className="flex flex-wrap justify-between gap-x-[2mm]">
                 <span>
-                  {formatNotaQuantity(quantity, unit)} ×{" "}
+                  {formatQuantity(quantity, unit)} ×{" "}
                   {formatNotaRupiah(unitPriceIdr)}
                 </span>
                 <span className="ml-auto tabular-nums">
@@ -79,7 +80,7 @@ export function PaperPrices({ order }: { order: PricedOrder }) {
           className="flex flex-wrap justify-between gap-x-[2mm] border-t border-dashed border-black pt-[2mm]"
         >
           <span className="min-w-0 font-semibold break-words">
-            {ADJUSTMENT_NAMES[kind]} {name}
+            {ADJUSTMENTS[kind](name)}
           </span>
           <span className="ml-auto tabular-nums">
             {formatNotaRupiah(amountIdr)}
@@ -88,7 +89,7 @@ export function PaperPrices({ order }: { order: PricedOrder }) {
       ))}
 
       <p className="flex flex-wrap items-baseline justify-between gap-x-[2mm] border-t border-black pt-[2mm] text-[1.35em] font-bold">
-        <span>Total</span>
+        <span>{t("Total")}</span>
         <span className="ml-auto tabular-nums">
           {formatNotaRupiah(order.totalIdr)}
         </span>

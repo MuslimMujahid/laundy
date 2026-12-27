@@ -25,6 +25,8 @@ export type ShopAccess = ShopScope & {
   shopName: Shop['name'];
   timeZone: Shop['timeZone'];
   operatingMode: Shop['operatingMode'];
+  /** Of the app, the papers and the messages, for everyone in the shop. */
+  language: Language;
   /** Null while customers get no WhatsApp messages. */
   whatsappSince: Shop['whatsappSince'];
   /** Whether new orders can be brought to the customer. */
@@ -35,8 +37,6 @@ export type ShopAccess = ShopScope & {
   hasOpenPickups: boolean;
   membershipId: Membership['id'];
   roles: StaffRole[];
-  /** Null if they never chose one. */
-  language: Language | null;
   /** The registered computer of a session at the shop. An owner elsewhere has none. */
   computer: Pick<ShopComputer, 'id' | 'name'> | null;
   /** Whether the session began with a code from an authenticator app. */

@@ -78,6 +78,7 @@ class FakeBackend {
       timeZone: "Asia/Jakarta",
       operatingMode: "web",
       sendsWhatsapp: false,
+      language: "en",
       offersDelivery: false,
       offersPickup: false,
       hasOpenPickups: false,
@@ -88,7 +89,6 @@ class FakeBackend {
     context: "shop",
     computerName: "Counter",
     idleMinutes: null,
-    language: null,
     secondFactor: false,
     recoveries: [],
   };

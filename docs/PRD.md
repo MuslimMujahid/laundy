@@ -226,7 +226,7 @@ A customer who agrees gets one WhatsApp message when the order is taken in, one 
 
 ### NOTA-01 · Give the customer a nota · P1 · Confirmed
 
-Every order has a nota in Indonesian to print or save as a PDF: the shop's name, address, phone number and terms, the reference, the customer's name, both times, each service with its price, the total, and whether it is paid. It fits receipt paper of 58 mm and larger, and A4. It isn't a tax invoice. An owner writes the shop's address, phone number and terms once, and may leave any of them out. See [spec 018](../specs/018_nota.md) and [spec 019](../specs/019_shop_details.md).
+Every order has a nota to print or save as a PDF: the shop's name, address, phone number and terms, the reference, the customer's name, both times, each service with its price, the total, and whether it is paid. It fits receipt paper of 58 mm and larger, and A4. It isn't a tax invoice. An owner writes the shop's address, phone number and terms once, and may leave any of them out. See [spec 018](../specs/018_nota.md) and [spec 019](../specs/019_shop_details.md).
 
 **Confirmed on 27 December 2026 by the project owner.** Two papers are printed when an order is taken in: the nota, which the customer keeps and brings back, and one for the bag. Both say "LUNAS" or "BELUM LUNAS". The paper for the bag also has the prices, but neither the phone number nor the terms. There is one bag per order for now. See [spec 020](../specs/020_pay_now_or_on_collection.md).
 
@@ -234,11 +234,17 @@ Every order has a nota in Indonesian to print or save as a PDF: the shop's name,
 
 **Open.** What the shop's terms should say. The owner writes them, and Laundy suggests nothing, because consumer law limits what a business can exclude.
 
-### LANG-01 · Use the app in English or Indonesian · P1 · Confirmed
+### LANG-01 · Use the shop in English or Indonesian · P1 · Confirmed
 
-Each person chooses the language of the app on the sign-in page or beside their own name, and keeps it on every computer. Until then it is the language of the browser. Customers always get Indonesian: the nota, the bag paper and the WhatsApp messages. See [spec 022](../specs/022_app_language.md).
+An owner chooses one language for the shop. The app of everyone who works there, the papers and the WhatsApp messages to customers are in that language. A shop starts in Indonesian. What people typed, such as names of services and the terms on the nota, isn't translated. The sign-in page has the language that the browser showed last. See [spec 028](../specs/028_shop_language.md), which replaces the choice of each person in [spec 022](../specs/022_app_language.md).
 
-**Acceptance.** Changing the language keeps what was typed. It never changes an amount, a time, a status or what someone may do.
+**Acceptance.** Changing the language keeps what was typed. It never changes an amount, a time, a status or what someone may do. Only an owner can change it, and a customer never gets the same message twice because of it.
+
+### SET-01 · Set up the shop in one place · P1 · Confirmed
+
+An owner finds everything that they set up behind one link, **Settings**: the shop, prices, promos, pickup and delivery, staff, computers and WhatsApp messages. The menu has only everyday work. Two-step sign-in is under their own name, because it is for their account. See [spec 027](../specs/027_settings_page.md).
+
+**Acceptance.** Only owners see the settings and can open them. Addresses from before lead to the same pages.
 
 ### PAY-01 · Record full payment · P0 · Confirmed
 

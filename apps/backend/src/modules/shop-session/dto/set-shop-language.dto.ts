@@ -3,7 +3,7 @@ import type { Language } from '../../../database/entities';
 
 const LANGUAGES: Language[] = ['en', 'id'];
 
-export class ChooseLanguageDto {
+export class SetShopLanguageDto {
   /** Who the page was opened by, from `GET /shop-session`. */
   @IsUUID()
   membershipId!: string;

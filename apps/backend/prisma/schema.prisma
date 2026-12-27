@@ -110,7 +110,7 @@ enum StaffRole {
   owner
 }
 
-/// In which someone reads Laundy itself. What customers read is Indonesian.
+/// In which a shop works: the app, its papers and its messages to customers.
 enum Language {
   en
   id
@@ -198,6 +198,8 @@ model Shop {
   name             String
   /// IANA time zone, such as Asia/Jakarta.
   timeZone         String
+  /// For everyone who works there, and for what its customers read.
+  language         Language           @default(id)
   /// Since when customers get WhatsApp messages. Null while none are sent.
   whatsappSince    DateTime?          @db.Timestamptz(3)
   /// Only ever increases, so a ticket reference is never reused. A recovery
@@ -254,7 +256,8 @@ model Membership {
   /// Goes up with every change of roles or activity, so a change based on an
   /// old page is refused.
   revision            Int                @default(1)
-  /// Null until they choose one. Then it is whatever their browser shows.
+  /// Not used any more: the shop has one language for everyone. It keeps what
+  /// people chose before.
   language            Language?
   createdAt           DateTime           @default(now()) @db.Timestamptz(3)
   roles               MembershipRole[]

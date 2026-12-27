@@ -28,6 +28,8 @@ export type ShopSession = {
     operatingMode: OperatingMode;
     /** Whether customers can get WhatsApp messages. */
     sendsWhatsapp: boolean;
+    /** Of the app, the papers and the messages, for everyone. */
+    language: Language;
     /** Whether new orders can be brought to the customer. */
     offersDelivery: boolean;
     /** Whether customers can ask to have their laundry fetched. */
@@ -40,8 +42,6 @@ export type ShopSession = {
   /** What that person is called. */
   staffName: string;
   roles: StaffRole[];
-  /** What they chose to read Laundy in. Null if they never did. */
-  language: Language | null;
   context: "shop" | "remote";
   /** The computer they signed in on. Null elsewhere. */
   computerName: string | null;
@@ -97,17 +97,6 @@ export async function getShopSession(): Promise<ApiResponse<ShopSession>> {
   const response = await api.get<ApiResponse<ShopSession>>("/shop-session");
 
   return response.data;
-}
-
-export type SetLanguageVariables = {
-  membershipId: string;
-  language: Language;
-};
-
-export async function setLanguage(
-  variables: SetLanguageVariables,
-): Promise<void> {
-  await api.put("/shop-session/language", variables);
 }
 
 /** Says that someone uses the computer, which keeps the session going. */

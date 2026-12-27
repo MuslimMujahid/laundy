@@ -52,7 +52,7 @@ A delivered order has the same `collection` as one that was collected, under the
 
 ## Behavior
 
-**Settings.** An owner, at the shop or elsewhere, uses the page "Home delivery" under Prices. It has the switch and the list of fees, and saves both together. A version that isn't the current one is refused with 409.
+**Settings.** An owner, at the shop or elsewhere, uses the page "Pickup and delivery" under Settings ([027](027_settings_page.md)). It has the switch and the list of fees, and saves both together. A version that isn't the current one is refused with 409.
 
 **At intake.** Staff choose "Collects at the shop" or "Home delivery". A delivery needs a phone number, an address, a planned day and time, and a fee. The planned time can't be before the promised time, when the laundry is finished. If a chosen customer had a delivery before, its address and note are filled in. The sum shows the fee.
 

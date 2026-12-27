@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { Pickup } from "@/lib/services/api/pickups/pickups.api";
 import { AddressSlip } from "./address-slip";
 
@@ -11,18 +12,18 @@ export function PickupSlip({
 }: PickupSlipProps) {
   return (
     <AddressSlip
-      title="Penjemputan"
+      title={t("Pickup slip")}
       shopName={shopName}
       reference={reference}
       customerName={customerName}
       customerPhone={customerPhone}
       address={address}
       note={note}
-      timeLabel="Dijemput"
+      timeLabel={t("Pickup on")}
       at={pickupAt}
       timeZone={timeZone}
     >
-      Tempel di tas. Ditimbang di toko.
+      {t("Attach this to the bag. It is weighed at the shop.")}
     </AddressSlip>
   );
 }

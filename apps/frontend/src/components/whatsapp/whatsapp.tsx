@@ -318,9 +318,7 @@ function Examples({ examples, offersDelivery }: ExamplesProps) {
         ).map(([title, text]) => (
           <figure key={title} className="soft-card p-4 sm:p-6">
             <figcaption className="mb-3 font-semibold">{title}</figcaption>
-            <p lang="id" className="break-words whitespace-pre-line">
-              {withBold(text)}
-            </p>
+            <p className="break-words whitespace-pre-line">{withBold(text)}</p>
           </figure>
         ))}
       </div>
