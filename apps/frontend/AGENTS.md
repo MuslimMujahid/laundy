@@ -1,6 +1,6 @@
 # Frontend guidelines
 
-TanStack Start on Vite, with Tailwind CSS 4, shadcn/ui on Base UI, and TanStack Query and Form. To call the backend, use the `add-api-query` skill. To build a form, use the `add-form` skill.
+TanStack Start on Vite, with Tailwind CSS 4, shadcn/ui on Base UI, and TanStack Query and Form. To call the backend, use the `add-api-query` skill. To build a form, use the `add-form` skill. To change anything a user sees, use the `handling-ui-changes` skill first, however small the change is.
 
 ## Where things go
 
