@@ -18,7 +18,7 @@ function frontendUrl(config: Record<string, unknown>): unknown {
 
 describe('validateEnvironment', () => {
   it('uses the local frontend port when FRONTEND_URL is unset or empty', () => {
-    expect(frontendUrl({})).toBe('http://localhost:3000');
+    expect(frontendUrl({})).toBe('http://localhost:3030');
 
     expect(frontendUrl({ FRONTEND_PORT: '4000', FRONTEND_URL: '' })).toBe(
       'http://localhost:4000',

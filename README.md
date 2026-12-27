@@ -50,12 +50,12 @@ Shared variables are prefixed with the app that owns the value (`FRONTEND_*` or 
 
 | Variable                    | Default                           | Consumed by                                       |
 | --------------------------- | --------------------------------- | ------------------------------------------------- |
-| `FRONTEND_PORT`             | `3000`                            | Frontend dev server; default for `FRONTEND_URL`   |
+| `FRONTEND_PORT`             | `3030`                            | Frontend dev server; default for `FRONTEND_URL`   |
 | `FRONTEND_URL`              | `http://localhost:$FRONTEND_PORT` | Origin the backend accepts browser requests from  |
 | `BACKEND_PORT`              | `5000`                            | Backend listen port                               |
 | `VITE_API_URL`              | `http://localhost:5000`           | Frontend API client                               |
 | `BACKEND_DB_HOST`           | `localhost`                       | Backend database connection                       |
-| `BACKEND_DB_PORT`           | `5432`                            | Backend database connection; compose port mapping |
+| `BACKEND_DB_PORT`           | `5435`                            | Backend database connection; compose port mapping |
 | `BACKEND_DB_USER`           | `postgres`                        | Backend database connection; compose              |
 | `BACKEND_DB_PASSWORD`       | `postgres`                        | Backend database connection; compose              |
 | `BACKEND_DB_NAME`           | `app`                             | Backend database connection; compose              |
@@ -67,7 +67,7 @@ Shared variables are prefixed with the app that owns the value (`FRONTEND_*` or 
 | `BACKEND_WHATSAPP_USER`     | none                              | GOWA, needed with the URL; compose                |
 | `BACKEND_WHATSAPP_PASSWORD` | none                              | GOWA, needed with the URL; compose                |
 
-If `FRONTEND_PORT` changes, update the `--port` flag in `apps/frontend/package.json`'s `dev` script to match.
+If `FRONTEND_PORT` changes, update `server.port` in `apps/frontend/vite.config.ts` to match.
 
 Environment symlinks require a Unix-like shell. On Windows, enable Developer Mode or use an elevated terminal.
 
@@ -107,7 +107,7 @@ Run the development servers for both applications:
 bun run dev
 ```
 
-Open the frontend at [http://localhost:3000](http://localhost:3000). The backend listens on [http://localhost:5000](http://localhost:5000).
+Open the frontend at [http://localhost:3030](http://localhost:3030). The backend listens on [http://localhost:5000](http://localhost:5000).
 
 ## Trying ticket intake
 
@@ -119,7 +119,7 @@ TRIAL_PASSWORD=... bun run --cwd apps/backend trial:seed
 
 The script refuses to run when `NODE_ENV` is `production`.
 
-Shop data opens only on a [registered computer](specs/010_real_sessions.md), so register your browser first at [http://localhost:3000](http://localhost:3000):
+Shop data opens only on a [registered computer](specs/010_real_sessions.md), so register your browser first at [http://localhost:3030](http://localhost:3030):
 
 1. Sign in as `owner-a@trial.example` and set up two-step sign-in. You need an authenticator app on your phone. If the page says that you can't set it up now, the password is more than a day old: run `bun run --cwd apps/backend shop:owner-link owner-a@trial.example` and choose a new one.
 2. Open Computers, register this computer, and sign out.
@@ -185,7 +185,7 @@ docker compose --env-file .env -f docker/docker-compose.prod.yml up -d --build
 
 The photos are in the `s3-data` volume of that stack. Set `BACKEND_S3_SECRET_KEY` to a random value, such as from `openssl rand -hex 32`. Only the server itself can reach the storage, at the port `BACKEND_S3_PORT` (7072 by default), so that the backup works. Payments without a photo keep working while the storage is down. The camera only works over HTTPS.
 
-`VITE_API_URL` is inlined into the frontend bundle at build time, so the compose file passes it as a build argument; changing it requires a rebuild of the frontend image. To check that a running frontend serves its page, scripts, styles, and fonts, run `scripts/smoke-frontend.sh http://localhost:3000`. To check that a running backend can set up a shop and let its owner sign in and start on two-step sign-in, run `scripts/smoke-backend.sh http://localhost:5000 http://localhost:3000 <container>`, with `FRONTEND_URL` as the second value. It leaves a test shop in the database, so don't run it against real data. The backend reads its configuration (`BACKEND_PORT`, `FRONTEND_PORT`) from the container environment at runtime.
+`VITE_API_URL` is inlined into the frontend bundle at build time, so the compose file passes it as a build argument; changing it requires a rebuild of the frontend image. To check that a running frontend serves its page, scripts, styles, and fonts, run `scripts/smoke-frontend.sh http://localhost:3030`. To check that a running backend can set up a shop and let its owner sign in and start on two-step sign-in, run `scripts/smoke-backend.sh http://localhost:5000 http://localhost:3030 <container>`, with `FRONTEND_URL` as the second value. It leaves a test shop in the database, so don't run it against real data. The backend reads its configuration (`BACKEND_PORT`, `FRONTEND_PORT`) from the container environment at runtime.
 
 The backend image doesn't apply database migrations. Before you start a new version, run them from the repository, with `BACKEND_DB_*` pointing at the production database. Sign-in fails on a database without the tables:
 

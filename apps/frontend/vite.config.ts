@@ -4,7 +4,10 @@ import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  server: { port: 3000 },
+  // The backend only accepts this address, so another free port wouldn't do.
+  // Not 3000: whatever else ran there may have left a service worker in the
+  // browser, which answers with its own old copies of our files.
+  server: { port: 3030, strictPort: true },
   resolve: { tsconfigPaths: true },
   plugins: [
     tanstackStart({ srcDirectory: "src" }),

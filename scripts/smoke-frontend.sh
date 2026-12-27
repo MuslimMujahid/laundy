@@ -4,7 +4,7 @@
 #   scripts/smoke-frontend.sh [base-url]
 set -euo pipefail
 
-base="${1:-http://localhost:3000}"
+base="${1:-http://localhost:3030}"
 
 fetch() {
   curl --fail --silent --show-error --max-time 10 "$base$1"

@@ -28,7 +28,7 @@ jobs:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: app
         ports:
-          - 5432:5432
+          - 5435:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d app"
           --health-interval 5s
@@ -117,7 +117,7 @@ jobs:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: app
         ports:
-          - 5432:5432
+          - 5435:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d app"
           --health-interval 5s

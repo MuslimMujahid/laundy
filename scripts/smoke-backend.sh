@@ -6,7 +6,7 @@
 set -euo pipefail
 
 base="${1:-http://localhost:5000}"
-origin="${2:-http://localhost:3000}"
+origin="${2:-http://localhost:3030}"
 container="${3:-backend}"
 email="smoke-$(date +%s)-$RANDOM@example.com"
 password="$RANDOM-smoke-password"

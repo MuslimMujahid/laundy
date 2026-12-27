@@ -93,7 +93,7 @@ export function validateEnvironment(
   config: Record<string, unknown>,
 ): Record<string, unknown> {
   const backendPort = parsePort(config, 'BACKEND_PORT', 5000);
-  const frontendPort = parsePort(config, 'FRONTEND_PORT', 3000);
+  const frontendPort = parsePort(config, 'FRONTEND_PORT', 3030);
   const authUrl = config.BACKEND_AUTH_URL;
 
   return {
