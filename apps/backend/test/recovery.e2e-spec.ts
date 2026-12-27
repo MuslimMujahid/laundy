@@ -14,6 +14,7 @@ import { SetUpShopService } from '../src/modules/staff/services';
 import { RESTORE_MARK } from '../src/shared/recovery';
 import { codeFrom } from './authenticator';
 import { sessionSteps } from './session-steps';
+import { deliverySteps } from './delivery-steps';
 import {
   exampleOrder,
   PASSWORD,
@@ -42,9 +43,13 @@ describe('Recovery after a restore (e2e)', () => {
 
   const context = useShopApp();
   const { signInStaff, createShop, save } = context;
-  const { openShop, setUp, sendWork, collect, reload } = ticketSteps(context);
+
+  const { openShop, setUp, sendWork, collect, reload, finishDirectly, pay } =
+    ticketSteps(context);
+
   const sessions = sessionSteps(context);
   const people = staffSteps(context);
+  const deliveries = deliverySteps(context);
 
   afterAll(() => dropDatabase(OWN_DATABASE));
 
@@ -859,6 +864,54 @@ describe('Recovery after a restore (e2e)', () => {
       ).resolves.toEqual([]);
 
       await expectRefusal(collect(staff, checked), 409, 'ALREADY_COLLECTED');
+    });
+
+    it('025 D16: knows an order that was out at the backup', async () => {
+      const arrived = await deliveries.readyToLeave();
+      const { shop } = arrived;
+
+      const second = await save(
+        arrived.staff,
+        deliveries.orderTo(shop, arrived.near),
+      );
+
+      await finishDirectly(second, []);
+      await pay(arrived.staff, second);
+
+      const out = await deliveries.depart(arrived.staff, arrived.ticket);
+      const stillOut = await deliveries.depart(arrived.staff, second);
+      const { staff, owner } = await recover(shop);
+
+      await expectRefusal(
+        deliveries.sendResult(staff, out),
+        409,
+        'NOT_CHECKED',
+      );
+
+      const actionId = randomUUID();
+
+      await expect(
+        check(owner, out, 'handed_over', actionId),
+      ).resolves.toMatchObject({
+        status: 'collected',
+        outAt: null,
+        payment: out.payment,
+        collection: { actionId },
+        trips: [
+          { outcome: { actionId, result: 'delivered', receivedBy: null } },
+        ],
+      });
+
+      await expect(
+        check(owner, stillOut, 'as_recorded'),
+      ).resolves.toMatchObject({
+        status: 'out_for_delivery',
+        outAt: stillOut.outAt,
+      });
+
+      await expect(deliveries.endTrip(staff, stillOut)).resolves.toMatchObject({
+        status: 'collected',
+      });
     });
 
     it('A10: keeps the payment and ready time from the backup', async () => {

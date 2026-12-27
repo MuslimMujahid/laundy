@@ -82,6 +82,11 @@ const READY: Ticket = {
   revision: 1,
   corrections: [],
   discount: null,
+  delivery: null,
+  fee: null,
+  deliveryChanges: [],
+  trips: [],
+  outAt: null,
   cancellation: null,
   recovery: null,
   checks: [],
@@ -231,7 +236,12 @@ async function openTicket({
           canChangeProgress={canChangeProgress}
           isCounterStaff={isCounterStaff}
           isOwnerAtShop={false}
-          shop={{ id: "shop-a", name: "Melati", operatingMode }}
+          shop={{
+            id: "shop-a",
+            name: "Melati",
+            operatingMode,
+            offersDelivery: false,
+          }}
         />,
       )}
     </QueryClientProvider>,

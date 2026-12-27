@@ -70,6 +70,11 @@ const READY: Ticket = {
   revision: 1,
   corrections: [],
   discount: null,
+  delivery: null,
+  fee: null,
+  deliveryChanges: [],
+  trips: [],
+  outAt: null,
   cancellation: null,
   recovery: null,
   checks: [],
@@ -226,7 +231,12 @@ async function openTicket({
           canChangeProgress={false}
           isCounterStaff={isCounterStaff}
           isOwnerAtShop={isOwnerAtShop}
-          shop={{ id: "shop-a", name: "Melati", operatingMode }}
+          shop={{
+            id: "shop-a",
+            name: "Melati",
+            operatingMode,
+            offersDelivery: false,
+          }}
         />,
       )}
     </QueryClientProvider>,
@@ -397,7 +407,12 @@ describe("putting a ticket on hold", () => {
 
   it("is shown to people who can't change it", async () => {
     backend.ticket = withHolds(LOST);
-    await openTicket({ ...OWNER, operatingMode: "hybrid" });
+
+    await openTicket({
+      ...OWNER,
+      operatingMode: "hybrid",
+    });
+
     screen.getByText(ON_HOLD);
     expect(within(section()).queryAllByRole("button")).toEqual([]);
   });

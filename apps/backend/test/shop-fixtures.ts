@@ -11,6 +11,7 @@ import {
   type TrialShop,
 } from '../scripts/trial-shop';
 import type {
+  CustomerCheck,
   HoldKind,
   HoldProof,
   LineChangeKind,
@@ -21,6 +22,7 @@ import type {
   PaymentMethod,
   StaffRole,
   TicketCheckResult,
+  TripResult,
 } from '../src/generated/prisma/client';
 import type { Auth } from '../src/infra/auth';
 import { PrismaService } from '../src/infra/prisma';
@@ -42,9 +44,10 @@ export type TicketBody = {
   promisedAt: string;
   timeZone: string;
   totalIdr: number;
-  status: LineProgress | 'collected' | 'cancelled';
+  status: LineProgress | 'out_for_delivery' | 'collected' | 'cancelled';
   revision: number;
   readyAt: string | null;
+  outAt: string | null;
   lines: {
     id: string;
     label: string;
@@ -56,6 +59,32 @@ export type TicketBody = {
     completedAt: string | null;
   }[];
   discount: { amountIdr: number; promo: PromoBody } | null;
+  delivery: DeliveryBody | null;
+  fee: FeeBody | null;
+  deliveryChanges: {
+    actionId: string;
+    revision: number;
+    before: DeliveryTermsBody;
+    after: DeliveryTermsBody;
+    checkedBy: CustomerCheck | null;
+    addedPhone: string | null;
+    staffName: string;
+    changedAt: string;
+  }[];
+  trips: {
+    actionId: string;
+    courierName: string;
+    staffName: string;
+    departedAt: string;
+    outcome: {
+      actionId: string;
+      result: TripResult;
+      receivedBy: string | null;
+      returnReason: string | null;
+      staffName: string;
+      endedAt: string;
+    } | null;
+  }[];
   changes: {
     actionId: string;
     lineId: string;
@@ -130,6 +159,16 @@ export type TicketBody = {
     sentAt?: string;
     reason?: string;
   }[];
+};
+
+export type FeeBody = { id: string; name: string; amountIdr: number };
+
+type DeliveryBody = { address: string; note: string | null; deliverAt: string };
+
+type DeliveryTermsBody = {
+  delivery: DeliveryBody | null;
+  fee: FeeBody | null;
+  totalIdr: number;
 };
 
 type TicketDetailsBody = {

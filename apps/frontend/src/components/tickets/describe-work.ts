@@ -46,6 +46,8 @@ export function describeWork(
       return withTime(t("Cancelled"), cancelledAt);
     case "collected":
       return withTime(t("Collected"), collectedAt);
+    case "out_for_delivery":
+      return t("On its way");
     case "ready":
       return withTime(readyAt ? t("Ready since") : t("Ready"), readyAt);
     case "received":

@@ -42,6 +42,7 @@ export function TicketDesk({ list, reference, session }: TicketDeskProps) {
           membershipId={membershipId}
           timeZone={shop.timeZone}
           recoveries={recoveries}
+          offersDelivery={shop.offersDelivery}
         />
       </div>
 

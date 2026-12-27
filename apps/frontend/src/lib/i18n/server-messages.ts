@@ -115,6 +115,42 @@ export const serverMessages: Record<string, string> = {
   "This action ID was already used for something else":
     "Permintaan ini sudah dipakai untuk hal lain",
 
+  // Home delivery
+  "The shop doesn't offer home delivery for this fee now":
+    "Toko sekarang tidak mengantar dengan ongkos ini",
+  "The delivery settings have changed since this page showed them":
+    "Pengaturan pengantaran sudah berubah sejak halaman ini dibuka",
+  "Home delivery needs at least one fee":
+    "Antar ke rumah perlu paling sedikit satu ongkos",
+  "Two fees have the same name": "Ada dua ongkos dengan nama yang sama",
+  "This ticket is on its way to the customer":
+    "Pesanan ini sedang diantar ke pelanggan",
+  "This ticket is for delivery. Change it to collection first":
+    "Pesanan ini akan diantar. Ubah dulu menjadi diambil di toko",
+  "The customer collects this ticket at the shop":
+    "Pelanggan mengambil pesanan ini di toko",
+  "This ticket has been paid, so its total stays":
+    "Pesanan ini sudah dibayar, jadi totalnya tetap",
+  "This changes nothing about the delivery":
+    "Ini tidak mengubah apa pun pada pengantaran",
+  "The planned time must be later than now":
+    "Rencana antar harus setelah sekarang",
+  "The laundry is only finished at the promised time":
+    "Cucian baru selesai pada waktu yang dijanjikan",
+  "A number is only added to a ticket without one, for a delivery":
+    "Nomor hanya ditambahkan ke pesanan yang belum punya nomor, untuk pengantaran",
+  "A delivery needs a phone number": "Pengantaran perlu nomor telepon",
+  "Make sure that the address is the customer’s":
+    "Pastikan alamat ini memang dari pelanggan",
+  "Either someone of the shop takes it, or someone else":
+    "Pilih karyawan toko atau orang lain, tidak keduanya",
+  "Nobody at this shop has this membership":
+    "Orang ini tidak bekerja di toko ini",
+  "This ticket has no such trip": "Pesanan ini tidak punya pengantaran itu",
+  "This ticket has already been handed over": "Pesanan ini sudah diserahkan",
+  "Someone has already recorded how this trip ended":
+    "Orang lain sudah mencatat hasil pengantaran ini",
+
   // Photos and WhatsApp
   "The photo isn't a JPEG picture, or it is too large":
     "Fotonya bukan gambar JPEG, atau terlalu besar",

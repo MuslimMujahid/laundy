@@ -11,6 +11,7 @@ import { whyNoDiscount } from "@/lib/utils/promo";
 import { shopTimeToInstant } from "@/lib/utils/shop-time";
 import { toWhatsappNumber } from "@/lib/utils/whatsapp-number";
 import type { PaymentDraft } from "./payment-time";
+import { addDeliveryIssues, type DeliveryDraft } from "./delivery-draft";
 import { priceOrder } from "./priced-order";
 
 export type IntakeInput = {
@@ -24,6 +25,7 @@ export type IntakeInput = {
   quantities: Record<string, string>;
   /** Empty for no promo. One that can't be given any more counts as none. */
   promoId: string;
+  delivery: DeliveryDraft;
   payment: PaymentDraft;
 };
 
@@ -106,6 +108,13 @@ export function createIntakeSchema({
       promisedAt: z.string(),
       quantities: z.record(z.string(), z.string()),
       promoId: z.string(),
+      delivery: z.object({
+        how: z.enum(["collect", "deliver"]),
+        address: z.string(),
+        note: z.string(),
+        deliverAt: z.string(),
+        feeId: z.string(),
+      }),
       payment: z.object({
         when: z.enum(["now", "later"]).nullable(),
         method: z.enum(PAYMENT_METHODS).nullable(),
@@ -114,7 +123,10 @@ export function createIntakeSchema({
       }),
     })
     .superRefine((input, context) => {
-      const { promisedAt, quantities, payment, ...rest } = input;
+      const { promisedAt, quantities, payment, delivery, ...rest } = input;
+
+      const isDelivery =
+        delivery.how === "deliver" && rates.deliveryFees !== null;
 
       if (rest.whatsappUpdates && !toWhatsappNumber(rest.customerPhone)) {
         context.addIssue({
@@ -124,9 +136,23 @@ export function createIntakeSchema({
             "Enter a mobile number for WhatsApp, such as 0812 3456 7890, or untick the messages",
           ),
         });
+      } else if (isDelivery && !rest.customerPhone) {
+        context.addIssue({
+          code: "custom",
+          path: ["customerPhone"],
+          message: textKey("Enter a phone number for the delivery"),
+        });
       }
 
       addPromiseIssue(context, promisedAt, timeZone);
+
+      if (isDelivery) {
+        addDeliveryIssues(context, delivery, {
+          fees: rates.deliveryFees,
+          timeZone,
+          finishedAt: shopTimeToInstant(promisedAt, timeZone),
+        });
+      }
 
       const ordered = rates.services.filter(({ serviceId }) =>
         quantities[serviceId]?.trim(),

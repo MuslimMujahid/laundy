@@ -6,6 +6,7 @@ import { reportQueryOptions } from "@/lib/services/api/reports/reports.queries";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { MoneyChart } from "./money-chart";
 import { PeriodNav } from "./period-nav";
+import { ReportDeliveries } from "./report-deliveries";
 import { ReportMoney } from "./report-money";
 import { ReportNotes } from "./report-notes";
 import { ReportOrders } from "./report-orders";
@@ -53,6 +54,12 @@ export function Reports({ session, search }: ReportsProps) {
             promises={report.promises}
             timeZone={shop.timeZone}
             isAtShop={isAtShop}
+          />
+          <ReportDeliveries
+            deliveries={report.deliveries}
+            timeZone={shop.timeZone}
+            isAtShop={isAtShop}
+            isOffered={shop.offersDelivery}
           />
           <ReportNotes
             notes={report.notes}

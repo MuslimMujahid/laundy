@@ -18,9 +18,12 @@ export function toListedTicket(ticket: TicketSummary, now: Date) {
     readyAt: ticket.readyAt,
     collectedAt: ticket.collectedAt,
     cancelledAt: ticket.cancelledAt,
+    /** Null if the customer collects it at the shop. */
+    deliverAt: ticket.deliverAt,
     status: ticketStatus(ticket.lines, {
       isCollected: ticket.collectedAt !== null,
       isCancelled,
+      isOut: ticket.outAt !== null,
     }),
     /** The laundry must not be handed over until the owner has settled it. */
     isOnHold: !isCancelled && ticket.openHoldCount > 0,
@@ -29,6 +32,12 @@ export function toListedTicket(ticket: TicketSummary, now: Date) {
     /** Late only once the promise has passed, and never when ready. */
     isOverdue:
       !isCancelled && ticket.readyAt === null && ticket.promisedAt < now,
+    /** Not with the customer yet, though it should be. */
+    isLateForDelivery:
+      !isCancelled &&
+      ticket.collectedAt === null &&
+      ticket.deliverAt !== null &&
+      ticket.deliverAt < now,
     /** The customer expects a message that it is ready, but got none. */
     needsCall: isWaitingForCall(ticket, now),
     unfinishedServices: ticket.lines
@@ -55,9 +64,11 @@ export function toOverviewTicket(ticket: TicketSummary, now: Date) {
     promisedAt,
     timeZone,
     readyAt,
+    deliverAt,
     status,
     isOnHold,
     isUnchecked,
+    isLateForDelivery,
     unfinishedServices,
   } = toListedTicket(ticket, now);
 
@@ -66,9 +77,11 @@ export function toOverviewTicket(ticket: TicketSummary, now: Date) {
     promisedAt,
     timeZone,
     readyAt,
+    deliverAt,
     status,
     isOnHold,
     isUnchecked,
+    isLateForDelivery,
     unfinishedServices,
   };
 }

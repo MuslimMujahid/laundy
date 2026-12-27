@@ -3,12 +3,16 @@ import type {
   ApiListResponse,
   ApiResponse,
 } from "@/lib/services/api/api.types";
+import type { DeliveryFee } from "@/lib/services/api/delivery/delivery.api";
 import type { Promo } from "@/lib/services/api/promos/promos.api";
 import type { Recovery, ServiceUnit } from "@/lib/services/api/shop/shop.api";
 
 export type LineProgress = "received" | "in_progress" | "ready";
-/** Collected or cancelled for good, or else how far the services are. */
-export type TicketStatus = LineProgress | "collected" | "cancelled";
+/**
+ * How far the services are, until it leaves. Collected also means delivered.
+ */
+export type TicketStatus =
+  LineProgress | "out_for_delivery" | "collected" | "cancelled";
 
 export type LineChangeKind = "start" | "finish" | "reopen";
 
@@ -142,7 +146,7 @@ export type TicketCheck = Recovery & {
 
 /** A WhatsApp message to the customer. */
 export type TicketMessage = {
-  kind: "received" | "ready" | "paid";
+  kind: "received" | "ready" | "on_the_way" | "paid";
   /** Digits with the country code. */
   phone: string;
 } & (
@@ -157,6 +161,60 @@ export type TicketMessage = {
  */
 export type Discount = { amountIdr: number; promo: Promo };
 
+/** Where an order goes, and when. The phone number is the customer's. */
+export type Delivery = {
+  address: string;
+  /** How to find it. */
+  note: string | null;
+  deliverAt: string;
+};
+
+export type DeliveryTerms = {
+  /** Null if the customer collects the order. */
+  delivery: Delivery | null;
+  fee: DeliveryFee | null;
+  totalIdr: number;
+};
+
+/** What staff changed about a delivery after intake. */
+export type DeliveryChange = {
+  actionId: string;
+  /** The ticket's revision after this change. */
+  revision: number;
+  before: DeliveryTerms;
+  after: DeliveryTerms;
+  /** How staff knew that a new address is the customer's. */
+  checkedBy: "phone_call" | "ticket_shown" | null;
+  /** The number that staff added to an order without one. */
+  addedPhone: string | null;
+  staffName: string;
+  changedAt: string;
+};
+
+export type TripResult = "delivered" | "brought_back";
+
+/** How a trip ended. */
+export type TripOutcome = {
+  actionId: string;
+  result: TripResult;
+  /** Null if it was brought back, or if only a check found out about it. */
+  receivedBy: string | null;
+  /** Why it was brought back, or else null. */
+  returnReason: string | null;
+  staffName: string;
+  endedAt: string;
+};
+
+/** One departure. Known by the action that recorded it. */
+export type DeliveryTrip = {
+  actionId: string;
+  courierName: string;
+  staffName: string;
+  departedAt: string;
+  /** Null while it is out. */
+  outcome: TripOutcome | null;
+};
+
 export type Ticket = {
   id: string;
   reference: string;
@@ -165,13 +223,23 @@ export type Ticket = {
   intakeAt: string;
   promisedAt: string;
   timeZone: string;
-  /** What the customer pays: the services minus the discount. */
+  /** What the customer pays: the services minus the discount plus the fee. */
   totalIdr: number;
   discount: Discount | null;
+  /** Null if the customer collects the order. */
+  delivery: Delivery | null;
+  /** A paid order keeps it, also if the customer collects it after all. */
+  fee: DeliveryFee | null;
+  /** Newest first. */
+  deliveryChanges: DeliveryChange[];
+  /** Newest first. */
+  trips: DeliveryTrip[];
   status: TicketStatus;
-  /** Goes up with every correction. */
+  /** Goes up with every correction, and every change to the delivery. */
   revision: number;
   readyAt: string | null;
+  /** Since when it is on its way. Null while it isn't. */
+  outAt: string | null;
   lines: TicketLine[];
   /** Newest first. */
   changes: LineChange[];
@@ -197,6 +265,7 @@ export const TICKET_LISTS = [
   "unfinished",
   "overdue",
   "awaiting-collection",
+  "deliveries",
   "unchecked",
 ] as const;
 
@@ -215,6 +284,8 @@ export type ListedTicket = Pick<
   | "totalIdr"
 > & {
   isPaid: boolean;
+  /** Null if the customer collects it. */
+  deliverAt: string | null;
   collectedAt: string | null;
   cancelledAt: string | null;
   /** The laundry must not be handed over until the owner has settled it. */
@@ -223,6 +294,8 @@ export type ListedTicket = Pick<
   isUnchecked: boolean;
   /** Judged by the server's clock when it answered. */
   isOverdue: boolean;
+  /** Whether the customer should have had it by now. Judged the same way. */
+  isLateForDelivery: boolean;
   /** The customer expects a message that it is ready, but got none. */
   needsCall: boolean;
   unfinishedServices: string[];
@@ -234,6 +307,12 @@ export type TicketAction = {
   actionId: string;
   kind: string;
   ticket: Ticket;
+};
+
+/** What staff filled in. */
+export type DeliveryInput = Pick<Delivery, "address" | "deliverAt"> & {
+  note?: string;
+  feeId: string;
 };
 
 export type CreateTicketVariables = {
@@ -248,6 +327,8 @@ export type CreateTicketVariables = {
   promisedAt: string;
   lines: { serviceId: string; quantity: number }[];
   promoId?: string;
+  /** Left out if the customer collects the order. */
+  delivery?: DeliveryInput;
   /** Left out if the customer pays on collection. */
   payment?: { amountIdr: number } & PaymentEvidence;
 };
@@ -322,6 +403,29 @@ export type CorrectTicketVariables = Omit<
     lines: { lineId: string; quantity: number }[];
   };
 
+export type ChangeDeliveryVariables = ConfirmCollectionVariables & {
+  /** The revision that staff saw. The backend refuses an older one. */
+  expectedRevision: number;
+  /** Null if the customer collects the order. */
+  delivery: DeliveryInput | null;
+  /** Only for a ticket without a phone number. */
+  customerPhone?: string;
+  /** Staff made sure that a new address comes from the customer. */
+  isConfirmed?: boolean;
+};
+
+export type DepartVariables = ConfirmCollectionVariables & {
+  expectedRevision: number;
+} & ({ courierId: string } | { courierName: string });
+
+export type EndTripVariables = ConfirmCollectionVariables & {
+  /** The action that recorded the departure. */
+  tripId: string;
+} & (
+    | { result: "delivered"; receivedBy: string }
+    | { result: "brought_back"; reason: string }
+  );
+
 /** `isRepeat` is true if an earlier request with this action ID counted. */
 export type ConfirmedCollection = Ticket & { isRepeat: boolean };
 
@@ -370,6 +474,43 @@ export async function confirmCollection({
 }: ConfirmCollectionVariables): Promise<ApiResponse<ConfirmedCollection>> {
   const response = await api.post<ApiResponse<ConfirmedCollection>>(
     `/tickets/${ticketId}/collection`,
+    body,
+  );
+
+  return response.data;
+}
+
+export async function changeDelivery({
+  ticketId,
+  ...body
+}: ChangeDeliveryVariables): Promise<ApiResponse<Ticket>> {
+  const response = await api.post<ApiResponse<Ticket>>(
+    `/tickets/${ticketId}/delivery`,
+    body,
+  );
+
+  return response.data;
+}
+
+export async function depart({
+  ticketId,
+  ...body
+}: DepartVariables): Promise<ApiResponse<ConfirmedCollection>> {
+  const response = await api.post<ApiResponse<ConfirmedCollection>>(
+    `/tickets/${ticketId}/trips`,
+    body,
+  );
+
+  return response.data;
+}
+
+export async function endTrip({
+  ticketId,
+  tripId,
+  ...body
+}: EndTripVariables): Promise<ApiResponse<Ticket>> {
+  const response = await api.post<ApiResponse<Ticket>>(
+    `/tickets/${ticketId}/trips/${tripId}/result`,
     body,
   );
 

@@ -2,7 +2,7 @@ import { SoapBubbles } from "@/components/brand/soap-bubbles";
 import { t } from "@/lib/i18n";
 import type { ServiceUnit } from "@/lib/services/api/shop/shop.api";
 import { formatQuantity, formatRupiah } from "@/lib/utils/pricing";
-import type { Adjustment } from "./priced-order";
+import { describeAdjustment, type Adjustment } from "./priced-order";
 
 export type SummaryLine = {
   id: string;
@@ -28,11 +28,16 @@ export function SummaryLines({ lines, adjustments }: SummaryLinesProps) {
           </span>
         </li>
       ))}
-      {adjustments.map(({ id, label, amountIdr }) => (
-        <li key={id} className="flex items-baseline justify-between gap-4">
-          <span className="min-w-0 break-words">{label}</span>
+      {adjustments.map((adjustment) => (
+        <li
+          key={adjustment.kind}
+          className="flex items-baseline justify-between gap-4"
+        >
+          <span className="min-w-0 break-words">
+            {describeAdjustment(adjustment)}
+          </span>
           <span className="font-semibold whitespace-nowrap tabular-nums">
-            {formatRupiah(amountIdr)}
+            {formatRupiah(adjustment.amountIdr)}
           </span>
         </li>
       ))}
@@ -44,6 +49,8 @@ type OrderSummaryProps = SummaryLinesProps & {
   customerName: string;
   /** Such as "tomorrow, 17:00", or null while there is none. */
   promise: string | null;
+  /** The same for the delivery. Undefined if the customer collects it. */
+  delivery?: string | null;
   totalIdr: number;
 };
 
@@ -54,6 +61,7 @@ type OrderSummaryProps = SummaryLinesProps & {
 export function OrderSummary({
   customerName,
   promise,
+  delivery,
   lines,
   adjustments,
   totalIdr,
@@ -69,10 +77,24 @@ export function OrderSummary({
           ? t("No promise yet")
           : t("Promised for {time}", { time: promise })}
       </p>
-      {adjustments.map(({ id, label, amountIdr }) => (
-        <p key={id} className="order-last flex justify-between gap-4 lg:hidden">
-          <span className="min-w-0 break-words">{label}</span>
-          <span className="whitespace-nowrap">{formatRupiah(amountIdr)}</span>
+      {delivery === undefined ? null : (
+        <p className="order-last lg:order-none lg:text-lg">
+          {delivery === null
+            ? t("No delivery time yet")
+            : t("Delivery {time}", { time: delivery })}
+        </p>
+      )}
+      {adjustments.map((adjustment) => (
+        <p
+          key={adjustment.kind}
+          className="order-last flex justify-between gap-4 lg:hidden"
+        >
+          <span className="min-w-0 break-words">
+            {describeAdjustment(adjustment)}
+          </span>
+          <span className="whitespace-nowrap">
+            {formatRupiah(adjustment.amountIdr)}
+          </span>
         </p>
       ))}
       <div className="my-6 hidden border-y border-tag-line py-4 lg:block">

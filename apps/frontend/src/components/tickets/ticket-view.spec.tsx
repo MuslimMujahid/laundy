@@ -65,6 +65,11 @@ function ticketWith(
     revision: 1,
     corrections: [],
     discount: null,
+    delivery: null,
+    fee: null,
+    deliveryChanges: [],
+    trips: [],
+    outAt: null,
     cancellation: null,
     recovery: null,
     checks: [],
@@ -186,7 +191,12 @@ async function openTicket(canChangeProgress = true, reference = "W-0001") {
           canChangeProgress={canChangeProgress}
           isCounterStaff={false}
           isOwnerAtShop={false}
-          shop={{ id: "shop-a", name: "Melati", operatingMode: "web" }}
+          shop={{
+            id: "shop-a",
+            name: "Melati",
+            operatingMode: "web",
+            offersDelivery: false,
+          }}
         />,
       )}
     </QueryClientProvider>,
@@ -493,6 +503,7 @@ describe("a change without a reply", () => {
         unfinished: 1,
         overdue: 0,
         "awaiting-collection": 0,
+        deliveries: 0,
         unchecked: 0,
       },
     });

@@ -32,6 +32,11 @@ const SESSION_FIELDS = {
               timeZone: true,
               operatingMode: true,
               whatsappSince: true,
+              deliverySettings: {
+                select: { offersDelivery: true },
+                orderBy: { version: 'desc' },
+                take: 1,
+              },
             },
           },
           roles: { select: { role: true } },
@@ -95,6 +100,8 @@ export async function findShopAccess(
     timeZone: membership.shop.timeZone,
     operatingMode: membership.shop.operatingMode,
     whatsappSince: membership.shop.whatsappSince,
+    offersDelivery:
+      membership.shop.deliverySettings[0]?.offersDelivery ?? false,
     membershipId: membership.id,
     roles: membership.roles.map(({ role }) => role),
     language: membership.language,

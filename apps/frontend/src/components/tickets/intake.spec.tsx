@@ -28,6 +28,7 @@ const SHOP = {
   timeZone: "Asia/Jakarta",
   operatingMode: "web",
   sendsWhatsapp: false,
+  offersDelivery: false,
 } as const;
 
 const SAVE = "Save and print";
@@ -68,6 +69,7 @@ function rates(version: number, washing: number): Reply {
       data: {
         version,
         promos: [],
+        deliveryFees: null,
         services: [
           {
             serviceId: "bed",

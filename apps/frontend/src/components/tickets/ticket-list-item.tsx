@@ -92,12 +92,28 @@ export function TicketListItem({ ticket, now, found }: TicketListItemProps) {
   );
 }
 
+/** What the customer expects next: finished laundry, or its delivery. */
+function getNextMoment({
+  status,
+  promisedAt,
+  isOverdue,
+  deliverAt,
+  isLateForDelivery,
+}: ListedTicket) {
+  const isFinished = status === "ready" || status === "out_for_delivery";
+
+  return deliverAt !== null && (isFinished || isLateForDelivery)
+    ? { at: deliverAt, isLate: isLateForDelivery, label: t("Planned") }
+    : { at: promisedAt, isLate: isOverdue, label: t("Promised") };
+}
+
 /** When the customer comes, or how late the shop is. */
 function Promise({ ticket, now }: { ticket: ListedTicket; now: number }) {
-  const { promisedAt, timeZone, isOverdue } = ticket;
+  const { timeZone } = ticket;
+  const { at: promisedAt, isLate, label } = getNextMoment(ticket);
   const promisedMs = Date.parse(promisedAt);
 
-  if (isOverdue) {
+  if (isLate) {
     return (
       <span className="text-right font-semibold whitespace-nowrap text-destructive">
         <TriangleAlertIcon
@@ -117,7 +133,7 @@ function Promise({ ticket, now }: { ticket: ListedTicket; now: number }) {
     <span
       className={cn("text-right font-semibold", isToday && "whitespace-nowrap")}
     >
-      {hasPassed ? `${t("Promised")} ` : null}
+      {hasPassed ? `${label} ` : null}
       {hasPassed && isToday ? null : `${day} `}
       {formatShopClock(promisedAt, timeZone)}{" "}
     </span>

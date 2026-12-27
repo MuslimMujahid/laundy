@@ -12,12 +12,18 @@ const agreed: MessageBasis = {
   isReady: false,
   isOnHold: false,
   isPaid: false,
+  isOut: false,
   isCollected: false,
   isVoid: false,
 };
 
 const received: FittingMessage = { kind: 'received', phone: '6281234567890' };
 const ready: FittingMessage = { kind: 'ready', phone: '6281234567890' };
+
+const onTheWay: FittingMessage = {
+  kind: 'on_the_way',
+  phone: '6281234567890',
+};
 
 const paid: FittingMessage = { kind: 'paid', phone: '6281234567890' };
 
@@ -31,6 +37,7 @@ describe('fittingMessages', () => {
   it.each([
     ['here', {}, [received, paid]],
     ['ready', { isReady: true }, [ready, paid]],
+    ['on its way', { isReady: true, isOut: true }, [onTheWay, paid]],
     ['ready but on hold', { isReady: true, isOnHold: true }, [paid]],
     ['collected', { isReady: true, isCollected: true }, [paid]],
   ])('also fit a paid order that is %s', (_, change, expected) => {
@@ -53,6 +60,7 @@ describe('fittingMessages', () => {
 describe('newMessages', () => {
   const isReady = true;
   const isPaid = true;
+  const isOut = true;
   const isVoid = true;
   const isOnHold = true;
   const customerPhone = '0813 0000 0000';
@@ -75,6 +83,13 @@ describe('newMessages', () => {
       [paid],
     ],
     ['a paid order got ready', { isPaid }, { isPaid, isReady }, [ready]],
+    ['it left', { isReady, isPaid }, { isReady, isPaid, isOut }, [onTheWay]],
+    [
+      'it was brought back',
+      { isReady, isPaid, isOut },
+      { isReady, isPaid },
+      [],
+    ],
     [
       'they collected it',
       { isReady, isPaid },
@@ -98,6 +113,10 @@ describe('toQueued', () => {
   it('drops old news', () => {
     expect(toQueued(received, now).sendBefore).toEqual(
       new Date('2026-12-28T13:00:00.000Z'),
+    );
+
+    expect(toQueued(onTheWay, now).sendBefore).toEqual(
+      new Date('2026-12-28T10:00:00.000Z'),
     );
 
     for (const message of [ready, paid]) {

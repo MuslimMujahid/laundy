@@ -9,6 +9,8 @@ export const exampleTicket: NotaTicket = {
   timeZone: "Asia/Jakarta",
   totalIdr: 54_000,
   discount: null,
+  fee: null,
+  delivery: null,
   lines: [
     {
       id: "wash",

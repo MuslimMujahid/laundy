@@ -40,6 +40,7 @@ export function accessAs(role: StaffRole): ShopAccess {
     timeZone: 'Asia/Jakarta',
     operatingMode: 'web',
     whatsappSince: null,
+    offersDelivery: false,
     membershipId: 'membership',
     roles: [role],
     language: null,
@@ -62,6 +63,7 @@ export const startedTicket: Ticket = {
   timeZone: 'Asia/Jakarta',
   totalIdr: 25_000,
   readyAt: null,
+  outAt: null,
   revision: 1,
   lines: [
     {
@@ -88,6 +90,10 @@ export const startedTicket: Ticket = {
     },
   ],
   discount: null,
+  delivery: null,
+  fee: null,
+  deliveryChanges: [],
+  trips: [],
   payment: null,
   collection: null,
   holds: [],
@@ -126,6 +132,8 @@ export function changeTicketWith(
     lockShop: () => Promise.resolve(),
     findAction: () => Promise.resolve(null),
     findTicket: () => Promise.resolve(ticket),
+    findDeliverySettings: unused,
+    findStaffName: unused,
     queueMessage: unused,
     saveLineChange: unused,
     savePayment: unused,
@@ -135,6 +143,9 @@ export function changeTicketWith(
     saveCorrection: unused,
     saveCancellation: unused,
     saveCheck: unused,
+    saveDeliveryChange: unused,
+    saveDeparture: unused,
+    saveTripOutcome: unused,
     ...parts,
   };
 

@@ -7,16 +7,24 @@ import { Paper, PaperPrices, type PricedOrder } from "./paper-parts";
 export type BagTicket = PricedOrder &
   Pick<Ticket, "reference" | "customerName" | "promisedAt" | "timeZone"> & {
     payment: object | null;
+    delivery: Pick<NonNullable<Ticket["delivery"]>, "deliverAt"> | null;
   };
 
 /**
  * Goes on the bag. Staff find the bag by its number from a distance, and see
- * whether to ask for money. It doesn't have the phone number, because the bag
+ * whether to ask for money. It has no phone number or address, because the bag
  * stands where other customers can read it.
  */
 export function BagPaper({ ticket }: { ticket: BagTicket }) {
-  const { reference, customerName, promisedAt, timeZone, payment, totalIdr } =
-    ticket;
+  const {
+    reference,
+    customerName,
+    promisedAt,
+    timeZone,
+    payment,
+    delivery,
+    totalIdr,
+  } = ticket;
 
   return (
     <Paper label={`Untuk tas cucian ${reference}`}>
@@ -45,6 +53,15 @@ export function BagPaper({ ticket }: { ticket: BagTicket }) {
           </span>
         </p>
       </div>
+
+      {delivery ? (
+        <div className="break-inside-avoid border-2 border-black p-[2mm] text-center">
+          <p className="text-[1.6em] leading-tight font-bold">ANTAR</p>
+          <p className="text-[1.35em] leading-tight font-bold">
+            {formatPickupTime(delivery.deliverAt, timeZone)}
+          </p>
+        </div>
+      ) : null}
 
       <PaperPrices order={ticket} />
 

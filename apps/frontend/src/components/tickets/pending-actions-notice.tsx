@@ -25,12 +25,19 @@ const NOTICES: Record<
         "These tickets have a collection that may or may not have been recorded. Don't hand over the laundry before you open the ticket.",
       ),
   },
+  departure: {
+    title: () => t("Check a departure"),
+    advice: () =>
+      t(
+        "These tickets may or may not have been sent out. Don't give the bag to anyone before you open the ticket.",
+      ),
+  },
 };
 
-const ACTIONS = ["payment", "collection"] as const;
+const ACTIONS = ["payment", "collection", "departure"] as const;
 
 /**
- * Points back to payments and collections that staff left before seeing the
+ * Points back to payments, collections and departures that staff left before seeing the
  * result, by a reload or by going to another page. Opening the ticket checks
  * them.
  */

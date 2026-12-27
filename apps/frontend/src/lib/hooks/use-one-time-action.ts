@@ -57,6 +57,11 @@ type OneTimeActionOptions = {
   isActive: boolean;
   /** The action ID that the ticket shows as recorded, whoever sent it. */
   recordedId: string | null;
+  /**
+   * Those that were recorded and are over, such as a trip that ended. After
+   * that, the ticket can go out once more.
+   */
+  endedIds?: string[];
   /** A repeat of a request that had already counted is marked as one. */
   send: (
     actionId: string,
@@ -66,7 +71,10 @@ type OneTimeActionOptions = {
 const ALREADY_RECORDED: Record<OneTimeAction, string> = {
   payment: "ALREADY_PAID",
   collection: "ALREADY_COLLECTED",
+  departure: "OUT_FOR_DELIVERY",
 };
+
+const NONE: string[] = [];
 
 /**
  * Any load of the ticket can bring the answer, not only the one made to check.
@@ -93,9 +101,10 @@ function toState(
     return { step: "unknown", isChecking: own.isChecking };
   }
 
+  // What someone else did instead can also be over.
   const isOutdated =
     own.step === "settled" &&
-    own.outcome.kind === "refused" &&
+    (own.outcome.kind === "refused" || own.outcome.kind === "someone-else") &&
     own.ticketTime !== ticketTime;
 
   return { step: "ready", outcome: isOutdated ? null : own.outcome };
@@ -115,6 +124,7 @@ export function useOneTimeAction({
   ticket,
   isActive,
   recordedId,
+  endedIds = NONE,
   send,
 }: OneTimeActionOptions) {
   const { id: ticketId, reference } = ticket;
@@ -122,7 +132,7 @@ export function useOneTimeAction({
   const isSending = useRef(false);
   const isOnPage = useRef(true);
 
-  const [own, setOwn] = useState<OwnState>(() => {
+  const [lastOwn, setOwn] = useState<OwnState>(() => {
     const actionId = isActive
       ? readPendingTicketAction(action, ticketId)
       : null;
@@ -131,6 +141,13 @@ export function useOneTimeAction({
       ? { step: "unknown", actionId, isChecking: true }
       : { step: "idle", actionId: null, outcome: null };
   });
+
+  const own: OwnState =
+    lastOwn.actionId !== null &&
+    lastOwn.step !== "sending" &&
+    endedIds.includes(lastOwn.actionId)
+      ? { step: "idle", actionId: null, outcome: null }
+      : lastOwn;
 
   const state = toState(own, recordedId, lastChangeTime(ticket));
 
@@ -143,7 +160,10 @@ export function useOneTimeAction({
   }, []);
 
   // Nothing sent earlier can still be recorded on a cancelled ticket.
-  const isDecided = recordedId !== null || ticket.cancellation !== null;
+  const isDecided =
+    recordedId !== null ||
+    ticket.cancellation !== null ||
+    (lastOwn.actionId !== null && endedIds.includes(lastOwn.actionId));
 
   // In an effect, so the ID is only dropped once staff can see the result.
   useEffect(() => {
@@ -243,8 +263,12 @@ export function useOneTimeAction({
 
     isSending.current = true;
 
+    const pendingId = readPendingTicketAction(action, ticketId);
+
     const actionId =
-      readPendingTicketAction(action, ticketId) ?? crypto.randomUUID();
+      pendingId !== null && !endedIds.includes(pendingId)
+        ? pendingId
+        : crypto.randomUUID();
 
     // Stored first: without it, a reload during the request would lose the ID.
     writePendingTicketAction(action, {

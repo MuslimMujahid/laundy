@@ -72,6 +72,7 @@ const DECEMBER: ShopReport = {
       },
     ],
     discounts: { count: 0, amountIdr: 0, promos: [] },
+    fees: { count: 0, amountIdr: 0, names: [] },
   },
   unpaid: {
     total: { count: 120, valueIdr: 900_000 },
@@ -107,6 +108,7 @@ const DECEMBER: ShopReport = {
       },
     ],
   },
+  deliveries: { inTime: 0, late: 0, open: 0, unknown: 0, tickets: [] },
   notes: {
     count: 1,
     staff: [
@@ -119,6 +121,7 @@ const DECEMBER: ShopReport = {
         missingPhotos: 0,
         discounts: 0,
         discountIdr: 0,
+        deliveries: 0,
       },
     ],
     items: [
@@ -392,6 +395,96 @@ describe("024 A11: discounts", () => {
   it("aren't mentioned without any", async () => {
     await open();
     expect(screen.queryByRole("list", { name: "Discounts" })).toBeNull();
+  });
+});
+
+describe("025 D17: deliveries", () => {
+  it("have their fees, their own lateness and changes to a total", async () => {
+    const { orders, notes } = DECEMBER;
+
+    api.on[REPORT] = ok({
+      ...DECEMBER,
+      orders: {
+        ...orders,
+        fees: {
+          count: 3,
+          amountIdr: 20_000,
+          names: [
+            { name: "Far", count: 2, amountIdr: 20_000 },
+            { name: "Near", count: 1, amountIdr: 0 },
+          ],
+        },
+      },
+      deliveries: {
+        inTime: 4,
+        late: 2,
+        open: 1,
+        unknown: 0,
+        tickets: [
+          {
+            reference: "W-0005",
+            deliverAt: "2026-12-21T03:00:00.000Z",
+            deliveredAt: null,
+          },
+          {
+            reference: "W-0004",
+            deliverAt: "2026-12-20T03:00:00.000Z",
+            deliveredAt: "2026-12-20T05:00:00.000Z",
+          },
+        ],
+      },
+      notes: {
+        count: 1,
+        staff: notes.staff.map((person) => ({
+          ...person,
+          cancellations: 0,
+          refundedIdr: 0,
+          deliveries: 1,
+        })),
+        items: notes.items.map((note) => ({
+          ...note,
+          kind: "delivery",
+          reason: null,
+          amountIdr: 64_000,
+          beforeIdr: 54_000,
+        })),
+      },
+    });
+
+    await open();
+
+    const rows = (name: string) =>
+      within(screen.getByRole("list", { name }))
+        .getAllByRole("listitem")
+        .map(({ textContent }) => textContent);
+
+    expect(rows("Delivery fees")).toEqual([
+      "Far Delivery fee on 2 orders Rp20,000",
+      "Near Delivery fee on 1 order Rp0",
+    ]);
+
+    expect(text("Delivered when planned")).toContain("4 of 6");
+    fireEvent.click(screen.getByText("Show the late deliveries"));
+
+    expect(rows("Late deliveries")).toEqual([
+      expect.stringMatching(/^W-0005 Still not delivered/),
+      expect.stringMatching(/^W-0004 2 h late/),
+    ]);
+
+    expect(text("To look into")).toContain("1 with another delivery");
+
+    expect(text("To look into")).toContain(
+      "Delivery changed, total from Rp54,000 to Rp64,000",
+    );
+  });
+
+  it("aren't mentioned in a shop that never had any", async () => {
+    await open();
+    expect(screen.queryByRole("list", { name: "Delivery fees" })).toBeNull();
+
+    expect(
+      screen.queryByRole("region", { name: "Delivered when planned" }),
+    ).toBeNull();
   });
 });
 

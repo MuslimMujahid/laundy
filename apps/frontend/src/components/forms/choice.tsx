@@ -13,6 +13,8 @@ import { describedBy, type FieldProps } from "./field-props";
 type ChoiceProps<Value extends string> = {
   name: string;
   legend: string;
+  /** By default like the label of any other field. */
+  legendVariant?: "legend" | "label";
   hint?: string;
   value: Value | null;
   options: { value: Value; label: string }[];
@@ -28,6 +30,7 @@ type ChoiceProps<Value extends string> = {
 export function Choice<Value extends string>({
   name,
   legend,
+  legendVariant = "label",
   hint,
   value,
   options,
@@ -47,7 +50,7 @@ export function Choice<Value extends string>({
 
   return (
     <FieldSet>
-      <FieldLegend id={`${name}-legend`} variant="label">
+      <FieldLegend id={`${name}-legend`} variant={legendVariant}>
         {legend}
       </FieldLegend>
       {hint ? (

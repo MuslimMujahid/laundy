@@ -13,3 +13,4 @@ export * from './gowa-whatsapp.repository';
 export * from './prisma-shop-details.repository';
 export * from './prisma-report.repository';
 export * from './prisma-promo.repository';
+export * from './prisma-delivery-settings.repository';

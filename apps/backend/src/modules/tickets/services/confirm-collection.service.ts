@@ -7,7 +7,7 @@ import {
   type ChangeResult,
 } from './change-ticket.service';
 import { nextChangeTime } from './next-change-time';
-import { requireActive } from './require-active';
+import { requireAtCounter, requireReleasable } from './require-active';
 
 export type ConfirmCollectionInput = {
   /** Who the page was opened by. */
@@ -34,25 +34,16 @@ export class ConfirmCollectionService {
       (ticket, { transaction, access, action }) => {
         this.authorizeShop.requireServerApproval(access);
 
-        requireActive(ticket);
+        requireAtCounter(ticket);
 
-        if (ticket.holds.some(({ resolution }) => !resolution)) {
+        if (ticket.delivery) {
           throw conflict(
-            ErrorCodes.ON_HOLD,
-            'This ticket is on hold until the owner has settled it',
+            ErrorCodes.FOR_DELIVERY,
+            'This ticket is for delivery. Change it to collection first',
           );
         }
 
-        if (ticket.lines.some(({ progress }) => progress !== 'ready')) {
-          throw conflict(
-            ErrorCodes.NOT_READY,
-            'A service on this ticket is unfinished',
-          );
-        }
-
-        if (!ticket.payment) {
-          throw conflict(ErrorCodes.NOT_PAID, 'This ticket has not been paid');
-        }
+        requireReleasable(ticket);
 
         return transaction.saveCollection(access, {
           ticketId: ticket.id,

@@ -4,7 +4,11 @@ import { Loading } from "@/components/brand/loading";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { useIntake, type IntakeState } from "@/lib/hooks/use-intake";
+import {
+  changesTotal,
+  useIntake,
+  type IntakeState,
+} from "@/lib/hooks/use-intake";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { t } from "@/lib/i18n";
 import { toApiError } from "@/lib/services/api/api";
@@ -135,9 +139,7 @@ export function Intake({ shop, membershipId }: IntakeProps) {
             ratesQuery.isFetching,
           )}
           mustConfirmTotal={
-            state.step === "editing" &&
-            (state.notice?.kind === "rates-changed" ||
-              state.notice?.kind === "promo-over")
+            state.step === "editing" && changesTotal(state.notice)
           }
           onSubmit={async (variables, prints) => {
             setHasDraft(true);

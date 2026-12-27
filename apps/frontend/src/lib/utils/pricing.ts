@@ -79,6 +79,16 @@ export function parsePrice(text: string): number | null {
   return amountIdr > 0 && amountIdr <= MAX_PRICE_IDR ? amountIdr : null;
 }
 
+/** The most that being brought can cost. The backend refuses more too. */
+export const MAX_FEE_IDR = 1_000_000;
+
+/** Like `parsePrice`, but it can also cost nothing. */
+export function parseFee(text: string): number | null {
+  const amountIdr = /^0+$/.test(text.trim()) ? 0 : parsePrice(text);
+
+  return amountIdr !== null && amountIdr <= MAX_FEE_IDR ? amountIdr : null;
+}
+
 /** A preview of the line amount. The backend calculates the one it saves. */
 export function previewAmount(
   quantity: number,

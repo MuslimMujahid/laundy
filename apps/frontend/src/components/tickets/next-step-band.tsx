@@ -1,7 +1,10 @@
+import type { ReactNode } from "react";
 import { singlePress } from "@/components/forms/single-press";
 import { Button } from "@/components/ui/button";
 import type { NextStep } from "./next-step";
 import type { CollectionWork } from "./ticket-collection";
+import type { DeliveryFormName, DeliveryWork } from "./ticket-delivery";
+import type { DepartureWork } from "./ticket-departure";
 import type { PaymentWork } from "./ticket-payment";
 import type { LineWork } from "./ticket-progress";
 import { StepBand } from "./work-card";
@@ -15,6 +18,8 @@ type NextStepBandProps = {
   lineWork: LineWork;
   payment: PaymentWork;
   collection: CollectionWork;
+  departure: DepartureWork;
+  delivery: DeliveryWork;
 };
 
 /** The one thing to do now, with its button for whoever may do it. */
@@ -24,6 +29,8 @@ export function NextStepBand({
   lineWork,
   payment,
   collection,
+  departure,
+  delivery,
 }: NextStepBandProps) {
   const button = () => {
     if (step.kind === "service") {
@@ -48,6 +55,39 @@ export function NextStepBand({
         >
           {isNew ? t("Start") : t("Finish")} {line.label}
         </Button>
+      ) : null;
+    }
+
+    if (step.kind === "departure") {
+      return departure.isAllowed ? (
+        <Button
+          key="departure"
+          variant="tag"
+          autoFocus={departure.wasCancelled}
+          focusableWhenDisabled
+          disabled={!isOnline}
+          aria-describedby={DETAIL_ID}
+          {...singlePress(departure.ask)}
+        >
+          {t("Send out")}
+        </Button>
+      ) : null;
+    }
+
+    if (step.kind === "trip-result") {
+      return delivery.canEnd ? (
+        <>
+          <ResultButton
+            key="brought-back"
+            form="brought-back"
+            delivery={delivery}
+          >
+            {t("Brought back")}
+          </ResultButton>
+          <ResultButton key="delivered" form="delivered" delivery={delivery}>
+            {t("Delivered")}
+          </ResultButton>
+        </>
       ) : null;
     }
 
@@ -92,5 +132,27 @@ export function NextStepBand({
         </>
       ) : null}
     </StepBand>
+  );
+}
+
+type ResultButtonProps = {
+  form: DeliveryFormName;
+  delivery: DeliveryWork;
+  children: ReactNode;
+};
+
+/** Opens the form about how a trip ended. */
+function ResultButton({ form, delivery, children }: ResultButtonProps) {
+  return (
+    <Button
+      variant={form === "delivered" ? "tag" : "on-primary"}
+      autoFocus={delivery.closedForm === form}
+      focusableWhenDisabled
+      disabled={delivery.blockedReason !== null}
+      aria-describedby={DETAIL_ID}
+      {...singlePress(() => delivery.open(form))}
+    >
+      {children}
+    </Button>
   );
 }

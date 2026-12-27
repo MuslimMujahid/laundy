@@ -1,4 +1,5 @@
 import { api } from "@/lib/services/api/api";
+import type { Delivery } from "@/lib/services/api/tickets/tickets.api";
 import type { ApiResponse } from "@/lib/services/api/api.types";
 
 /** Someone who has been here before, as written on their last ticket. */
@@ -8,6 +9,8 @@ export type Customer = {
   phone: string | null;
   /** What they said about WhatsApp messages. */
   whatsappUpdates: boolean;
+  /** Where the last order that was brought to them went. */
+  delivery: Pick<Delivery, "address" | "note"> | null;
   lastOrderAt: string;
 };
 

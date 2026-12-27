@@ -21,6 +21,7 @@ import { CancellationForm } from "./cancellation-form";
 import { ChangeOutcome } from "./change-outcome";
 import { CorrectionForm, type CorrectionValues } from "./correction-form";
 import { TicketSection } from "./ticket-section";
+import { findOpenTrip } from "./trips";
 import { WorkPart } from "./work-card";
 
 export type OrderForm = "correct" | "cancel";
@@ -37,6 +38,7 @@ function getClosedReason({
   collection,
   cancellation,
   recovery,
+  trips,
 }: Ticket): string | null {
   if (cancellation) {
     return t("This order is cancelled, so nothing on it can change any more.");
@@ -45,6 +47,12 @@ function getClosedReason({
   if (collection) {
     return t(
       "This ticket has been collected, so it can't be corrected or cancelled.",
+    );
+  }
+
+  if (findOpenTrip({ trips })) {
+    return t(
+      "This order is on its way. It can be corrected or cancelled once it is back.",
     );
   }
 

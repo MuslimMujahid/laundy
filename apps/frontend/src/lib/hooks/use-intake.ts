@@ -24,6 +24,7 @@ export type IntakeNotice =
   | { kind: "not-found" }
   | { kind: "rates-changed" }
   | { kind: "promo-over" }
+  | { kind: "delivery-changed" }
   | { kind: "different-ticket"; reference: string }
   | { kind: "refused"; message: string };
 
@@ -35,6 +36,12 @@ export type IntakeState =
 
 type SaveVariables = Omit<CreateTicketVariables, "actionId" | "membershipId">;
 
+/** Whether staff quoted a total that no longer counts. */
+export const changesTotal = (notice: IntakeNotice | null): boolean =>
+  notice?.kind === "rates-changed" ||
+  notice?.kind === "promo-over" ||
+  notice?.kind === "delivery-changed";
+
 function toNotice(error: unknown): IntakeNotice {
   const apiError = getApiError(error);
   const reference = apiError?.details.reference;
@@ -45,6 +52,10 @@ function toNotice(error: unknown): IntakeNotice {
 
   if (apiError?.code === "PROMO_NOT_VALID") {
     return { kind: "promo-over" };
+  }
+
+  if (apiError?.code === "DELIVERY_CHANGED") {
+    return { kind: "delivery-changed" };
   }
 
   if (
@@ -171,7 +182,7 @@ export function useIntake(shopId: string, membershipId: string) {
         const notice = toNotice(error);
 
         // Load what counts now before asking staff to confirm the new total.
-        if (notice.kind === "rates-changed" || notice.kind === "promo-over") {
+        if (changesTotal(notice)) {
           await refreshRates();
         }
 

@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils/cn";
 import { formatRupiah } from "@/lib/utils/pricing";
 import { getBlockedReason } from "./blocked-reason";
 import { LineProgress, SERVICE_COLUMNS } from "./line-progress";
-import { listAdjustments } from "./priced-order";
+import { describeAdjustment, listAdjustments } from "./priced-order";
 import { describeChange } from "./progress-labels";
 import { ReopenForm } from "./reopen-form";
 import { WorkPart } from "./work-card";
@@ -182,11 +182,11 @@ export function TicketServices({
           />
         ))}
       </ul>
-      {listAdjustments(ticket).map(({ id, label, amountIdr }) => (
+      {listAdjustments(ticket).map((adjustment) => (
         <AmountRow
-          key={id}
-          label={label}
-          amountIdr={amountIdr}
+          key={adjustment.kind}
+          label={describeAdjustment(adjustment)}
+          amountIdr={adjustment.amountIdr}
           canChange={canChange}
           className="border-b font-semibold"
         />

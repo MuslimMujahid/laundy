@@ -11,8 +11,8 @@ import { ChangeTicketService } from './change-ticket.service';
 import { calculateDiscount } from './discount';
 import { nextChangeTime } from './next-change-time';
 import { toPhoneDigits } from './phone-digits';
-import { priceLines } from './quote-ticket';
-import { requireActive, requireLatest } from './require-active';
+import { priceLines, withFee } from './quote-ticket';
+import { requireAtCounter, requireLatest } from './require-active';
 
 /** Every value as it should be, whether it changes or not. */
 export type CorrectTicketInput = {
@@ -70,7 +70,7 @@ export class CorrectTicketService {
       },
       (ticket, { transaction, access, action }) => {
         this.authorizeShop.requireServerApproval(access);
-        requireActive(ticket);
+        requireAtCounter(ticket);
 
         if (ticket.payment) {
           throw conflict(ErrorCodes.ALREADY_PAID, 'This ticket has been paid');
@@ -96,6 +96,10 @@ export class CorrectTicketService {
 
         if (isPromiseMoved && promisedAt <= correctedAt) {
           throw badRequest('The promised time must be later than now');
+        }
+
+        if (ticket.delivery && !customerPhone) {
+          throw badRequest('A delivery needs a phone number');
         }
 
         // The number may be what shows that this is the customer.
@@ -148,7 +152,8 @@ function isLost({ holds }: Ticket): boolean {
 
 /**
  * The new amounts at the rates from intake, for the lines that change. The
- * discount is worked out again with the terms from intake.
+ * discount is worked out again with the terms from intake, and the delivery fee
+ * stays.
  */
 function correctLines(
   ticket: Ticket,
@@ -189,5 +194,9 @@ function correctLines(
     ? calculateDiscount(ticket.discount.promo, priced.lines)
     : 0;
 
-  return { lines, discountIdr, totalIdr: priced.totalIdr - discountIdr };
+  return {
+    lines,
+    discountIdr,
+    totalIdr: withFee(priced.totalIdr - discountIdr, ticket.fee),
+  };
 }

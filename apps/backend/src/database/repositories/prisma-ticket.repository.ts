@@ -6,6 +6,9 @@ import type { PaginationInput } from '../../shared/pagination';
 import {
   Correction,
   Customer,
+  Delivery,
+  DeliveryChange,
+  DeliveryTrip,
   Hold,
   ShopScope,
   Ticket,
@@ -22,10 +25,13 @@ import type {
   SaveCheckData,
   SaveCollectionData,
   SaveCorrectionData,
+  SaveDeliveryChangeData,
+  SaveDepartureData,
   SaveHoldData,
   SaveHoldResolutionData,
   SaveLineChangeData,
   SavePaymentData,
+  SaveTripOutcomeData,
   TicketCounts,
   TicketListQuery,
   TicketOverview,
@@ -33,6 +39,7 @@ import type {
   TicketPage,
   TicketSearchQuery,
 } from '../interfaces';
+import { findDeliverySettings } from './prisma-delivery-settings.repository';
 import { queueMessage } from './prisma-message.repository';
 import { findValidPromos, toPromo } from './prisma-promo.repository';
 import { findCurrentRates } from './prisma-rate.repository';
@@ -106,6 +113,73 @@ function toCorrection({
   };
 }
 
+/** The database refuses a time without an address, and the reverse. */
+const toDelivery = (
+  address: string | null,
+  note: string | null,
+  deliverAt: Date | null,
+): Delivery | null =>
+  address !== null && deliverAt ? { address, note, deliverAt } : null;
+
+const toDeliveryChange = ({
+  actionId,
+  revision,
+  checkedBy,
+  addedPhone,
+  action,
+  ...values
+}: TicketRow['deliveryChanges'][number]): DeliveryChange => ({
+  actionId,
+  revision,
+  before: {
+    delivery: toDelivery(
+      values.addressBefore,
+      values.noteBefore,
+      values.deliverAtBefore,
+    ),
+    fee: values.feeBefore,
+    totalIdr: values.totalIdrBefore,
+  },
+  after: {
+    delivery: toDelivery(
+      values.addressAfter,
+      values.noteAfter,
+      values.deliverAtAfter,
+    ),
+    fee: values.feeAfter,
+    totalIdr: values.totalIdrAfter,
+  },
+  checkedBy,
+  addedPhone,
+  staffName: action.membership.user.name,
+  changedAt: action.createdAt,
+});
+
+const toTrip = ({
+  actionId,
+  courierName,
+  action,
+  resultAction,
+  result,
+  ...outcome
+}: TicketRow['deliveryTrips'][number]): DeliveryTrip => ({
+  actionId,
+  courierName,
+  staffName: action.membership.user.name,
+  departedAt: action.createdAt,
+  // As with a hold, the database refuses one without the other.
+  outcome:
+    resultAction && result
+      ? {
+          ...outcome,
+          result,
+          actionId: resultAction.actionId,
+          staffName: resultAction.membership.user.name,
+          endedAt: resultAction.createdAt,
+        }
+      : null,
+});
+
 function toTicket({
   lineChanges,
   payment,
@@ -116,11 +190,21 @@ function toTicket({
   checks,
   promo,
   discountIdr,
+  deliverAt,
+  deliveryAddress,
+  deliveryNote,
+  deliveryFee,
+  deliveryChanges,
+  deliveryTrips,
   ...ticket
 }: TicketRow): Ticket {
   return {
     ...ticket,
     discount: promo && { amountIdr: discountIdr, promo: toPromo(promo) },
+    delivery: toDelivery(deliveryAddress, deliveryNote, deliverAt),
+    fee: deliveryFee,
+    deliveryChanges: deliveryChanges.map(toDeliveryChange),
+    trips: deliveryTrips.map(toTrip),
     changes: lineChanges.map(({ action, ...change }) => ({
       ...change,
       staffName: action.membership.user.name,
@@ -164,6 +248,18 @@ function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, '\\$&');
 }
 
+const toDeliveryColumns = (delivery: Delivery | null) => ({
+  deliverAt: delivery?.deliverAt ?? null,
+  deliveryAddress: delivery?.address ?? null,
+  deliveryNote: delivery?.note ?? null,
+});
+
+type CustomerRow = Omit<Customer, 'delivery'> & {
+  /** Null if nothing was delivered to them. */
+  address: string | null;
+  note: string | null;
+};
+
 /** W is reserved for the server; enrolled phones will get their own prefixes. */
 function formatReference(ticketNumber: number): string {
   return `W-${String(ticketNumber).padStart(4, '0')}`;
@@ -203,9 +299,13 @@ class PrismaTicketTransaction
     return findValidPromos(this.tx, scope, day);
   }
 
+  findDeliverySettings(scope: ShopScope) {
+    return findDeliverySettings(this.tx, scope);
+  }
+
   async createTicket(
     { providerId, shopId }: ShopScope,
-    { lines, payment, action, ...ticket }: CreateTicketData,
+    { lines, payment, action, delivery, ...ticket }: CreateTicketData,
   ): Promise<Ticket> {
     const shop = await this.tx.shop.update({
       where: { id: shopId },
@@ -216,6 +316,7 @@ class PrismaTicketTransaction
     const { id: ticketId } = await this.tx.ticket.create({
       data: {
         ...ticket,
+        ...toDeliveryColumns(delivery),
         providerId,
         shopId,
         reference: formatReference(shop.nextTicketNumber - 1),
@@ -487,6 +588,128 @@ class PrismaTicketTransaction
     return this.loadTicket(ticketId);
   }
 
+  async findStaffName(
+    { providerId, shopId }: ShopScope,
+    membershipId: string,
+  ): Promise<string | null> {
+    const member = await this.tx.membership.findFirst({
+      where: { id: membershipId, providerId, shopId, active: true },
+      select: { user: { select: { name: true } } },
+    });
+
+    return member?.user.name ?? null;
+  }
+
+  async saveDeliveryChange(
+    { providerId, shopId }: ShopScope,
+    { ticketId, before, after, action, ...data }: SaveDeliveryChangeData,
+  ): Promise<Ticket> {
+    const scope = { providerId, shopId, ticketId };
+
+    await this.tx.action.create({
+      data: { ...action, ...scope, createdAt: data.changedAt },
+    });
+
+    await this.tx.deliveryChange.create({
+      data: {
+        ...scope,
+        actionId: action.actionId,
+        revision: data.revision,
+        checkedBy: data.checkedBy,
+        addedPhone: data.addedPhone,
+        deliverAtBefore: before.delivery?.deliverAt,
+        deliverAtAfter: after.delivery?.deliverAt,
+        addressBefore: before.delivery?.address,
+        addressAfter: after.delivery?.address,
+        noteBefore: before.delivery?.note,
+        noteAfter: after.delivery?.note,
+        feeIdBefore: before.fee?.id,
+        feeIdAfter: after.fee?.id,
+        totalIdrBefore: before.totalIdr,
+        totalIdrAfter: after.totalIdr,
+      },
+    });
+
+    await this.tx.ticket.update({
+      where: {
+        id: ticketId,
+        providerId,
+        shopId,
+        revision: data.revision - 1,
+      },
+      data: {
+        ...toDeliveryColumns(after.delivery),
+        deliveryFeeId: after.fee?.id ?? null,
+        totalIdr: after.totalIdr,
+        revision: data.revision,
+        ...(data.addedPhone === null
+          ? {}
+          : {
+              customerPhone: data.addedPhone,
+              customerPhoneDigits: data.addedPhoneDigits,
+            }),
+      },
+    });
+
+    return this.loadTicket(ticketId);
+  }
+
+  async saveDeparture(
+    { providerId, shopId }: ShopScope,
+    { ticketId, departedAt, action, ...courier }: SaveDepartureData,
+  ): Promise<Ticket> {
+    const scope = { providerId, shopId, ticketId };
+
+    await this.tx.action.create({
+      data: { ...action, ...scope, createdAt: departedAt },
+    });
+
+    await this.tx.deliveryTrip.create({
+      data: { ...scope, ...courier, actionId: action.actionId },
+    });
+
+    await this.tx.ticket.update({
+      where: { id: ticketId, providerId, shopId },
+      data: { outAt: departedAt },
+    });
+
+    return this.loadTicket(ticketId);
+  }
+
+  async saveTripOutcome(
+    { providerId, shopId }: ShopScope,
+    { ticketId, tripId, endedAt, action, ...outcome }: SaveTripOutcomeData,
+  ): Promise<Ticket> {
+    const scope = { providerId, shopId, ticketId };
+    const { actionId } = action;
+    const isDelivered = outcome.result === 'delivered';
+
+    await this.tx.action.create({
+      data: { ...action, ...scope, createdAt: endedAt },
+    });
+
+    await this.tx.deliveryTrip.update({
+      where: {
+        shopId_actionId: { shopId, actionId: tripId },
+        providerId,
+        ticketId,
+        result: null,
+      },
+      data: { ...outcome, resultActionId: actionId },
+    });
+
+    if (isDelivered) {
+      await this.tx.collection.create({ data: { ...scope, actionId } });
+    }
+
+    await this.tx.ticket.update({
+      where: { id: ticketId, providerId, shopId },
+      data: { outAt: null, ...(isDelivered ? { collectedAt: endedAt } : {}) },
+    });
+
+    return this.loadTicket(ticketId);
+  }
+
   async saveCheck(
     { providerId, shopId }: ShopScope,
     { ticketId, result, paidIdr, checkedAt, action }: SaveCheckData,
@@ -530,6 +753,12 @@ class PrismaTicketTransaction
       });
 
       await this.tx.collection.create({ data: { ...scope, actionId } });
+
+      // One that was out has arrived. Nobody knows who received it.
+      await this.tx.deliveryTrip.updateMany({
+        where: { ...scope, result: null },
+        data: { result: 'delivered', resultActionId: actionId },
+      });
     }
 
     await this.tx.ticket.update({
@@ -537,7 +766,11 @@ class PrismaTicketTransaction
       data: {
         recoveryId: null,
         ...(isHandedOver
-          ? { readyAt: readyAt ?? checkedAt, collectedAt: checkedAt }
+          ? {
+              readyAt: readyAt ?? checkedAt,
+              collectedAt: checkedAt,
+              outAt: null,
+            }
           : {}),
       },
     });
@@ -592,7 +825,7 @@ type TicketFilter = Required<
 
 /**
  * Every ticket that is neither collected nor cancelled is in one of the first
- * two. After a recovery, it can also be in the last one.
+ * three. After a recovery, it can also be in the last one.
  */
 function activeLists(scope: ShopScope) {
   const active = { ...scope, collectedAt: null, cancelledAt: null };
@@ -603,8 +836,12 @@ function activeLists(scope: ShopScope) {
       orderBy: [{ promisedAt: 'asc' }, { id: 'asc' }],
     },
     awaitingCollection: {
-      where: { ...active, readyAt: { not: null } },
+      where: { ...active, readyAt: { not: null }, deliverAt: null },
       orderBy: [{ readyAt: 'asc' }, { id: 'asc' }],
+    },
+    deliveries: {
+      where: { ...active, readyAt: { not: null }, deliverAt: { not: null } },
+      orderBy: [{ deliverAt: 'asc' }, { id: 'asc' }],
     },
     unchecked: {
       where: { ...active, recoveryId: { not: null } },
@@ -667,12 +904,12 @@ export class PrismaTicketRepository implements ITicketRepository {
     { providerId, shopId }: ShopScope,
     { list, now, ...page }: TicketListQuery,
   ): Promise<TicketPage> {
-    const { awaitingCollection, unfinished, unchecked } = activeLists({
-      providerId,
-      shopId,
-    });
+    const { awaitingCollection, deliveries, unfinished, unchecked } =
+      activeLists({ providerId, shopId });
 
     switch (list) {
+      case 'deliveries':
+        return this.findPage(deliveries, page);
       case 'awaiting-collection':
         return this.findPage(awaitingCollection, page);
       case 'overdue':
@@ -688,10 +925,8 @@ export class PrismaTicketRepository implements ITicketRepository {
     { providerId, shopId }: ShopScope,
     now: Date,
   ): Promise<TicketCounts> {
-    const { awaitingCollection, unfinished, unchecked } = activeLists({
-      providerId,
-      shopId,
-    });
+    const { awaitingCollection, deliveries, unfinished, unchecked } =
+      activeLists({ providerId, shopId });
 
     return this.prisma.$transaction(async ({ ticket }) => {
       const count = ({ where }: TicketFilter) => ticket.count({ where });
@@ -700,6 +935,7 @@ export class PrismaTicketRepository implements ITicketRepository {
         unfinished: await count(unfinished),
         overdue: await count(promised(unfinished, { lt: now })),
         'awaiting-collection': await count(awaitingCollection),
+        deliveries: await count(deliveries),
         unchecked: await count(unchecked),
       };
     }, ONE_SNAPSHOT);
@@ -711,7 +947,7 @@ export class PrismaTicketRepository implements ITicketRepository {
   ): Promise<TicketOverview> {
     const page = { limit, offset: 0 };
 
-    const { awaitingCollection, unfinished } = activeLists({
+    const { awaitingCollection, deliveries, unfinished } = activeLists({
       providerId,
       shopId,
     });
@@ -721,6 +957,7 @@ export class PrismaTicketRepository implements ITicketRepository {
         overdue: await findPage(tx, promised(unfinished, { lt: now }), page),
         notDue: await findPage(tx, promised(unfinished, { gte: now }), page),
         awaitingCollection: await findPage(tx, awaitingCollection, page),
+        deliveries: await findPage(tx, deliveries, page),
       }),
       ONE_SNAPSHOT,
     );
@@ -754,17 +991,18 @@ export class PrismaTicketRepository implements ITicketRepository {
     );
   }
 
-  searchCustomers(
+  async searchCustomers(
     { providerId, shopId }: ShopScope,
     { name, phone, limit }: CustomerSearchQuery,
   ): Promise<Customer[]> {
     const contains = (text: string) => `%${escapeLike(text)}%`;
 
-    return this.prisma.$queryRaw<Customer[]>`
-      SELECT * FROM (
+    const rows = await this.prisma.$queryRaw<CustomerRow[]>`
+      SELECT customer.*, delivered.* FROM (
         SELECT DISTINCT ON (lower("customerName"), "customerPhoneDigits")
           "customerName" AS "name",
           "customerPhone" AS "phone",
+          "customerPhoneDigits",
           "whatsappUpdates",
           "intakeAt" AS "lastOrderAt"
         FROM "ticket"
@@ -778,9 +1016,30 @@ export class PrismaTicketRepository implements ITicketRepository {
         ORDER BY lower("customerName"), "customerPhoneDigits",
           "intakeAt" DESC, "id"
       ) customer
+      LEFT JOIN LATERAL (
+        SELECT "deliveryAddress" AS "address", "deliveryNote" AS "note"
+        FROM "ticket"
+        WHERE "providerId" = ${providerId}::uuid
+          AND "shopId" = ${shopId}::uuid
+          AND lower("customerName") = lower(customer."name")
+          AND "customerPhoneDigits" = customer."customerPhoneDigits"
+          AND "deliveryAddress" IS NOT NULL
+        ORDER BY "intakeAt" DESC, "id"
+        LIMIT 1
+      ) delivered ON true
       ORDER BY "lastOrderAt" DESC, "name", "phone"
       LIMIT ${limit}
     `;
+
+    return rows.map(
+      ({ name, phone, whatsappUpdates, lastOrderAt, address, note }) => ({
+        name,
+        phone,
+        whatsappUpdates,
+        lastOrderAt,
+        delivery: address === null ? null : { address, note },
+      }),
+    );
   }
 
   /** The tickets and their total come from one snapshot, so they agree. */

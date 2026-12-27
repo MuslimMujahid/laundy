@@ -6,6 +6,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
+import { Choice } from "@/components/forms/choice";
 import { readEvidence } from "@/components/payments/payment-evidence";
 import { useAppForm } from "@/lib/hooks/forms";
 import { useNow } from "@/lib/hooks/use-now";
@@ -21,6 +22,8 @@ import { describeDayAndTime, shopTimeToInstant } from "@/lib/utils/shop-time";
 import { toWhatsappNumber } from "@/lib/utils/whatsapp-number";
 import { createIntakeSchema, type IntakeInput } from "./intake-schema";
 import { CustomerField } from "./customer-field";
+import { DeliveryFields } from "./delivery-fields";
+import { NO_DELIVERY, toDeliveryInput } from "./delivery-draft";
 import { QuantityField } from "./order-fields";
 import { OrderSummary } from "./order-summary";
 import { NO_PAYMENT, PaymentTime } from "./payment-time";
@@ -58,6 +61,7 @@ const defaultValues: IntakeInput = {
   promisedAt: "",
   quantities: {},
   promoId: "",
+  delivery: NO_DELIVERY,
   payment: NO_PAYMENT,
 };
 
@@ -76,7 +80,7 @@ function toSaveLabel(
 }
 
 export function IntakeForm({
-  rates,
+  rates: currentRates,
   shop,
   membershipId,
   status,
@@ -88,6 +92,10 @@ export function IntakeForm({
   // In any other shop, the designated phone records the payments.
   const takesPayments = shop.operatingMode === "web";
 
+  // Neither does this app bring orders of such a shop to the customer.
+  const fees = takesPayments ? currentRates.deliveryFees : null;
+  const rates = { ...currentRates, deliveryFees: fees };
+
   const schema = createIntakeSchema({
     rates,
     timeZone,
@@ -95,6 +103,8 @@ export function IntakeForm({
   });
 
   const now = useNow().wall;
+  // The address that came from a chosen customer, rather than from staff.
+  const filledAddress = useRef("");
   // The number that came from a chosen customer, rather than from staff.
   const filledPhone = useRef("");
 
@@ -140,6 +150,8 @@ export function IntakeForm({
             quantity,
           })),
           promoId: discount?.promo.id,
+          delivery:
+            toDeliveryInput(input.delivery, fees, timeZone) ?? undefined,
           payment: evidence ? { amountIdr: totalIdr, ...evidence } : undefined,
         },
         meta.printsPapers,
@@ -151,7 +163,9 @@ export function IntakeForm({
    * Typing in a field clears that field's error, but not one that it puts right
    * elsewhere. Left in place, it would block every later save.
    */
-  function clearError(name: "quantities" | "customerPhone" | "promoId") {
+  function clearError(
+    name: "quantities" | "customerPhone" | "promoId" | "delivery.deliverAt",
+  ) {
     // Not every shop has every field.
     if (form.getFieldMeta(name)) {
       form.setFieldMeta(name, (meta) => ({
@@ -161,12 +175,22 @@ export function IntakeForm({
     }
   }
 
+  /** Keeps what staff typed themselves. */
+  function fillAddress(delivery: Customer["delivery"]) {
+    if (form.getFieldValue("delivery.address") === filledAddress.current) {
+      filledAddress.current = delivery?.address ?? "";
+      form.setFieldValue("delivery.address", filledAddress.current);
+      form.setFieldValue("delivery.note", delivery?.note ?? "");
+    }
+  }
+
   const customerSearch = {
     membershipId,
     timeZone,
     now,
-    onChoose: ({ name, phone, whatsappUpdates }: Customer) => {
+    onChoose: ({ name, phone, whatsappUpdates, delivery }: Customer) => {
       form.setFieldValue("customerName", name);
+      fillAddress(delivery);
 
       // A number that staff typed is news about a customer who had none. One
       // that was filled in belongs to the customer who was chosen before.
@@ -220,16 +244,24 @@ export function IntakeForm({
 
             <form.Field name="customerPhone">
               {(field) => (
-                <CustomerField
-                  id="customerPhone"
-                  label={t("Phone number (optional)")}
-                  part="phone"
-                  value={field.state.value}
-                  errors={field.state.meta.errors}
-                  onBlur={field.handleBlur}
-                  onChange={field.handleChange}
-                  {...customerSearch}
-                />
+                <form.Subscribe selector={({ values }) => values.delivery.how}>
+                  {(how) => (
+                    <CustomerField
+                      id="customerPhone"
+                      label={
+                        fees && how === "deliver"
+                          ? t("Phone number")
+                          : t("Phone number (optional)")
+                      }
+                      part="phone"
+                      value={field.state.value}
+                      errors={field.state.meta.errors}
+                      onBlur={field.handleBlur}
+                      onChange={field.handleChange}
+                      {...customerSearch}
+                    />
+                  )}
+                </form.Subscribe>
               )}
             </form.Field>
           </div>
@@ -315,7 +347,10 @@ export function IntakeForm({
           </form.Field>
         ) : null}
 
-        <form.Field name="promisedAt">
+        <form.Field
+          name="promisedAt"
+          listeners={{ onChange: () => clearError("delivery.deliverAt") }}
+        >
           {(field) => (
             <PromiseField
               id="promisedAt"
@@ -327,33 +362,83 @@ export function IntakeForm({
             />
           )}
         </form.Field>
+
+        {fees ? (
+          <FieldGroup>
+            <form.Field
+              name="delivery.how"
+              listeners={{ onChange: () => clearError("customerPhone") }}
+            >
+              {(field) => (
+                <Choice
+                  name="delivery-how"
+                  legend={t("How does the customer get it back?")}
+                  legendVariant="legend"
+                  value={field.state.value}
+                  options={[
+                    { value: "collect", label: t("Collects at the shop") },
+                    { value: "deliver", label: t("Home delivery") },
+                  ]}
+                  errors={field.state.meta.errors}
+                  onChange={field.handleChange}
+                />
+              )}
+            </form.Field>
+            <form.Subscribe
+              selector={({ values }) =>
+                [values.delivery.how, values.promisedAt] as const
+              }
+            >
+              {([how, promisedAt]) =>
+                how === "deliver" ? (
+                  <DeliveryFields
+                    form={form}
+                    fields="delivery"
+                    idPrefix="delivery"
+                    fees={fees}
+                    timeZone={timeZone}
+                    finishedAt={shopTimeToInstant(promisedAt, timeZone)}
+                  />
+                ) : null
+              }
+            </form.Subscribe>
+          </FieldGroup>
+        ) : null}
       </FieldGroup>
 
       <form.Subscribe
         selector={(state) => [state.values, state.isSubmitting] as const}
       >
         {([{ customerName, promisedAt, payment, ...input }, isSubmitting]) => {
-          const { lines, discount, totalIdr } = priceOrder(input, rates);
+          const { lines, discount, fee, totalIdr } = priceOrder(input, rates);
           const isBlocked = isSubmitting || blockedReason !== null;
 
           const describedBy =
             blockedReason === null ? undefined : "blocked-reason";
 
-          const promise = shopTimeToInstant(promisedAt, timeZone);
+          const describe = (time: string) => {
+            const instant = shopTimeToInstant(time, timeZone)?.getTime();
+
+            return instant === undefined
+              ? null
+              : describeDayAndTime(instant, timeZone, now);
+          };
 
           return (
             <div className="flex flex-col gap-5">
               <OrderSummary
                 customerName={customerName}
-                promise={
-                  promise &&
-                  describeDayAndTime(promise.getTime(), timeZone, now)
+                promise={describe(promisedAt)}
+                delivery={
+                  fees && input.delivery.how === "deliver"
+                    ? describe(input.delivery.deliverAt)
+                    : undefined
                 }
                 lines={lines.map(({ serviceId, ...line }) => ({
                   ...line,
                   id: serviceId,
                 }))}
-                adjustments={listAdjustments({ discount })}
+                adjustments={listAdjustments({ discount, fee })}
                 totalIdr={totalIdr}
               />
 
@@ -361,6 +446,9 @@ export function IntakeForm({
                 <form.Field name="payment">
                   {(field) => (
                     <PaymentTime
+                      isDelivery={
+                        fees !== null && input.delivery.how === "deliver"
+                      }
                       value={field.state.value}
                       errors={field.state.meta.errors}
                       isLocked={isSubmitting}

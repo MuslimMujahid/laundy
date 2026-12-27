@@ -24,6 +24,7 @@ export type NotaTicket = PricedOrder &
       "method" | "recordedAt"
     > | null;
     collection: Pick<NonNullable<Ticket["collection"]>, "collectedAt"> | null;
+    delivery: Pick<NonNullable<Ticket["delivery"]>, "deliverAt"> | null;
   };
 
 type NotaProps = {
@@ -36,7 +37,7 @@ type NotaProps = {
 
 /**
  * What a customer takes home and brings back, in their language. Someone else
- * may find it, so it doesn't have their phone number.
+ * may find it, so it doesn't have their phone number or address.
  */
 export function Nota({
   ticket,
@@ -44,7 +45,7 @@ export function Nota({
   texts: { address, phone, terms },
   confirmedAt,
 }: NotaProps) {
-  const { reference, timeZone, payment, collection } = ticket;
+  const { reference, timeZone, payment, collection, delivery } = ticket;
   const time = (instant: string | number) => formatNotaTime(instant, timeZone);
 
   return (
@@ -68,8 +69,13 @@ export function Nota({
         <Row term="Nama">{ticket.customerName}</Row>
         <Row term="Diterima">{time(ticket.intakeAt)}</Row>
         <Row term="Selesai">{time(ticket.promisedAt)}</Row>
+        {delivery && !collection ? (
+          <Row term="Diantar">{time(delivery.deliverAt)}</Row>
+        ) : null}
         {collection ? (
-          <Row term="Diambil">{time(collection.collectedAt)}</Row>
+          <Row term={delivery ? "Diantar" : "Diambil"}>
+            {time(collection.collectedAt)}
+          </Row>
         ) : null}
       </dl>
 
@@ -99,7 +105,10 @@ export function Nota({
       ) : null}
 
       <footer className="text-center">
-        {collection ? null : <p>Mohon bawa nota ini saat mengambil cucian.</p>}
+        {collection || delivery ? null : (
+          <p>Mohon bawa nota ini saat mengambil cucian.</p>
+        )}
+        {delivery && !collection ? <p>Cucian akan kami antar.</p> : null}
         <p>Terima kasih!</p>
       </footer>
     </Paper>

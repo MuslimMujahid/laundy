@@ -67,6 +67,11 @@ const RESTORED: Ticket = {
   revision: 1,
   corrections: [],
   discount: null,
+  delivery: null,
+  fee: null,
+  deliveryChanges: [],
+  trips: [],
+  outAt: null,
   cancellation: null,
   recovery: {
     recordsUntil: "2026-12-25T16:00:00.000Z",
@@ -166,7 +171,12 @@ const openTicket = (
       canChangeProgress={roles.includes("processing")}
       isCounterStaff={roles.includes("counter")}
       isOwnerAtShop={roles.includes("owner")}
-      shop={{ id: "shop-a", name: "Melati", operatingMode }}
+      shop={{
+        id: "shop-a",
+        name: "Melati",
+        operatingMode,
+        offersDelivery: false,
+      }}
     />
   ));
 

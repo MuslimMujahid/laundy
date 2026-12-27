@@ -10,6 +10,12 @@ import type {
   TicketCheck as PrismaTicketCheck,
   TicketLine as PrismaTicketLine,
 } from '../../generated/prisma/client';
+import type {
+  Delivery,
+  DeliveryChange,
+  DeliveryFee,
+  DeliveryTrip,
+} from './delivery.entity';
 import type { TicketMessage } from './message.entity';
 import type { Discount } from './promo.entity';
 import type { Recovery } from './recovery.entity';
@@ -127,11 +133,23 @@ export type Ticket = Pick<
   | 'timeZone'
   | 'totalIdr'
   | 'readyAt'
+  | 'outAt'
   | 'revision'
 > & {
   lines: TicketLine[];
   /** Already off the total. Null if staff chose no promo. */
   discount: Discount | null;
+  /** Null if the customer collects the order at the shop. */
+  delivery: Delivery | null;
+  /**
+   * Already in the total. A paid order keeps it, also when the customer
+   * collects it after all.
+   */
+  fee: DeliveryFee | null;
+  /** Newest first. */
+  deliveryChanges: DeliveryChange[];
+  /** Newest first. */
+  trips: DeliveryTrip[];
   /** Newest first. */
   changes: LineChange[];
   /** Null until the customer has paid in full. */
@@ -159,6 +177,8 @@ export type Customer = {
   phone: string | null;
   /** What they said about WhatsApp messages. */
   whatsappUpdates: boolean;
+  /** Where the last order that was delivered to them went. */
+  delivery: Pick<Delivery, 'address' | 'note'> | null;
   lastOrderAt: Date;
 };
 
@@ -177,6 +197,8 @@ export type TicketSummary = Pick<
   | 'readyAt'
   | 'collectedAt'
   | 'cancelledAt'
+  | 'deliverAt'
+  | 'outAt'
   | 'openHoldCount'
   | 'recoveryId'
 > & {

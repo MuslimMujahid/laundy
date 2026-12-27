@@ -369,6 +369,7 @@ describe('Ticket intake (e2e)', () => {
             timeZone: 'Asia/Jakarta',
             operatingMode: 'web',
             sendsWhatsapp: false,
+            offersDelivery: false,
           },
           membershipId: membership.id,
           staffName: user.name,
@@ -518,6 +519,8 @@ describe('Ticket intake (e2e)', () => {
         timeZone: 'Asia/Jakarta',
         promoId: null,
         discountIdr: 0,
+        delivery: null,
+        deliveryFeeId: null,
         totalIdr: 25_000,
         lines: [
           {

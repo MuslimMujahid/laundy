@@ -91,6 +91,7 @@ class FakeBackend {
           timeZone: "Asia/Jakarta",
           operatingMode: "web",
           sendsWhatsapp: false,
+          offersDelivery: false,
         },
         membershipId: "ada",
         roles: this.roles,

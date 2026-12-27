@@ -1,4 +1,5 @@
 import type { Prisma } from '../../generated/prisma/client';
+import { feeSelect } from './prisma-delivery-settings.repository';
 import { promoSelect } from './prisma-promo.repository';
 
 /** Who took an action, and when. */
@@ -32,7 +33,12 @@ export const ticketSelect = {
   totalIdr: true,
   discountIdr: true,
   promo: { select: promoSelect },
+  deliverAt: true,
+  deliveryAddress: true,
+  deliveryNote: true,
+  deliveryFee: { select: feeSelect },
   readyAt: true,
+  outAt: true,
   revision: true,
   lines: {
     select: {
@@ -113,6 +119,38 @@ export const ticketSelect = {
     },
     orderBy: { revision: 'desc' },
   },
+  deliveryChanges: {
+    select: {
+      actionId: true,
+      revision: true,
+      deliverAtBefore: true,
+      deliverAtAfter: true,
+      addressBefore: true,
+      addressAfter: true,
+      noteBefore: true,
+      noteAfter: true,
+      feeBefore: { select: feeSelect },
+      feeAfter: { select: feeSelect },
+      totalIdrBefore: true,
+      totalIdrAfter: true,
+      checkedBy: true,
+      addedPhone: true,
+      action: { select: actionSelect },
+    },
+    orderBy: { revision: 'desc' },
+  },
+  deliveryTrips: {
+    select: {
+      actionId: true,
+      courierName: true,
+      result: true,
+      receivedBy: true,
+      returnReason: true,
+      action: { select: actionSelect },
+      resultAction: { select: { actionId: true, ...actionSelect } },
+    },
+    orderBy: { action: { createdAt: 'desc' } },
+  },
   cancellation: {
     select: {
       actionId: true,
@@ -147,6 +185,8 @@ export const summarySelect = {
   readyAt: true,
   collectedAt: true,
   cancelledAt: true,
+  deliverAt: true,
+  outAt: true,
   openHoldCount: true,
   recoveryId: true,
   lines: {

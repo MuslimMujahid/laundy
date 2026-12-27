@@ -6,6 +6,10 @@ import {
   Correction,
   CurrentRates,
   Customer,
+  CustomerCheck,
+  Delivery,
+  DeliverySettings,
+  DeliveryTerms,
   Hold,
   HoldResolution,
   LineChange,
@@ -19,6 +23,7 @@ import {
   TicketCheck,
   TicketLine,
   TicketSummary,
+  TripOutcome,
 } from '../entities';
 import type { IShopTransaction } from './shop-transaction.interface';
 
@@ -45,6 +50,10 @@ export type CreateTicketData = Pick<
   promoId: string | null;
   /** Already off the total. */
   discountIdr: number;
+  /** Null if the customer collects it at the shop. */
+  delivery: Delivery | null;
+  /** Already in the total. */
+  deliveryFeeId: string | null;
   /** Null if the customer pays later. It counts from the intake. */
   payment: NewPayment | null;
   action: ActionData;
@@ -116,6 +125,40 @@ export type SaveCancellationData = Pick<
   action: ActionData;
 };
 
+export type SaveDeliveryChangeData = {
+  ticketId: string;
+  /** The ticket's revision after this change. */
+  revision: number;
+  before: DeliveryTerms;
+  after: DeliveryTerms;
+  checkedBy: CustomerCheck | null;
+  /** Only for a ticket without a phone number. */
+  addedPhone: string | null;
+  /** That number as search needs it. */
+  addedPhoneDigits: string | null;
+  changedAt: Date;
+  action: ActionData;
+};
+
+export type SaveDepartureData = {
+  ticketId: string;
+  courierName: string;
+  /** Null for someone who doesn't work at the shop. */
+  courierId: string | null;
+  departedAt: Date;
+  action: ActionData;
+};
+
+export type SaveTripOutcomeData = Pick<
+  TripOutcome,
+  'result' | 'receivedBy' | 'returnReason' | 'endedAt'
+> & {
+  ticketId: string;
+  /** The action that recorded the departure. */
+  tripId: string;
+  action: ActionData;
+};
+
 export type SaveCheckData = Pick<TicketCheck, 'result' | 'checkedAt'> & {
   /** The ticket's total if the check records its payment, or else null. */
   paidIdr: number | null;
@@ -126,6 +169,9 @@ export type SaveCheckData = Pick<TicketCheck, 'result' | 'checkedAt'> & {
 /** What every change to a ticket needs, inside a single transaction. */
 interface IActionTransaction extends IShopTransaction {
   findAction(scope: ShopScope, actionId: string): Promise<TicketAction | null>;
+
+  /** Null for a shop that never saved any, and so doesn't deliver. */
+  findDeliverySettings(scope: ShopScope): Promise<DeliverySettings | null>;
 
   /**
    * Has this sent to the customer, if the shop sends messages and this number
@@ -182,10 +228,29 @@ export interface ITicketTransaction extends IActionTransaction {
     data: SaveCancellationData,
   ): Promise<Ticket>;
 
+  /** The name of someone who works at the shop now. */
+  findStaffName(scope: ShopScope, membershipId: string): Promise<string | null>;
+
+  /** Saves where the ticket goes now, what it was before and the action. */
+  saveDeliveryChange(
+    scope: ShopScope,
+    data: SaveDeliveryChangeData,
+  ): Promise<Ticket>;
+
+  /** Saves the start of a trip and its action. */
+  saveDeparture(scope: ShopScope, data: SaveDepartureData): Promise<Ticket>;
+
+  /**
+   * Ends a trip and saves the action. If the ticket was delivered, also saves
+   * its collection under the same action. Fails without a payment.
+   */
+  saveTripOutcome(scope: ShopScope, data: SaveTripOutcomeData): Promise<Ticket>;
+
   /**
    * Saves the result and its action, so that the ticket can change again. Also
    * saves the payment, and for a ticket that was handed over its finished
-   * services and the collection, all under the same action.
+   * services, the end of its trip and the collection, all under the same
+   * action.
    */
   saveCheck(scope: ShopScope, data: SaveCheckData): Promise<Ticket>;
 }
@@ -193,14 +258,17 @@ export interface ITicketTransaction extends IActionTransaction {
 /**
  * - `unfinished`: not ready yet, by earliest promise.
  * - `overdue`: the unfinished ones promised before `now`, in the same order.
- * - `awaiting-collection`: ready, by earliest ready time.
+ * - `awaiting-collection`: ready for the customer to collect, by earliest ready
+ *   time.
+ * - `deliveries`: ready to be brought to the customer or on the way, by the
+ *   earliest planned time.
  * - `unchecked`: those that an owner has to check after a recovery, by earliest
  *   intake.
  *
  * Collected and cancelled tickets are in none of them.
  */
 export type TicketList =
-  'unfinished' | 'overdue' | 'awaiting-collection' | 'unchecked';
+  'unfinished' | 'overdue' | 'awaiting-collection' | 'deliveries' | 'unchecked';
 
 export type TicketListQuery = PaginationInput & {
   list: TicketList;
@@ -233,10 +301,10 @@ export type TicketOverviewQuery = Pick<PaginationInput, 'limit'> & {
 
 /**
  * Every ticket that is neither collected nor cancelled, at one moment: promised
- * before `now`, promised for later, or ready.
+ * before `now`, promised for later, ready to collect, or ready to deliver.
  */
 export type TicketOverview = Record<
-  'overdue' | 'notDue' | 'awaitingCollection',
+  'overdue' | 'notDue' | 'awaitingCollection' | 'deliveries',
   TicketPage
 >;
 

@@ -1,4 +1,5 @@
 export * from './cancel-ticket.service';
+export * from './change-delivery.service';
 export * from './change-line-progress.service';
 export * from './change-ticket.service';
 export * from './check-ticket.service';
@@ -11,6 +12,7 @@ export * from './find-ticket.service';
 export * from './list-tickets.service';
 export * from './open-hold.service';
 export * from './record-payment.service';
+export * from './record-trip.service';
 export * from './resolve-hold.service';
 export * from './search-tickets.service';
 export * from './search-customers.service';

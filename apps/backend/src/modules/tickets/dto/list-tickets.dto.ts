@@ -12,6 +12,7 @@ export class ListTicketsDto {
     'unfinished',
     'overdue',
     'awaiting-collection',
+    'deliveries',
     'unchecked',
   ] satisfies TicketList[])
   list!: TicketList;

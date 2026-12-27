@@ -28,6 +28,12 @@ import { AuthorizeShopService } from '../../shop-session/services';
 import { toMessageBasis } from '../ticket-messages';
 import type { ChangeResult } from './change-ticket.service';
 import {
+  deliveryContent,
+  requireFee,
+  toDelivery,
+  type DeliveryInput,
+} from './delivery-terms';
+import {
   readEvidence,
   type PaymentEvidence,
   type PaymentEvidenceInput,
@@ -48,6 +54,8 @@ type TicketRequest = {
   promisedAt: Date;
   lines: { serviceId: string; quantity: number }[];
   promoId?: string;
+  /** Left out if the customer collects the order at the shop. */
+  delivery?: DeliveryInput;
 };
 
 export type CreateTicketInput = TicketRequest & {
@@ -82,6 +90,7 @@ function fingerprint(input: TicketRequest, payment: PaidNow | null): string {
     ]),
     ...(input.whatsappUpdates ? ['whatsapp'] : []),
     ...(input.promoId ? ['promo', input.promoId.toLowerCase()] : []),
+    ...(input.delivery ? ['delivery', ...deliveryContent(input.delivery)] : []),
     ...(payment
       ? [
           'paid',
@@ -106,6 +115,20 @@ function requireValidPromo(valid: Promo[], promoId: string): Promo {
   }
 
   return promo;
+}
+
+/** Whoever brings it has to be able to call, and needs it finished. */
+function requirePossible(
+  { deliverAt }: DeliveryInput,
+  { customerPhone, promisedAt }: TicketRequest,
+): void {
+  if (!customerPhone) {
+    throw badRequest('A delivery needs a phone number');
+  }
+
+  if (deliverAt < promisedAt) {
+    throw badRequest('The laundry is only finished at the promised time');
+  }
 }
 
 @Injectable()
@@ -206,6 +229,12 @@ export class CreateTicketService {
         throw badRequest('WhatsApp messages need a mobile number');
       }
 
+      const { delivery } = input;
+
+      if (delivery) {
+        requirePossible(delivery, input);
+      }
+
       const quote = quoteTicket(
         input.lines,
         current.rates,
@@ -216,6 +245,12 @@ export class CreateTicketService {
                 dayAt(intakeAt, access.timeZone),
               ),
               input.promoId,
+            )
+          : null,
+        delivery
+          ? requireFee(
+              await intake.findDeliverySettings(access),
+              delivery.feeId,
             )
           : null,
       );
@@ -233,6 +268,7 @@ export class CreateTicketService {
         promisedAt: input.promisedAt,
         timeZone: access.timeZone,
         ...quote,
+        delivery: delivery ? toDelivery(delivery) : null,
         payment,
         action: {
           actionId: input.actionId,

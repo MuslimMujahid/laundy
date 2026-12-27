@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import type { OrderForm, OrderWork } from "./ticket-corrections";
+import type { DeliveryWork } from "./ticket-delivery";
 import { NEW_HOLD, type HoldWork } from "./ticket-holds";
 
 const BLOCKED_REASON_ID = "ticket-actions-blocked-reason";
@@ -18,6 +19,7 @@ type TicketActionsProps = {
   shopName: string;
   holdWork: HoldWork;
   orderWork: OrderWork;
+  deliveryWork: DeliveryWork;
   /** Call before a form opens. */
   onOpen: () => void;
 };
@@ -28,6 +30,7 @@ export function TicketActions({
   shopName,
   holdWork,
   orderWork,
+  deliveryWork,
   onOpen,
 }: TicketActionsProps) {
   const paper = usePaperPrint({ ticket, shopName });
@@ -38,9 +41,13 @@ export function TicketActions({
     form === "correct" ? canCorrect : canCancel,
   );
 
+  // An order for delivery has this beside its address.
+  const canBring = ticket.delivery === null && deliveryWork.canChange;
+
   const blockedReason =
     (canAdd ? holdWork.blockedReason : null) ??
     (orderActions.length > 0 ? orderWork.blockedReason : null) ??
+    (canBring ? deliveryWork.blockedReason : null) ??
     (paper.hasPapers && !paper.isOnline
       ? t("Disconnected. Nothing can be printed until the connection is back.")
       : null);
@@ -77,6 +84,21 @@ export function TicketActions({
             })}
           >
             {openHolds.length > 0 ? t("Add another hold") : t("Put on hold")}
+          </Button>
+        ) : null}
+        {canBring ? (
+          <Button
+            variant="outline"
+            focusableWhenDisabled
+            autoFocus={deliveryWork.closedForm === "change"}
+            disabled={deliveryWork.blockedReason !== null}
+            aria-describedby={BLOCKED_REASON_ID}
+            {...singlePress(() => {
+              onOpen();
+              deliveryWork.open("change");
+            })}
+          >
+            {t("Bring it to the customer")}
           </Button>
         ) : null}
         {orderActions.map(({ form, label }) => (

@@ -71,7 +71,15 @@ function createCorrectionSchema(ticket: Ticket) {
       promisedAt: z.string(),
       quantities: z.record(z.string(), z.string()),
     })
-    .superRefine(({ promisedAt, quantities }, context) => {
+    .superRefine(({ customerPhone, promisedAt, quantities }, context) => {
+      if (ticket.delivery && !customerPhone) {
+        context.addIssue({
+          code: "custom",
+          path: ["customerPhone"],
+          message: textKey("Enter a phone number for the delivery"),
+        });
+      }
+
       // The promise of a late ticket has passed, and may stay as it is.
       if (promisedAt !== earlierPromise) {
         addPromiseIssue(context, promisedAt, ticket.timeZone);
@@ -120,7 +128,7 @@ function isUnchanged(values: CorrectionValues, ticket: Ticket): boolean {
 
 /** What the order costs then. Null while a quantity can't be read. */
 function toCosts(
-  { lines, discount }: Ticket,
+  { lines, discount, fee }: Ticket,
   quantities: CorrectionInput["quantities"],
 ) {
   const priced = lines.flatMap(({ id, serviceId, unit, unitPriceIdr }) => {
@@ -150,7 +158,9 @@ function toCosts(
     /** Why the promo from intake takes nothing off, if there is one. */
     whyNoDiscount: discount && whyNoDiscount(discount.promo, priced),
     totalIdr:
-      priced.reduce((sum, { amountIdr }) => sum + amountIdr, 0) - discountIdr,
+      priced.reduce((sum, { amountIdr }) => sum + amountIdr, 0) -
+      discountIdr +
+      (fee?.amountIdr ?? 0),
   };
 }
 
@@ -241,7 +251,11 @@ export function CorrectionForm({
             {(field) => (
               <TextField
                 id="correction-phone"
-                label={t("Phone number (optional)")}
+                label={
+                  ticket.delivery
+                    ? t("Phone number")
+                    : t("Phone number (optional)")
+                }
                 type="tel"
                 hint={customerHint}
                 readOnly={isCustomerFixed}
@@ -311,6 +325,16 @@ export function CorrectionForm({
                       {costs.whyNoDiscount
                         ? `${t("No discount")}. ${costs.whyNoDiscount}`
                         : formatRupiah(-costs.discountIdr)}
+                    </span>
+                  </p>
+                ) : null}
+                {ticket.fee ? (
+                  <p className="flex flex-wrap justify-between gap-x-4 border-t pt-5">
+                    <span className="min-w-0 break-words">
+                      {t("Delivery: {name}", { name: ticket.fee.name })}
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {formatRupiah(ticket.fee.amountIdr)}
                     </span>
                   </p>
                 ) : null}

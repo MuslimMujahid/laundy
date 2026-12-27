@@ -13,7 +13,10 @@ export type WhatsappStatus = {
     /** The server has no WhatsApp service. */
     | { state: "not_set_up" };
   /** Every message, for an order that doesn't exist. */
-  examples: { received: string; ready: string; paid: string };
+  examples: Record<
+    "received" | "ready" | "paid" | "readyForDelivery" | "onTheWay",
+    string
+  >;
 };
 
 export type WhatsappQr = {

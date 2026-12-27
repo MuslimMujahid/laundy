@@ -1,4 +1,6 @@
 export * from './cancel-ticket.dto';
+export * from './change-delivery.dto';
+export * from './delivery.dto';
 export * from './change-line-progress.dto';
 export * from './check-ticket.dto';
 export * from './confirm-collection.dto';
@@ -9,6 +11,7 @@ export * from './find-overview.dto';
 export * from './list-tickets.dto';
 export * from './open-hold.dto';
 export * from './record-payment.dto';
+export * from './record-trip.dto';
 export * from './resolve-hold.dto';
 export * from './search-tickets.dto';
 export * from './search-customers.dto';

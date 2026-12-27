@@ -14,18 +14,12 @@ import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { useConfirmCollection } from "@/lib/services/api/tickets/tickets.queries";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
 import { singlePress } from "@/components/forms/single-press";
+import { toHoldState } from "./hold-state";
 import type { CounterWork } from "./ticket-payment";
 import { TicketSection } from "./ticket-section";
 import { BandButtons, StepBand } from "./work-card";
 
 const BLOCKED_REASON_ID = "collection-blocked-reason";
-
-/** Changes whenever a hold is opened or settled. */
-function toHoldState({ holds }: Ticket): string {
-  return holds
-    .map(({ actionId, resolution }) => `${actionId}:${resolution?.actionId}`)
-    .join();
-}
 
 export type CollectionWork = ReturnType<typeof useCollection>;
 
@@ -66,6 +60,8 @@ export function useCollection(
     !ticket.recovery &&
     !isOnHold &&
     !isHoldUncertain &&
+    // Staff first change it, so that an unpaid fee comes off the total.
+    ticket.delivery === null &&
     payment !== null &&
     lines.every(({ progress }) => progress === "ready");
 

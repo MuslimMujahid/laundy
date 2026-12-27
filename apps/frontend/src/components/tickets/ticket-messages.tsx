@@ -9,6 +9,7 @@ import { describePast } from "@/lib/utils/shop-time";
 const NEWS: Record<TicketMessage["kind"], () => string> = {
   received: () => t("it was taken in"),
   ready: () => t("everything is ready"),
+  on_the_way: () => t("it is on its way"),
   paid: () => t("the payment was received"),
 };
 

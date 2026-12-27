@@ -5,7 +5,7 @@ import { ErrorCodes, badRequest, conflict } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
 import { ChangeTicketService } from './change-ticket.service';
 import { nextChangeTime } from './next-change-time';
-import { requireActive, requireLatest } from './require-active';
+import { requireAtCounter, requireLatest } from './require-active';
 
 /** A shop can't send a QRIS payment back the way it came. */
 export type RefundMethod = Exclude<PaymentMethod, 'qris'>;
@@ -70,7 +70,7 @@ export class CancelTicketService {
       },
       (ticket, { transaction, access, action }) => {
         this.authorizeShop.requireServerApproval(access);
-        requireActive(ticket);
+        requireAtCounter(ticket);
 
         if (
           !access.roles.includes('owner') &&

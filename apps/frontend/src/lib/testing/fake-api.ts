@@ -31,6 +31,7 @@ export const shopSession = (
     timeZone: "Asia/Jakarta",
     operatingMode: "web",
     sendsWhatsapp: false,
+    offersDelivery: false,
   },
   membershipId: "ratna",
   staffName: "Ratna",

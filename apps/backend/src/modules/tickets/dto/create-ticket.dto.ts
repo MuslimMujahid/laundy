@@ -20,6 +20,7 @@ import {
   trim,
   trimToOptional,
 } from '../../../shared/validation';
+import { DeliveryDto } from './delivery.dto';
 import { IsInstant } from './iso-time';
 import { PaymentDto } from './payment.dto';
 
@@ -78,6 +79,13 @@ export class CreateTicketDto {
   @IsOptional()
   @IsUUID()
   promoId?: string;
+
+  /** Left out if the customer collects the order at the shop. */
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => DeliveryDto)
+  delivery?: DeliveryDto;
 
   /** Left out if the customer pays on collection. */
   @IsOptional()

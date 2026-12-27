@@ -192,20 +192,20 @@ model Provider {
 }
 
 model Shop {
-  id               String           @id @default(uuid()) @db.Uuid
-  providerId       String           @db.Uuid
-  provider         Provider         @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  id               String             @id @default(uuid()) @db.Uuid
+  providerId       String             @db.Uuid
+  provider         Provider           @relation(fields: [providerId], references: [id], onDelete: Restrict)
   name             String
   /// IANA time zone, such as Asia/Jakarta.
   timeZone         String
   /// Since when customers get WhatsApp messages. Null while none are sent.
-  whatsappSince    DateTime?        @db.Timestamptz(3)
+  whatsappSince    DateTime?          @db.Timestamptz(3)
   /// Only ever increases, so a ticket reference is never reused. A recovery
   /// raises it, because the numbers given out since the backup aren't known.
-  nextTicketNumber Int              @default(1)
+  nextTicketNumber Int                @default(1)
   /// No default, so that every new shop must choose.
   operatingMode    OperatingMode
-  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
   memberships      Membership[]
   roles            MembershipRole[]
   sessionContexts  SessionContext[]
@@ -230,36 +230,42 @@ model Shop {
   details          ShopDetails[]
   promos           Promo[]
   promoServices    PromoService[]
+  deliverySettings DeliverySettings[]
+  deliveryFees     DeliveryFee[]
+  deliveryChanges  DeliveryChange[]
+  deliveryTrips    DeliveryTrip[]
 
   @@unique([providerId, id])
   @@map("shop")
 }
 
 model Membership {
-  id                  String           @id @default(uuid()) @db.Uuid
-  providerId          String           @db.Uuid
-  shopId              String           @db.Uuid
-  shop                Shop             @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  id                  String             @id @default(uuid()) @db.Uuid
+  providerId          String             @db.Uuid
+  shopId              String             @db.Uuid
+  shop                Shop               @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
   userId              String
-  user                User             @relation(fields: [userId], references: [id], onDelete: Restrict)
-  active              Boolean          @default(true)
+  user                User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  active              Boolean            @default(true)
   /// Goes up with every change of roles or activity, so a change based on an
   /// old page is refused.
-  revision            Int              @default(1)
+  revision            Int                @default(1)
   /// Null until they choose one. Then it is whatever their browser shows.
   language            Language?
-  createdAt           DateTime         @default(now()) @db.Timestamptz(3)
+  createdAt           DateTime           @default(now()) @db.Timestamptz(3)
   roles               MembershipRole[]
   sessionContexts     SessionContext[]
   actions             Action[]
   rateLists           RateList[]
-  changes             StaffChange[]    @relation("changed")
-  changesMade         StaffChange[]    @relation("author")
-  computersRegistered ShopComputer[]   @relation("registeredBy")
-  computersRemoved    ShopComputer[]   @relation("removedBy")
+  changes             StaffChange[]      @relation("changed")
+  changesMade         StaffChange[]      @relation("author")
+  computersRegistered ShopComputer[]     @relation("registeredBy")
+  computersRemoved    ShopComputer[]     @relation("removedBy")
   shopDetails         ShopDetails[]
-  promosCreated       Promo[]          @relation("createdBy")
-  promosEnded         Promo[]          @relation("endedBy")
+  promosCreated       Promo[]            @relation("createdBy")
+  promosEnded         Promo[]            @relation("endedBy")
+  deliverySettings    DeliverySettings[]
+  deliveryTrips       DeliveryTrip[]
 
   @@unique([userId, shopId])
   @@unique([providerId, shopId, id])
@@ -494,10 +500,10 @@ model PromoService {
 }
 
 model Ticket {
-  id                  String          @id @default(uuid()) @db.Uuid
-  providerId          String          @db.Uuid
-  shopId              String          @db.Uuid
-  shop                Shop            @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  id                  String           @id @default(uuid()) @db.Uuid
+  providerId          String           @db.Uuid
+  shopId              String           @db.Uuid
+  shop                Shop             @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
   reference           String
   customerName        String
   /// As staff typed it.
@@ -505,34 +511,46 @@ model Ticket {
   /// The digits of `customerPhone` for searching, with a leading 62 as 0.
   customerPhoneDigits String?
   /// Whether the customer agreed to WhatsApp messages about this order.
-  whatsappUpdates     Boolean         @default(false)
-  intakeAt            DateTime        @db.Timestamptz(3)
-  promisedAt          DateTime        @db.Timestamptz(3)
+  whatsappUpdates     Boolean          @default(false)
+  intakeAt            DateTime         @db.Timestamptz(3)
+  promisedAt          DateTime         @db.Timestamptz(3)
   /// The shop's time zone at intake.
   timeZone            String
-  /// What the customer pays: the lines minus the discount.
+  /// What the customer pays: the lines minus the discount, plus the fee.
   totalIdr            Int
   /// The promo that staff chose at intake. It never changes afterwards, so it
   /// has the terms of the discount.
-  promoId             String?         @db.Uuid
-  promo               Promo?          @relation(fields: [providerId, shopId, promoId], references: [providerId, shopId, id], onDelete: Restrict)
+  promoId             String?          @db.Uuid
+  promo               Promo?           @relation(fields: [providerId, shopId, promoId], references: [providerId, shopId, id], onDelete: Restrict)
   /// 0 without a promo, and once a correction makes the order too small for it.
-  discountIdr         Int             @default(0)
+  discountIdr         Int              @default(0)
+  /// When it is to be delivered. Null if the customer collects it at the shop.
+  deliverAt           DateTime?        @db.Timestamptz(3)
+  /// Personal, so never log it. Set exactly when `deliverAt` is.
+  deliveryAddress     String?
+  /// How to find the address. Free text, so never log it.
+  deliveryNote        String?
+  /// Its amount is in the total. A paid order keeps it, whatever changes.
+  deliveryFeeId       String?          @db.Uuid
+  deliveryFee         DeliveryFee?     @relation(fields: [providerId, shopId, deliveryFeeId], references: [providerId, shopId, id], onDelete: Restrict)
+  /// Set exactly while a trip has no result.
+  outAt               DateTime?        @db.Timestamptz(3)
   /// Set exactly while every line is ready.
-  readyAt             DateTime?       @db.Timestamptz(3)
+  readyAt             DateTime?        @db.Timestamptz(3)
   /// Set exactly when the ticket has a collection.
-  collectedAt         DateTime?       @db.Timestamptz(3)
+  collectedAt         DateTime?        @db.Timestamptz(3)
   /// Set exactly when the ticket has a cancellation.
-  cancelledAt         DateTime?       @db.Timestamptz(3)
-  /// Goes up with every correction, so one based on an old page is refused.
-  revision            Int             @default(1)
+  cancelledAt         DateTime?        @db.Timestamptz(3)
+  /// Goes up with every correction and every change to its delivery, so one
+  /// based on an old page is refused.
+  revision            Int              @default(1)
   /// Holds without a resolution. A ticket is only collected while this is 0.
-  openHoldCount       Int             @default(0)
-  actionId            String          @db.Uuid
+  openHoldCount       Int              @default(0)
+  actionId            String           @db.Uuid
   /// Set while nobody has checked what became of the ticket since the backup
   /// that it was restored from. Until then almost nothing about it can change.
-  recoveryId          String?         @db.Uuid
-  recovery            Recovery?       @relation(fields: [providerId, shopId, recoveryId], references: [providerId, shopId, id], onDelete: Restrict)
+  recoveryId          String?          @db.Uuid
+  recovery            Recovery?        @relation(fields: [providerId, shopId, recoveryId], references: [providerId, shopId, id], onDelete: Restrict)
   checks              TicketCheck[]
   lines               TicketLine[]
   lineChanges         LineChange[]
@@ -542,6 +560,8 @@ model Ticket {
   holds               Hold[]
   corrections         Correction[]
   cancellation        Cancellation?
+  deliveryChanges     DeliveryChange[]
+  deliveryTrips       DeliveryTrip[]
   messages            TicketMessage[]
 
   @@unique([shopId, reference])
@@ -550,6 +570,7 @@ model Ticket {
   @@index([shopId, collectedAt, readyAt, id])
   @@index([shopId, recoveryId])
   @@index([shopId, promoId])
+  @@index([shopId, collectedAt, deliverAt, id])
   @@map("ticket")
 }
 
@@ -587,30 +608,33 @@ model TicketLine {
 
 /// One row per accepted change. Never holds customer or line details.
 model Action {
-  shopId       String        @db.Uuid
+  shopId         String          @db.Uuid
   /// Generated by the browser before it submits.
-  actionId     String        @db.Uuid
-  providerId   String        @db.Uuid
-  shop         Shop          @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
-  kind         String
+  actionId       String          @db.Uuid
+  providerId     String          @db.Uuid
+  shop           Shop            @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  kind           String
   /// SHA-256 of the submitted content, to tell a repeat from a changed request.
-  fingerprint  String
-  membershipId String        @db.Uuid
-  membership   Membership    @relation(fields: [providerId, shopId, membershipId], references: [providerId, shopId, id], onDelete: Restrict)
+  fingerprint    String
+  membershipId   String          @db.Uuid
+  membership     Membership      @relation(fields: [providerId, shopId, membershipId], references: [providerId, shopId, id], onDelete: Restrict)
   /// Kept for audit without a foreign key: Better Auth deletes the session row
   /// at sign-out.
-  sessionId    String
-  ticketId     String        @db.Uuid
-  ticket       Ticket        @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
-  createdAt    DateTime      @db.Timestamptz(3)
-  lineChange   LineChange?
-  payment      Payment?
-  collection   Collection?
-  hold         Hold?         @relation("opened")
-  resolvedHold Hold?         @relation("resolved")
-  correction   Correction?
-  cancellation Cancellation?
-  check        TicketCheck?
+  sessionId      String
+  ticketId       String          @db.Uuid
+  ticket         Ticket          @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  createdAt      DateTime        @db.Timestamptz(3)
+  lineChange     LineChange?
+  payment        Payment?
+  collection     Collection?
+  hold           Hold?           @relation("opened")
+  resolvedHold   Hold?           @relation("resolved")
+  correction     Correction?
+  cancellation   Cancellation?
+  check          TicketCheck?
+  deliveryChange DeliveryChange?
+  departure      DeliveryTrip?   @relation("departure")
+  tripResult     DeliveryTrip?   @relation("result")
 
   @@id([shopId, actionId])
   @@unique([providerId, shopId, ticketId, actionId])
@@ -838,6 +862,8 @@ enum MessageKind {
   ready
   /// The customer has paid.
   paid
+  /// Someone left with it for the customer's address.
+  on_the_way
 }
 
 enum MessageFailure {
@@ -872,4 +898,129 @@ model TicketMessage {
   @@unique([ticketId, kind, phone])
   @@index([nextAttemptAt])
   @@map("ticket_message")
+}
+
+/// What a shop offers besides the counter. Saved as a whole, and the one with
+/// the highest version applies. Without any, the shop offers nothing more.
+model DeliverySettings {
+  id             String        @id @default(uuid()) @db.Uuid
+  providerId     String        @db.Uuid
+  shopId         String        @db.Uuid
+  shop           Shop          @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  version        Int
+  offersDelivery Boolean
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  membershipId   String        @db.Uuid
+  membership     Membership    @relation(fields: [providerId, shopId, membershipId], references: [providerId, shopId, id], onDelete: Restrict)
+  /// Without a foreign key, like that of an action.
+  sessionId      String
+  /// Generated by the browser before it submits.
+  actionId       String        @db.Uuid
+  /// SHA-256 of the submitted content, to tell a repeat from a changed request.
+  fingerprint    String
+  fees           DeliveryFee[]
+
+  @@unique([shopId, version])
+  @@unique([shopId, actionId])
+  @@unique([providerId, shopId, id])
+  @@map("delivery_settings")
+}
+
+/// Never changes, so a ticket keeps the name and the amount from its day.
+model DeliveryFee {
+  id            String           @id @default(uuid()) @db.Uuid
+  providerId    String           @db.Uuid
+  shopId        String           @db.Uuid
+  shop          Shop             @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  settingsId    String           @db.Uuid
+  settings      DeliverySettings @relation(fields: [providerId, shopId, settingsId], references: [providerId, shopId, id], onDelete: Restrict)
+  position      Int
+  name          String
+  /// 0 for a free delivery.
+  amountIdr     Int
+  tickets       Ticket[]
+  changesBefore DeliveryChange[] @relation("feeBefore")
+  changesAfter  DeliveryChange[] @relation("feeAfter")
+
+  @@unique([settingsId, position])
+  @@unique([providerId, shopId, id])
+  @@map("delivery_fee")
+}
+
+enum CustomerCheck {
+  /// Staff called the phone number on the ticket.
+  phone_call
+  /// The ticket had no number, and the customer showed it at the shop.
+  ticket_shown
+}
+
+/// One change after intake to where a ticket goes, or to its fee.
+model DeliveryChange {
+  shopId          String         @db.Uuid
+  actionId        String         @db.Uuid
+  providerId      String         @db.Uuid
+  shop            Shop           @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId        String         @db.Uuid
+  ticket          Ticket         @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  action          Action         @relation(fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
+  /// The ticket's revision after this change.
+  revision        Int
+  /// Every value is kept, also one that stayed the same.
+  deliverAtBefore DateTime?      @db.Timestamptz(3)
+  deliverAtAfter  DateTime?      @db.Timestamptz(3)
+  addressBefore   String?
+  addressAfter    String?
+  noteBefore      String?
+  noteAfter       String?
+  feeIdBefore     String?        @db.Uuid
+  feeBefore       DeliveryFee?   @relation("feeBefore", fields: [providerId, shopId, feeIdBefore], references: [providerId, shopId, id], onDelete: Restrict)
+  feeIdAfter      String?        @db.Uuid
+  feeAfter        DeliveryFee?   @relation("feeAfter", fields: [providerId, shopId, feeIdAfter], references: [providerId, shopId, id], onDelete: Restrict)
+  totalIdrBefore  Int
+  totalIdrAfter   Int
+  /// Set exactly when this change gave a new address.
+  checkedBy       CustomerCheck?
+  /// The number that staff added to a ticket without one.
+  addedPhone      String?
+
+  @@id([shopId, actionId])
+  @@unique([providerId, shopId, ticketId, actionId])
+  @@unique([ticketId, revision])
+  @@map("delivery_change")
+}
+
+enum TripResult {
+  /// Handed over, under the same action as the ticket's collection.
+  delivered
+  brought_back
+}
+
+/// One departure of a whole ticket, and how it ended.
+model DeliveryTrip {
+  shopId         String      @db.Uuid
+  /// The departure, which also identifies the trip.
+  actionId       String      @db.Uuid
+  providerId     String      @db.Uuid
+  shop           Shop        @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId       String      @db.Uuid
+  ticket         Ticket      @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  action         Action      @relation("departure", fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
+  /// Who took it, as they were called then.
+  courierName    String
+  /// Only for someone who works at the shop.
+  courierId      String?     @db.Uuid
+  courier        Membership? @relation(fields: [providerId, shopId, courierId], references: [providerId, shopId, id], onDelete: Restrict)
+  /// Empty while it is out, like the rest below.
+  resultActionId String?     @db.Uuid
+  resultAction   Action?     @relation("result", fields: [providerId, shopId, ticketId, resultActionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
+  result         TripResult?
+  /// Unknown if a check after a restore found out that it was delivered.
+  receivedBy     String?
+  /// Free text, so never log it.
+  returnReason   String?
+
+  @@id([shopId, actionId])
+  @@unique([providerId, shopId, ticketId, actionId])
+  @@unique([providerId, shopId, ticketId, resultActionId])
+  @@map("delivery_trip")
 }

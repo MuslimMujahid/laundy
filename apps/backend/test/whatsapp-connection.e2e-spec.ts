@@ -24,7 +24,14 @@ describe('Connecting WhatsApp (e2e)', () => {
         .data;
 
       expect(rest).toEqual(status);
-      expect(Object.keys(examples)).toEqual(['received', 'ready', 'paid']);
+
+      expect(Object.keys(examples)).toEqual([
+        'received',
+        'ready',
+        'paid',
+        'readyForDelivery',
+        'onTheWay',
+      ]);
     });
 
   const look = ({ browser }: Staff) => browser.get('/whatsapp');

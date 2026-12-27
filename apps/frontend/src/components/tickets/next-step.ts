@@ -5,6 +5,7 @@ import type {
 } from "@/lib/services/api/tickets/tickets.api";
 import { formatRupiah } from "@/lib/utils/pricing";
 import { describeLateness, describeDayAndTime } from "@/lib/utils/shop-time";
+import { findOpenTrip } from "./trips";
 
 export type NextStep = {
   title: string;
@@ -13,6 +14,8 @@ export type NextStep = {
   | { kind: "service"; line: TicketLine }
   | { kind: "payment" }
   | { kind: "collection" }
+  | { kind: "departure" }
+  | { kind: "trip-result" }
 );
 
 type NextStepContext = {
@@ -138,6 +141,43 @@ function toCollectionStep(
   };
 }
 
+function toDepartureStep(
+  { delivery, timeZone }: Ticket,
+  { now, isOnline, isWebOnly }: NextStepContext,
+): NextStep {
+  if (!isOnline) {
+    return {
+      kind: "departure",
+      title: t("Disconnected"),
+      detail: t(
+        "Nothing can leave until the connection is back. Don't give the bag away yet.",
+      ),
+    };
+  }
+
+  return {
+    kind: "departure",
+    title: t("Next: send out the laundry"),
+    detail:
+      isWebOnly && delivery
+        ? t("Planned for {time}. Compare the bag first.", {
+            time: describeDayAndTime(delivery.deliverAt, timeZone, now),
+          })
+        : t("Deliveries are recorded on this shop's designated phone."),
+  };
+}
+
+const toResultStep = (
+  courierName: string,
+  { isOnline }: NextStepContext,
+): NextStep => ({
+  kind: "trip-result",
+  title: isOnline ? t("Next: record how it went") : t("Disconnected"),
+  detail: isOnline
+    ? t("Once {name} is back or has called.", { name: courierName })
+    : t("Nothing can be changed until the connection is back."),
+});
+
 /** The one thing to do now with a ticket. Null if nothing is left to do. */
 export function getNextStep(
   ticket: Ticket,
@@ -163,7 +203,17 @@ export function getNextStep(
   }
 
   // The hold says by itself what has to happen first.
-  return holds.some(({ resolution }) => !resolution)
-    ? null
+  if (holds.some(({ resolution }) => !resolution)) {
+    return null;
+  }
+
+  const openTrip = findOpenTrip(ticket);
+
+  if (openTrip) {
+    return toResultStep(openTrip.courierName, context);
+  }
+
+  return ticket.delivery
+    ? toDepartureStep(ticket, context)
     : toCollectionStep(ticket, context);
 }

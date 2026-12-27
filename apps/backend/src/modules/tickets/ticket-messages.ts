@@ -18,6 +18,7 @@ export function toMessageBasis(ticket: Ticket): MessageBasis {
     isReady: ticket.readyAt !== null,
     isOnHold: ticket.holds.some(({ resolution }) => !resolution),
     isPaid: ticket.payment !== null,
+    isOut: ticket.outAt !== null,
     isCollected: ticket.collection !== null,
     isVoid: Boolean(ticket.cancellation ?? ticket.recovery),
   };

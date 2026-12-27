@@ -12,6 +12,8 @@ export function nextChangeTime({
   holds,
   corrections,
   checks,
+  deliveryChanges,
+  trips,
 }: Ticket): Date {
   const previous = Math.max(
     intakeAt.getTime(),
@@ -19,6 +21,8 @@ export function nextChangeTime({
     payment?.recordedAt.getTime() ?? 0,
     corrections[0]?.correctedAt.getTime() ?? 0,
     checks[0]?.checkedAt.getTime() ?? 0,
+    deliveryChanges[0]?.changedAt.getTime() ?? 0,
+    (trips[0]?.outcome?.endedAt ?? trips[0]?.departedAt)?.getTime() ?? 0,
     ...holds.map(({ openedAt, resolution }) =>
       (resolution?.resolvedAt ?? openedAt).getTime(),
     ),

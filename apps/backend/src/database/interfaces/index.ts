@@ -14,3 +14,4 @@ export * from './whatsapp.repository.interface';
 export * from './shop-details.repository.interface';
 export * from './report.repository.interface';
 export * from './promo.repository.interface';
+export * from './delivery-settings.repository.interface';

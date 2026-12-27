@@ -16,6 +16,7 @@ function describeStaff({
   missingPhotos,
   discounts,
   discountIdr,
+  deliveries,
 }: StaffNotes): string {
   return [
     cancellations > 0 &&
@@ -35,6 +36,7 @@ function describeStaff({
         count: discounts,
         amount: formatRupiah(discountIdr),
       }),
+    deliveries > 0 && t("{count} with another delivery", { count: deliveries }),
   ]
     .filter(Boolean)
     .join(", ");
@@ -59,6 +61,11 @@ function describeNote({ kind, amountIdr, beforeIdr }: ReportNote): string {
       return t("Paid {amount} without a photo", { amount });
     case "discount":
       return t("Taken in with {amount} off", { amount });
+    case "delivery":
+      return t("Delivery changed, total from {before} to {after}", {
+        before: formatRupiah(beforeIdr ?? 0),
+        after: amount,
+      });
   }
 }
 
@@ -78,7 +85,7 @@ export function ReportNotes({
     <ReportCard
       title={t("To look into")}
       description={t(
-        "Cancelled and corrected orders, payments without a photo, and discounts.",
+        "Cancelled and corrected orders, payments without a photo, discounts, and deliveries that changed a total.",
       )}
     >
       {count === 0 ? (

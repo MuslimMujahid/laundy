@@ -22,6 +22,7 @@ import { ChangeOutcome } from "./change-outcome";
 import { PutOnHoldForm, SettleHoldForm } from "./hold-forms";
 import { HOLD_LABELS } from "./hold-labels";
 import { TicketSection } from "./ticket-section";
+import { findOpenTrip } from "./trips";
 import { WorkPart } from "./work-card";
 
 const BLOCKED_REASON_ID = "hold-blocked-reason";
@@ -117,6 +118,7 @@ type TicketHoldsProps = {
 /** What stops the handover of this ticket, and how the owner settles it. */
 export function TicketHolds({ ticket, work, now }: TicketHoldsProps) {
   const { state, save, openHolds, canSettle, isAdding, settling } = work;
+  const openTrip = findOpenTrip(ticket);
   const shownHolds = openHolds.filter((hold) => hold !== settling);
 
   if (
@@ -135,16 +137,24 @@ export function TicketHolds({ ticket, work, now }: TicketHoldsProps) {
         <div className="flex flex-col gap-4 bg-destructive-soft px-4 py-5 @2xl:px-6">
           <div role="alert">
             <p className="text-xl font-bold">
-              {t("Don't hand over the laundry")}
+              {openTrip
+                ? t("Call {name}, who has the laundry", {
+                    name: openTrip.courierName,
+                  })
+                : t("Don't hand over the laundry")}
             </p>
             <p className="mt-1">
-              {canSettle
+              {openTrip
                 ? t(
-                    "It stays in the shop until you have settled every hold below.",
+                    "How the trip ended can be recorded once every hold below is settled.",
                   )
-                : t(
-                    "It stays in the shop until the owner has settled this at the shop.",
-                  )}
+                : canSettle
+                  ? t(
+                      "It stays in the shop until you have settled every hold below.",
+                    )
+                  : t(
+                      "It stays in the shop until the owner has settled this at the shop.",
+                    )}
             </p>
           </div>
           <ul className="flex flex-col gap-4">

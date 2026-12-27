@@ -1,6 +1,7 @@
 import { api } from "@/lib/services/api/api";
 import type { ApiResponse } from "@/lib/services/api/api.types";
 import type { Language } from "@/lib/i18n";
+import type { DeliveryFee } from "@/lib/services/api/delivery/delivery.api";
 import type { Promo } from "@/lib/services/api/promos/promos.api";
 
 export type StaffRole = "counter" | "processing" | "owner";
@@ -27,6 +28,8 @@ export type ShopSession = {
     operatingMode: OperatingMode;
     /** Whether customers can get WhatsApp messages. */
     sendsWhatsapp: boolean;
+    /** Whether new orders can be brought to the customer. */
+    offersDelivery: boolean;
   };
   /** Identifies the signed-in person at this shop. */
   membershipId: string;
@@ -60,10 +63,12 @@ export type CurrentRates = {
   services: ServiceRate[];
   /** What can be given on a new order today. */
   promos: Promo[];
+  /** What it can cost to be brought. Null if the shop doesn't do that. */
+  deliveryFees: DeliveryFee[] | null;
 };
 
 /** The prices as the owner sees them. */
-export type PriceList = Omit<CurrentRates, "promos"> & {
+export type PriceList = Omit<CurrentRates, "promos" | "deliveryFees"> & {
   /** Null for a shop without prices. Its version is 0. */
   setAt: string | null;
   /** Null for the prices that were made when the shop was set up. */

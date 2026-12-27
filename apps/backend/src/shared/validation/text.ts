@@ -21,6 +21,13 @@ export function toSingleSpaced({ value }: TransformFnParams): unknown {
     : value;
 }
 
+/** Text left blank is the same as no text. */
+export function toSingleSpacedOptional(params: TransformFnParams): unknown {
+  const value = toSingleSpaced(params);
+
+  return value === '' ? undefined : value;
+}
+
 export function toLowerCase(params: TransformFnParams): unknown {
   const value = trim(params);
 

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useTicketSearch } from "@/lib/hooks/use-ticket-search";
 import { t } from "@/lib/i18n";
@@ -17,11 +17,16 @@ import { TicketList } from "./ticket-list";
 import { SEARCH_FIELD_ID } from "./ticket-search-form";
 import { TicketSearchResults } from "./ticket-search-results";
 
+/** What stays free beside the open tab, in pixels. */
+const TABS_MARGIN = 16;
+
 type TicketBrowserProps = {
   list: TicketListName;
   membershipId: string;
   timeZone: string;
   recoveries: NoticedRecovery[];
+  /** Whether new orders can be brought to the customer. */
+  offersDelivery: boolean;
 };
 
 /** The shop's ticket lists. While staff search, the results replace the list. */
@@ -30,6 +35,7 @@ export function TicketBrowser({
   membershipId,
   timeZone,
   recoveries,
+  offersDelivery,
 }: TicketBrowserProps) {
   const { text, setText } = useTicketSearch(membershipId);
 
@@ -66,6 +72,7 @@ export function TicketBrowser({
       lists={TICKET_LISTS.filter(
         (name) => name !== "unchecked" || hasUnchecked || list === name,
       )}
+      offersDelivery={offersDelivery}
       membershipId={membershipId}
       timeZone={timeZone}
     />
@@ -79,7 +86,8 @@ type TicketListsProps = Omit<TicketBrowserProps, "recoveries"> & {
 
 function TicketLists({
   list,
-  lists,
+  lists: allLists,
+  offersDelivery,
   membershipId,
   timeZone,
 }: TicketListsProps) {
@@ -92,9 +100,34 @@ function TicketLists({
     ? undefined
     : countsQuery.data?.data;
 
+  // Orders that already have a delivery keep it after the shop stops.
+  const lists = allLists.filter(
+    (name) =>
+      name !== "deliveries" ||
+      offersDelivery ||
+      list === name ||
+      (counts?.deliveries ?? 0) > 0,
+  );
+
+  const tabsRef = useRef<HTMLElement>(null);
+  const hasCounts = counts !== undefined;
+
+  // On a phone, the last tabs start outside the screen. Counts widen them.
+  useEffect(() => {
+    const tabs = tabsRef.current;
+    const tab = tabs?.querySelector<HTMLElement>("[data-current]");
+
+    if (tabs && tab) {
+      const end = tab.offsetLeft - tabs.offsetLeft + tab.offsetWidth;
+
+      tabs.scrollLeft = Math.max(0, end + TABS_MARGIN - tabs.clientWidth);
+    }
+  }, [list, hasCounts, shownTotal]);
+
   return (
     <>
       <nav
+        ref={tabsRef}
         aria-label={t("Ticket lists")}
         className={cn(
           "flex shrink-0 [scrollbar-width:none] overflow-x-auto border-b px-4",
@@ -111,6 +144,7 @@ function TicketLists({
               to="."
               search={{ list: name === "unfinished" ? undefined : name }}
               activeOptions={{ exact: true }}
+              data-current={isCurrent || undefined}
               className={cn(
                 "flex h-13 shrink-0 items-center gap-1.5 border-b-4 border-transparent pt-1 text-sm font-medium whitespace-nowrap text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:h-14",
                 lists.length <= 3 && "xl:gap-2 xl:text-base",

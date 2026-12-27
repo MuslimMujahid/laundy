@@ -43,6 +43,15 @@ export function Overview({
 
   const isStale = hasFailed || reading?.isOld === true;
 
+  // Orders that already have a delivery keep it after the shop stops.
+  const hasDeliveries =
+    shop.offersDelivery || (reading?.deliveries.total ?? 0) > 0;
+
+  const groupCount =
+    3 +
+    (hasDeliveries ? 1 : 0) +
+    ((reading?.unverified.total ?? 0) > 0 ? 1 : 0);
+
   const isOverdueCertain = !isStale && reading?.unverified.total === 0;
 
   // The route shows two pages, and only knows the title of the other one.
@@ -155,9 +164,9 @@ export function Overview({
           <div
             className={cn(
               "grid items-start gap-4 lg:gap-5",
-              reading.unverified.total > 0
-                ? "sm:grid-cols-2 xl:grid-cols-4"
-                : "lg:grid-cols-3",
+              groupCount === 3 && "lg:grid-cols-3",
+              groupCount === 4 && "sm:grid-cols-2 xl:grid-cols-4",
+              groupCount === 5 && "sm:grid-cols-2 xl:grid-cols-3",
             )}
           >
             <OverviewTickets
@@ -204,6 +213,29 @@ export function Overview({
                 readyAt && t("Since {time}", { time: describeTime(readyAt) })
               }
             />
+            {hasDeliveries ? (
+              <OverviewTickets
+                title={t("Deliveries")}
+                list={reading.deliveries}
+                empty={t("Nothing is ready to be brought to a customer")}
+                now={serverNow}
+                describeTime={({ deliverAt, isLateForDelivery }) => {
+                  if (deliverAt === null) {
+                    return null;
+                  }
+
+                  if (!isLateForDelivery) {
+                    return t("Planned for {time}", {
+                      time: describeTime(deliverAt),
+                    });
+                  }
+
+                  return isStale
+                    ? t("Late at the last check")
+                    : describeLateness(serverNow - Date.parse(deliverAt));
+                }}
+              />
+            ) : null}
           </div>
         ) : null}
       </Page>

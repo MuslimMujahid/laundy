@@ -11,6 +11,7 @@ import { AuthModule } from './infra/auth';
 import { PrismaModule } from './infra/prisma';
 import { StorageModule } from './infra/storage';
 import { WhatsappModule } from './infra/whatsapp';
+import { DeliverySettingsModule } from './modules/delivery-settings/delivery-settings.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { PromosModule } from './modules/promos/promos.module';
 import { RatesModule } from './modules/rates/rates.module';
@@ -154,6 +155,7 @@ function preventCaching(
     ShopComputersModule,
     ShopDetailsModule,
     SecondFactorModule,
+    DeliverySettingsModule,
     PaymentsModule,
     PromosModule,
     RatesModule,

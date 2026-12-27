@@ -27,6 +27,8 @@ const status = (
     received: "Halo, sudah kami terima",
     ready: "Tiket *W-1* sudah siap",
     paid: "Pembayaran sudah kami terima",
+    readyForDelivery: "Cucian siap kami antar",
+    onTheWay: "Cucian sedang kami antar",
   },
 });
 
@@ -48,6 +50,27 @@ const code = () => screen.queryByRole<HTMLImageElement>("img");
 const wait = async (ms: number) => {
   await act(() => vi.advanceTimersByTimeAsync(ms));
 };
+
+describe("025 D1: the messages about a delivery", () => {
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])("show if the shop delivers: %s", async (offersDelivery, count) => {
+    const session = shopSession();
+
+    await renderPage(() => (
+      <Whatsapp
+        session={{ ...session, shop: { ...session.shop, offersDelivery } }}
+      />
+    ));
+
+    expect(screen.queryAllByText("Cucian siap kami antar")).toHaveLength(count);
+
+    expect(screen.queryAllByText("Cucian sedang kami antar")).toHaveLength(
+      count,
+    );
+  });
+});
 
 describe("connecting the shop's number", () => {
   it("warns first, and only asks for a code once the owner wants it", async () => {

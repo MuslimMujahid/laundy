@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-router";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -57,6 +58,8 @@ function ticket(
     isUnchecked: false,
     needsCall: false,
     isOverdue: false,
+    deliverAt: null,
+    isLateForDelivery: false,
     unfinishedServices: ["Bed Cover"],
     ...changes,
   };
@@ -75,6 +78,7 @@ class FakeBackend {
       timeZone: "Asia/Jakarta",
       operatingMode: "web",
       sendsWhatsapp: false,
+      offersDelivery: false,
     },
     membershipId: "ada",
     staffName: "Ada",
@@ -91,6 +95,7 @@ class FakeBackend {
     unfinished: [],
     overdue: [],
     "awaiting-collection": [],
+    deliveries: [],
     unchecked: [],
   };
 
@@ -370,6 +375,45 @@ describe("a ticket list", () => {
         .getAllByRole("link", { current: "page" })
         .map(({ textContent }) => textContent),
     ).toContain("Awaiting collection 1");
+  });
+
+  it("025 D13: has the deliveries apart, by when they are planned", async () => {
+    backend.session.shop.offersDelivery = true;
+
+    backend.lists.deliveries = [
+      ticket("W-5", {
+        status: "ready",
+        readyAt: "2026-12-25T01:00:00.000Z",
+        deliverAt: "2026-12-25T05:30:00.000Z",
+        isLateForDelivery: true,
+        unfinishedServices: [],
+      }),
+      ticket("W-6", {
+        status: "out_for_delivery",
+        readyAt: "2026-12-25T01:00:00.000Z",
+        deliverAt: "2026-12-25T10:00:00.000Z",
+        unfinishedServices: [],
+      }),
+    ];
+
+    await open("/tickets?list=deliveries");
+    await screen.findByRole("link", { name: "Deliveries 2" });
+    const [late, out] = screen.getAllByRole("link", { name: /^W-/ });
+
+    expect(late?.textContent).toMatch(/^W-5 .*2 h late.*Ready since/);
+    expect(out?.textContent).toMatch(/^W-6 .*Today 17:00.*On its way/);
+  });
+
+  it("025 D1: only has a list for them where there are any", async () => {
+    await open();
+    await screen.findByRole("link", { name: "Overdue 0" });
+    expect(screen.queryByRole("link", { name: /^Deliveries/ })).toBeNull();
+
+    // The shop stopped, but still has to bring this one.
+    cleanup();
+    backend.lists.deliveries = [ticket("W-5")];
+    await open();
+    await screen.findByRole("link", { name: "Deliveries 1" });
   });
 
   it("says when it was checked if nothing is overdue", async () => {

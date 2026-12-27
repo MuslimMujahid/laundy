@@ -525,6 +525,42 @@ export const indonesian = {
   Discount: "Diskon",
   "No discount": "Tanpa diskon",
 
+  // Home delivery: what the shop offers
+  "Home delivery": "Antar ke rumah",
+  "This shop brings laundry to customers":
+    "Toko ini mengantar cucian ke pelanggan",
+  "Staff can then choose it for an order. Orders that already have it keep it when you turn this off.":
+    "Karyawan lalu bisa memilihnya untuk pesanan. Pesanan yang sudah memakainya tetap diantar kalau Anda mematikan ini.",
+  "Delivery fees": "Ongkos antar",
+  "What the customer pays on top, such as for each distance. Staff choose one of these. Customers see the name on the nota.":
+    "Tambahan yang dibayar pelanggan, misalnya untuk tiap jarak. Karyawan memilih salah satu. Pelanggan melihat namanya di nota.",
+  Rupiah: "Rupiah",
+  "Remove fee {number}": "Hapus ongkos {number}",
+  "Add a fee": "Tambah ongkos",
+  "Add at least one fee. It can be 0.":
+    "Tambahkan paling sedikit satu ongkos. Boleh 0.",
+  "Give the fee a name": "Beri nama ongkos ini",
+  "Another fee already has this name": "Nama ini sudah dipakai ongkos lain",
+  "Enter whole rupiah from 0 to {most}":
+    "Isi rupiah bulat dari 0 sampai {most}",
+  "Couldn't load the settings": "Pengaturan tidak bisa dimuat",
+  "Loading the settings…": "Memuat pengaturan…",
+  "The settings may or may not have been saved. Checking again sends the same change once more. It can only count once.":
+    "Pengaturan mungkin sudah tersimpan, mungkin belum. Memeriksa lagi mengirim perubahan yang sama sekali lagi. Perubahan itu hanya dihitung satu kali.",
+  "The settings were not saved": "Pengaturan tidak tersimpan",
+  "Settings saved": "Pengaturan tersimpan",
+  "Staff can choose home delivery for orders from now on.":
+    "Mulai sekarang karyawan bisa memilih antar ke rumah untuk pesanan.",
+  "New orders are collected at the shop from now on.":
+    "Mulai sekarang pesanan baru diambil di toko.",
+  "These settings have changed": "Pengaturan ini sudah berubah",
+  "{name} saved other settings while this page was open. Yours start again from those.":
+    "{name} menyimpan pengaturan lain saat halaman ini terbuka. Perubahan Anda dimulai lagi dari pengaturan itu.",
+  "Show the new settings": "Tampilkan pengaturan baru",
+  "Look at the new settings first.": "Lihat dulu pengaturan yang baru.",
+  "Someone else changed the settings first.":
+    "Orang lain sudah lebih dulu mengubah pengaturan.",
+
   // Reports
   Reports: "Laporan",
   "Loading the report…": "Memuat laporan…",
@@ -618,8 +654,8 @@ export const indonesian = {
   "Late orders": "Pesanan yang telat",
   "Still not ready": "Masih belum siap",
   "To look into": "Perlu dicek",
-  "Cancelled and corrected orders, payments without a photo, and discounts.":
-    "Pesanan yang dibatalkan atau diperbaiki, pembayaran tanpa foto, dan diskon.",
+  "Cancelled and corrected orders, payments without a photo, discounts, and deliveries that changed a total.":
+    "Pesanan yang dibatalkan dan diperbaiki, pembayaran tanpa foto, diskon, dan pengantaran yang mengubah total.",
   "Nothing on these days": "Tidak ada di hari-hari ini",
   "Show each of them": "Tampilkan satu per satu",
   "Everything to look into": "Semua yang perlu dicek",
@@ -637,6 +673,17 @@ export const indonesian = {
   "Corrected from {before} to {after}": "Diperbaiki dari {before} ke {after}",
   "Paid {amount} without a photo": "Dibayar {amount} tanpa foto",
   "Taken in with {amount} off": "Diterima dengan diskon {amount}",
+  "Delivery fee on {orders}": "Ongkos antar untuk {orders}",
+  "Delivered when planned": "Diantar sesuai rencana",
+  "Home deliveries planned for these days.":
+    "Pengantaran yang direncanakan pada hari-hari ini.",
+  "Delivered in time": "Diantar tepat waktu",
+  "Show the late deliveries": "Tampilkan pengantaran yang terlambat",
+  "Late deliveries": "Pengantaran yang terlambat",
+  "Still not delivered": "Masih belum diterima",
+  "{count} with another delivery": "{count} dengan pengantaran diubah",
+  "Delivery changed, total from {before} to {after}":
+    "Pengantaran diubah, total dari {before} menjadi {after}",
 
   // What a nota says about the shop
   "Loading shop details…": "Memuat info toko…",
@@ -820,6 +867,7 @@ export const indonesian = {
   "When do they pay?": "Kapan pelanggan membayar?",
   Now: "Sekarang",
   "On collection": "Saat diambil",
+  "Before it leaves": "Sebelum diantar",
   "Ask the customer, then choose one": "Tanyakan kepada pelanggan, lalu pilih",
   Total: "Total",
   "No name yet": "Belum ada nama",
@@ -923,6 +971,10 @@ export const indonesian = {
   "Tickets can only be opened at the shop. You can see which ones are late in the {link}.":
     "Pesanan hanya bisa dibuka di toko. Anda bisa melihat mana yang telat di {link}.",
   overview: "ringkasan",
+  Deliveries: "Pengantaran",
+  "Nothing is ready to be brought to a customer": "Tidak ada yang siap diantar",
+  "On its way": "Sedang diantar",
+  Planned: "Rencana",
 
   // One order
   Ticket: "Pesanan",
@@ -998,6 +1050,10 @@ export const indonesian = {
   "Take the payment first": "Terima dulu pembayarannya",
   "Compare the number first": "Cocokkan dulu nomornya",
   "Wait for the connection first": "Tunggu dulu koneksinya",
+  "Send out?": "Kirim?",
+  "Delivered?": "Sudah diterima?",
+  "{receiver} received it, recorded by {record}":
+    "Diterima {receiver}, dicatat oleh {record}",
 
   // Its services
   Start: "Mulai",
@@ -1090,6 +1146,130 @@ export const indonesian = {
   "Check a collection": "Periksa pengambilan",
   "These tickets have a collection that may or may not have been recorded. Don't hand over the laundry before you open the ticket.":
     "Pengambilan pesanan ini mungkin sudah tercatat, mungkin belum. Jangan serahkan cuciannya sebelum membuka pesanannya.",
+
+  // Bringing an order to the customer
+  "How does the customer get it back?":
+    "Bagaimana cucian kembali ke pelanggan?",
+  "Collects at the shop": "Diambil di toko",
+  "As the courier needs it: street, number and area.":
+    "Lengkap untuk kurir: jalan, nomor, dan daerah.",
+  "How to find it": "Petunjuk arah",
+  "How to find it (optional)": "Petunjuk arah (opsional)",
+  "Such as the colour of the gate. The courier reads this.":
+    "Misalnya warna pagar. Kurir membaca ini.",
+  "Planned delivery": "Rencana antar",
+  "Delivery fee": "Ongkos antar",
+  "Enter a phone number for the delivery":
+    "Isi nomor telepon untuk pengantaran",
+  "Enter the address": "Isi alamatnya",
+  "Use at most 300 characters": "Paling banyak 300 karakter",
+  "Choose what the delivery costs": "Pilih ongkos antarnya",
+  "The laundry is only finished at {time}. Choose a later time":
+    "Cucian baru selesai {time}. Pilih waktu setelah itu",
+  "Delivery: {name}": "Antar: {name}",
+  "No delivery time yet": "Belum ada waktu antar",
+  "Delivery {time}": "Diantar {time}",
+  "The delivery fees have changed": "Ongkos antar sudah berubah",
+  "Nothing was saved, not even a payment. Look at how the customer gets it back, agree the new total, then confirm it.":
+    "Tidak ada yang tersimpan, juga tidak ada pembayaran. Periksa cara cucian kembali ke pelanggan, sepakati total baru, lalu konfirmasi.",
+  Delivery: "Pengantaran",
+  "Planned for {time}": "Rencana diantar {time}",
+  "Planned for {time}, now late": "Rencana diantar {time}, sekarang terlambat",
+  "{name} took it {time}": "Dibawa {name} {time}",
+  "Brought back {time}: {reason}": "Dibawa kembali {time}: {reason}",
+  "Print the courier's slip": "Cetak kertas kurir",
+  "Change the delivery": "Ubah pengantaran",
+  "Bring it to the customer": "Antar ke pelanggan",
+  "Save the change": "Simpan perubahan",
+  "Couldn't load the delivery fees": "Ongkos antar tidak bisa dimuat",
+  "Loading the delivery fees…": "Memuat ongkos antar…",
+  "This order is paid, so its total can't change any more. The shop has no free delivery, so the customer collects it.":
+    "Pesanan ini sudah dibayar, jadi totalnya tidak bisa berubah lagi. Toko tidak punya antar gratis, jadi pelanggan mengambilnya sendiri.",
+  "The shop doesn't offer home delivery any more.":
+    "Toko tidak lagi mengantar ke rumah.",
+  "This order is paid, so its total stays the same.":
+    "Pesanan ini sudah dibayar, jadi totalnya tetap.",
+  "The courier calls it.": "Kurir menelepon nomor ini.",
+  "I called {phone}, and the customer gave this address":
+    "Saya sudah menelepon {phone}, dan pelanggan memberikan alamat ini",
+  "The customer is here and showed the ticket {reference}":
+    "Pelanggan ada di sini dan menunjukkan nota {reference}",
+  "Do this first, then tick the box": "Lakukan ini dulu, lalu centang",
+  "The delivery was saved": "Pengantaran tersimpan",
+  "The customer now collects it at the shop":
+    "Sekarang pelanggan mengambilnya di toko",
+  "This ticket was changed after you opened this. Go back, then start again from the new values.":
+    "Pesanan ini berubah setelah Anda membuka ini. Kembali, lalu mulai lagi dari data yang baru.",
+  "This change may or may not have been saved. Don't send the order out or take a payment until this has been checked.":
+    "Perubahan ini mungkin sudah tersimpan, mungkin belum. Jangan kirim pesanan atau terima pembayaran sebelum ini diperiksa.",
+  "How this trip ended may or may not have been saved. Leave the laundry where it is until this has been checked.":
+    "Hasil pengantaran ini mungkin sudah tersimpan, mungkin belum. Biarkan cucian di tempatnya sampai ini diperiksa.",
+  "Next: send out the laundry": "Berikutnya: kirim cucian",
+  "Planned for {time}. Compare the bag first.":
+    "Rencana diantar {time}. Cocokkan tasnya dulu.",
+  "Deliveries are recorded on this shop's designated phone.":
+    "Pengantaran dicatat di ponsel khusus toko ini.",
+  "Nothing can leave until the connection is back. Don't give the bag away yet.":
+    "Tidak ada yang bisa dikirim sampai koneksi kembali. Jangan serahkan tasnya dulu.",
+  "Next: record how it went": "Berikutnya: catat hasilnya",
+  "Once {name} is back or has called.":
+    "Setelah {name} kembali atau menelepon.",
+  "Send out": "Kirim",
+  Delivered: "Sudah diterima",
+  "Brought back": "Dibawa kembali",
+  Departure: "Keberangkatan",
+  "Who takes it to the customer?": "Siapa yang mengantarnya?",
+  Courier: "Kurir",
+  "The names of the staff couldn't be loaded.":
+    "Nama karyawan tidak bisa dimuat.",
+  "Someone else": "Orang lain",
+  "Name of the courier": "Nama kurir",
+  "Or of the courier service.": "Atau nama jasa kurirnya.",
+  "Choose who takes it": "Pilih siapa yang membawanya",
+  "Enter who takes it": "Isi siapa yang membawanya",
+  "{reference} is on the label of every bag":
+    "{reference} ada di label setiap tas",
+  "Compare the number first, then tick the box":
+    "Cocokkan nomornya dulu, lalu centang",
+  "Record the departure": "Catat keberangkatan",
+  "Disconnected. Nothing can leave until the connection is back. Don't give the bag away yet.":
+    "Terputus. Tidak ada yang bisa dikirim sampai koneksi kembali. Jangan serahkan tasnya dulu.",
+  "Outcome unknown. Don't give the bag to anyone yet":
+    "Hasilnya belum diketahui. Jangan serahkan tasnya kepada siapa pun dulu",
+  "This departure may or may not have been recorded.":
+    "Keberangkatan ini mungkin sudah tercatat, mungkin belum.",
+  "Give the bag to {name} now": "Serahkan tasnya kepada {name} sekarang",
+  "The slip with the address goes along.": "Sertakan kertas dengan alamatnya.",
+  "This departure had been recorded": "Keberangkatan ini sudah tercatat",
+  "If the bag is still here, give it to {name} now. If it already left, there is nothing left to do.":
+    "Kalau tasnya masih di sini, serahkan kepada {name} sekarang. Kalau sudah berangkat, tidak ada lagi yang perlu dilakukan.",
+  "Don't give the bag to anyone": "Jangan serahkan tasnya kepada siapa pun",
+  "A colleague had already sent this order out. Your departure was not recorded.":
+    "Rekan Anda sudah mengirim pesanan ini. Keberangkatan dari Anda tidak dicatat.",
+  "The departure was not recorded. Don't give the bag away yet":
+    "Keberangkatan tidak tercatat. Jangan serahkan tasnya dulu",
+  "Check a departure": "Periksa keberangkatan",
+  "These tickets may or may not have been sent out. Don't give the bag to anyone before you open the ticket.":
+    "Pesanan ini mungkin sudah dikirim, mungkin belum. Jangan serahkan tasnya kepada siapa pun sebelum Anda membuka pesanannya.",
+  "Who received the laundry?": "Siapa yang menerima cucian?",
+  "This closes the order. It can't be undone.":
+    "Ini menutup pesanan dan tidak bisa dibatalkan.",
+  "Name of the person": "Nama penerima",
+  "Ask the courier. It can be someone else at the address.":
+    "Tanyakan kepada kurir. Boleh orang lain di alamat itu.",
+  "Enter who received it": "Isi siapa yang menerimanya",
+  "Record as delivered": "Catat sudah diterima",
+  "The laundry is back in the shop": "Cucian kembali di toko",
+  "Record this once the bag is here. Then call the customer about a new time.":
+    "Catat ini setelah tasnya ada di sini. Lalu telepon pelanggan untuk waktu yang baru.",
+  "Why was it brought back?": "Mengapa dibawa kembali?",
+  "Enter why it was brought back": "Isi mengapa dibawa kembali",
+  "Record as brought back": "Catat dibawa kembali",
+  "Call {name}, who has the laundry": "Telepon {name}, yang membawa cuciannya",
+  "How the trip ended can be recorded once every hold below is settled.":
+    "Hasil pengantaran bisa dicatat setelah semua penahanan di bawah ini diselesaikan.",
+  "This order is on its way. It can be corrected or cancelled once it is back.":
+    "Pesanan ini sedang diantar. Pesanan bisa diperbaiki atau dibatalkan setelah kembali.",
 
   // Holding it back
   Hold: "Penahanan",
@@ -1262,6 +1442,14 @@ export const indonesian = {
   "Hold settled: {kind}": "Penahanan selesai: {kind}",
   "Proof: {proof}": "Bukti: {proof}",
   "Note: {note}": "Catatan: {note}",
+  "Left with {name}": "Berangkat dibawa {name}",
+  "Delivered to {name}": "Diterima {name}",
+  "Changed to home delivery": "Diubah menjadi antar ke rumah",
+  "Changed to collection at the shop": "Diubah menjadi diambil di toko",
+  "Delivery changed": "Pengantaran diubah",
+  "Added the phone number {phone}": "Nomor telepon {phone} ditambahkan",
+  "Checked by calling the customer": "Diperiksa dengan menelepon pelanggan",
+  "Checked with the customer's ticket": "Diperiksa dengan nota pelanggan",
 
   // What the customer was told
   "it was taken in": "cuciannya sudah diterima",
@@ -1279,6 +1467,7 @@ export const indonesian = {
   "Call {phone}.": "Telepon {phone}.",
   "It isn't ready any more. Call the customer, because they won't get another message.":
     "Pesanan ini tidak lagi siap. Telepon pelanggan, karena tidak akan ada pesan lagi.",
+  "it is on its way": "cucian sedang diantar",
 
   // Setting up WhatsApp
   "Couldn't load this page": "Halaman ini tidak bisa dimuat",
@@ -1342,6 +1531,8 @@ export const indonesian = {
   "Point the phone at this code.": "Arahkan ponsel ke kode ini.",
   "Whoever scans the code connects their own number, so only do this with the shop's phone. The code changes by itself.":
     "Siapa pun yang memindai kode ini menghubungkan nomornya sendiri, jadi lakukan hanya dengan ponsel toko. Kodenya berganti sendiri.",
+  "When everything is ready to be brought": "Saat semua siap diantar",
+  "When it leaves": "Saat berangkat",
 
   // The language itself
   Language: "Bahasa",

@@ -184,7 +184,10 @@ export function Whatsapp({ session: { membershipId, shop } }: WhatsappProps) {
               </Panel>
             ) : null}
 
-            <Examples examples={status.examples} />
+            <Examples
+              examples={status.examples}
+              offersDelivery={shop.offersDelivery}
+            />
           </>
         ) : null}
 
@@ -289,7 +292,10 @@ const withBold = (text: string) =>
       index % 2 === 1 ? <strong key={index}>{part}</strong> : part,
     );
 
-function Examples({ examples }: Pick<WhatsappStatus, "examples">) {
+type ExamplesProps = Pick<WhatsappStatus, "examples"> &
+  Pick<ShopSession["shop"], "offersDelivery">;
+
+function Examples({ examples, offersDelivery }: ExamplesProps) {
   return (
     <div className="flex flex-col gap-3">
       <h2 className="text-xl font-bold">{t("What customers read")}</h2>
@@ -299,6 +305,15 @@ function Examples({ examples }: Pick<WhatsappStatus, "examples">) {
             [t("When an order is taken in"), examples.received],
             [t("When everything is ready"), examples.ready],
             [t("When they have paid"), examples.paid],
+            ...(offersDelivery
+              ? ([
+                  [
+                    t("When everything is ready to be brought"),
+                    examples.readyForDelivery,
+                  ],
+                  [t("When it leaves"), examples.onTheWay],
+                ] as const)
+              : []),
           ] as const
         ).map(([title, text]) => (
           <figure key={title} className="soft-card p-4 sm:p-6">

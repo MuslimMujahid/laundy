@@ -1,6 +1,7 @@
 import { describeMethod } from "@/components/payments/payment-labels";
 import { t } from "@/lib/i18n";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
+import { findDelivered, findOpenTrip } from "./trips";
 import { formatRupiah } from "@/lib/utils/pricing";
 import { describePast } from "@/lib/utils/shop-time";
 
@@ -21,6 +22,10 @@ export type TicketDoubts = {
   collection: boolean;
   /** Whether someone else's collection counted, not the one from this page. */
   isCollectedByOthers: boolean;
+  /** Whether a departure may have been recorded. */
+  departure: boolean;
+  /** Whether a change to the delivery may have been saved. */
+  delivery: boolean;
   /** Whether these changes may have been saved. */
   line: boolean;
   hold: boolean;
@@ -41,8 +46,8 @@ const unknown = (question: string, detail: string): Answer => ({
   detail,
 });
 
-const wait = (detail: string): Answer => ({
-  question: t("Hand over?"),
+const wait = (question: string, detail: string): Answer => ({
+  question,
   result: "no",
   answer: t("No, wait"),
   detail,
@@ -136,7 +141,7 @@ function isPaid(ticket: Ticket, { now, doubts }: AnswerContext): Answer {
     return unknown(t("Paid?"), t("Check before asking again"));
   }
 
-  if (doubts.order) {
+  if (doubts.order || doubts.delivery) {
     return {
       ...unknown(t("Paid?"), t("Check before taking money")),
       answer: t("Total not known"),
@@ -155,7 +160,28 @@ function canHandOver(
   ticket: Ticket,
   { now, canSettle, doubts }: AnswerContext,
 ): Answer {
-  const { collection, recovery, holds, lines, payment } = ticket;
+  const { collection, recovery, holds, lines, payment, delivery } = ticket;
+  const question = delivery ? t("Send out?") : t("Hand over?");
+  const trip = findDelivered(ticket);
+
+  if (collection && trip) {
+    return {
+      question: t("Delivered?"),
+      result: "yes",
+      answer: t("Yes"),
+      detail: describeRecord(
+        ticket,
+        collection,
+        collection.collectedAt,
+        now,
+        (record) =>
+          t("{receiver} received it, recorded by {record}", {
+            receiver: trip.receivedBy ?? "",
+            record,
+          }),
+      ),
+    };
+  }
 
   if (collection && !doubts.isCollectedByOthers) {
     return {
@@ -186,16 +212,31 @@ function canHandOver(
   }
 
   if (recovery) {
-    return wait(t("An owner has to check it first"));
+    return wait(question, t("An owner has to check it first"));
   }
 
-  if (doubts.collection) {
-    return unknown(t("Hand over?"), t("Don't hand it over yet"));
-  }
+  const isOnHold = holds.some(({ resolution }) => !resolution);
+  const openTrip = findOpenTrip(ticket);
 
-  if (holds.some(({ resolution }) => !resolution)) {
+  if (openTrip) {
     return {
-      question: t("Hand over?"),
+      question: t("Delivered?"),
+      result: isOnHold ? "no" : "not-yet",
+      answer: isOnHold ? t("No, on hold") : t("On its way"),
+      detail: t("{name} took it {time}", {
+        name: openTrip.courierName,
+        time: describePast(openTrip.departedAt, ticket.timeZone, now),
+      }),
+    };
+  }
+
+  if (doubts.collection || doubts.departure) {
+    return unknown(question, t("Don't hand it over yet"));
+  }
+
+  if (isOnHold) {
+    return {
+      question,
       result: "no",
       answer: t("No, on hold"),
       detail: canSettle
@@ -205,11 +246,11 @@ function canHandOver(
   }
 
   if (doubts.hold) {
-    return unknown(t("Hand over?"), t("Check the hold first"));
+    return unknown(question, t("Check the hold first"));
   }
 
-  if (doubts.order || doubts.line) {
-    return wait(t("Check the last change first"));
+  if (doubts.order || doubts.line || doubts.delivery) {
+    return wait(question, t("Check the last change first"));
   }
 
   const [left, ...others] = lines.filter(
@@ -218,6 +259,7 @@ function canHandOver(
 
   if (left) {
     return wait(
+      question,
       others.length > 0
         ? t("Finish the services first")
         : t("Finish the {service} first", { service: left.label }),
@@ -226,6 +268,7 @@ function canHandOver(
 
   if (!payment) {
     return wait(
+      question,
       doubts.payment
         ? t("Check the payment first")
         : t("Take the payment first"),
@@ -234,12 +277,12 @@ function canHandOver(
 
   return doubts.isOnline
     ? {
-        question: t("Hand over?"),
+        question,
         result: "yes",
         answer: t("Yes"),
         detail: t("Compare the number first"),
       }
-    : wait(t("Wait for the connection first"));
+    : wait(question, t("Wait for the connection first"));
 }
 
 /** Whether an order can go home, in three answers. */

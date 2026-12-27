@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import type { CurrentRates, ServiceRate } from '../../database/entities';
+import { GetDeliverySettingsService } from '../delivery-settings/services';
 import { ListPromosService } from '../promos/services';
 import { AuthorizeShopService } from '../shop-session/services';
 import { SetRatesDto } from './dto';
@@ -29,6 +30,7 @@ export class RatesController {
     private readonly getCurrentRates: GetCurrentRatesService,
     private readonly setRates: SetRatesService,
     private readonly listPromos: ListPromosService,
+    private readonly deliverySettings: GetDeliverySettingsService,
   ) {}
 
   @Get()
@@ -53,6 +55,8 @@ export class RatesController {
       version,
       services: toServices(rates),
       promos: await this.listPromos.valid(access),
+      /** Null if the shop doesn't deliver. */
+      deliveryFees: await this.deliverySettings.fees(access),
     };
   }
 }

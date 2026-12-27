@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { StaffRole } from '../src/generated/prisma/client';
+import { deliverySteps, FREE, NEAR } from './delivery-steps';
 import {
   exampleOrder,
   useShopApp,
@@ -36,6 +37,7 @@ type ReportBody = {
       amountIdr: number;
     }[];
     discounts: Money & { promos: (Money & { name: string })[] };
+    fees: Money & { names: (Money & { name: string })[] };
   };
   unpaid: {
     total: Orders;
@@ -49,6 +51,9 @@ type ReportBody = {
   > & {
     averageLateMs: number | null;
     tickets: { reference: string; readyAt: string | null }[];
+  };
+  deliveries: Record<'inTime' | 'late' | 'open' | 'unknown', number> & {
+    tickets: { reference: string; deliveredAt: string | null }[];
   };
   notes: {
     count: number;
@@ -68,6 +73,9 @@ describe('Owner reports (e2e)', () => {
   const context = useShopApp();
   const { signInStaff, createShop, save } = context;
   const { openShop, pay, finishDirectly } = ticketSteps(context);
+
+  const { openDeliveryShop, orderTo, changeDelivery, depart, endTrip } =
+    deliverySteps(context);
 
   const ask = ({ browser, membership }: Staff, query: object = {}) =>
     browser.get('/reports').query({ membershipId: membership.id, ...query });
@@ -486,6 +494,7 @@ describe('Owner reports (e2e)', () => {
           missingPhotos: 0,
           discounts: 0,
           discountIdr: 0,
+          deliveries: 0,
         },
         {
           membershipId: colleague.membership.id,
@@ -496,6 +505,7 @@ describe('Owner reports (e2e)', () => {
           missingPhotos: 1,
           discounts: 0,
           discountIdr: 0,
+          deliveries: 0,
         },
       ]),
     );
@@ -636,6 +646,104 @@ describe('Owner reports (e2e)', () => {
         }),
       ]),
     );
+  });
+
+  it('025 D17: keeps fees apart, and tells which deliveries were late', async () => {
+    const { shop, owner, staff, near, free } = await openDeliveryShop();
+
+    /** Planned for this time, and delivered at another, if at all. */
+    async function deliver(deliverAt: string, collectedAt?: string) {
+      const ticket = await save(staff, orderTo(shop, near));
+
+      await finishDirectly(ticket, []);
+      await pay(staff, ticket);
+
+      if (collectedAt) {
+        await endTrip(staff, await depart(staff, ticket));
+      }
+
+      await context.prisma.ticket.update({
+        where: { id: ticket.id },
+        data: { deliverAt, collectedAt },
+      });
+
+      return ticket;
+    }
+
+    await deliver('2026-01-10T10:00:00.000Z', '2026-01-10T10:00:00.000Z');
+
+    const late = await deliver(
+      '2026-01-31T16:59:00.000Z',
+      '2026-01-31T18:00:00.000Z',
+    );
+
+    const never = await deliver('2026-01-20T10:00:00.000Z');
+
+    // The first minute of February at the shop.
+    await deliver('2026-01-31T17:00:00.000Z');
+    await deliver('2099-01-10T10:00:00.000Z');
+
+    const switched = await save(staff, orderTo(shop, near));
+
+    await changeDelivery(staff, switched, {
+      delivery: { ...orderTo(shop, free).delivery, feeId: free.id },
+    });
+
+    const report = await openReport(owner);
+    const { services, discounts, fees, valueIdr } = report.orders;
+
+    expect(fees).toEqual({
+      count: 6,
+      amountIdr: 50_000,
+      names: [
+        { name: NEAR.name, count: 5, amountIdr: 50_000 },
+        { name: FREE.name, count: 1, amountIdr: 0 },
+      ],
+    });
+
+    expect(valueIdr).toBe(6 * PRICE + 50_000);
+
+    expect(
+      services.reduce((sum, { amountIdr }) => sum + amountIdr, 0) -
+        discounts.amountIdr +
+        fees.amountIdr,
+    ).toBe(valueIdr);
+
+    // Only what changed a total is something to look into.
+    expect(report.notes).toMatchObject({
+      count: 1,
+      items: [
+        {
+          kind: 'delivery',
+          reference: switched.reference,
+          beforeIdr: PRICE + NEAR.amountIdr,
+          amountIdr: PRICE,
+          reason: null,
+        },
+      ],
+      staff: [{ membershipId: staff.membership.id, deliveries: 1 }],
+    });
+
+    const january = await openReport(owner, {
+      period: 'month',
+      day: '2026-01-15',
+    });
+
+    expect(january.deliveries).toMatchObject({
+      inTime: 1,
+      late: 2,
+      open: 0,
+      unknown: 0,
+      tickets: [
+        { reference: never.reference, deliveredAt: null },
+        {
+          reference: late.reference,
+          deliveredAt: '2026-01-31T18:00:00.000Z',
+        },
+      ],
+    });
+
+    expect(JSON.stringify(january)).not.toMatch(/Melati|Sari|3456|Tini/);
   });
 
   it.each([

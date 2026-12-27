@@ -45,6 +45,17 @@ export function IntakeNotice({ notice, onStartNewTicket }: IntakeNoticeProps) {
           </AlertDescription>
         </Alert>
       );
+    case "delivery-changed":
+      return (
+        <Alert>
+          <AlertTitle>{t("The delivery fees have changed")}</AlertTitle>
+          <AlertDescription>
+            {t(
+              "Nothing was saved, not even a payment. Look at how the customer gets it back, agree the new total, then confirm it.",
+            )}
+          </AlertDescription>
+        </Alert>
+      );
     case "different-ticket":
       return (
         <Alert variant="destructive">

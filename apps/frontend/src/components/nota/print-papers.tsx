@@ -16,12 +16,19 @@ import { shopDetailsQueryOptions } from "@/lib/services/api/shop-details/shop-de
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { ticketQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
 import { BagPaper } from "./bag-paper";
+import { CourierSlip } from "./courier-slip";
 import { Nota } from "./nota";
 import { PaperSheet } from "./paper-sheet";
 import { whyNoPaper } from "./why-no-paper";
 
-/** The nota for the customer, and the paper that goes on the bag. */
-export type PaperKind = "nota" | "bag";
+/** For the customer, on the bag, and for whoever brings it. */
+export type PaperKind = "nota" | "bag" | "courier";
+
+const SHEET_NAMES: Record<PaperKind, string> = {
+  nota: "Nota",
+  bag: "Tas",
+  courier: "Antar",
+};
 
 export const BOTH_PAPERS: PaperKind[] = ["nota", "bag"];
 
@@ -141,17 +148,29 @@ function Papers({
   ...nota
 }: Sheet & { onPrinted: () => void }) {
   const { ticket } = nota;
-  const name = papers.includes("nota") ? "Nota" : "Tas";
+  const [first = "nota"] = papers;
 
   return (
-    <PaperSheet title={`${name} ${ticket.reference}`} onPrinted={onPrinted}>
-      {papers.map((paper) =>
-        paper === "nota" ? (
-          <Nota key={paper} {...nota} />
-        ) : (
-          <BagPaper key={paper} ticket={ticket} />
-        ),
-      )}
+    <PaperSheet
+      title={`${SHEET_NAMES[first]} ${ticket.reference}`}
+      onPrinted={onPrinted}
+    >
+      {papers.map((paper) => {
+        switch (paper) {
+          case "nota":
+            return <Nota key={paper} {...nota} />;
+          case "bag":
+            return <BagPaper key={paper} ticket={ticket} />;
+          case "courier":
+            return (
+              <CourierSlip
+                key={paper}
+                ticket={ticket}
+                shopName={nota.shopName}
+              />
+            );
+        }
+      })}
     </PaperSheet>
   );
 }

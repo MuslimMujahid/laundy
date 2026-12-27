@@ -1,4 +1,5 @@
 import type {
+  DeliveryFee,
   Promo,
   ServiceRate,
   TicketLine,
@@ -12,6 +13,7 @@ export type Quote = {
   lines: NewTicketLine[];
   promoId: string | null;
   discountIdr: number;
+  deliveryFeeId: string | null;
   totalIdr: number;
 };
 
@@ -49,14 +51,20 @@ export function priceLines<TLine extends PricedLine>(
   };
 }
 
+/** A promo never lowers the fee, so it's added last. */
+export const withFee = (amountIdr: number, fee: DeliveryFee | null): number =>
+  toInteger(BigInt(amountIdr) + BigInt(fee?.amountIdr ?? 0));
+
 /**
- * Prices each line with the shop's own rates, then takes off the promo. Refuses
- * one that doesn't fit, so nobody promises a discount that isn't there.
+ * Prices each line with the shop's own rates, takes off the promo, then adds the
+ * delivery. Refuses a promo that doesn't fit, so nobody promises a discount that
+ * isn't there.
  */
 export function quoteTicket(
   lines: { serviceId: string; quantity: number }[],
   rates: ServiceRate[],
   promo: Promo | null = null,
+  fee: DeliveryFee | null = null,
 ): Quote {
   const ratesByService = new Map(rates.map((rate) => [rate.serviceId, rate]));
 
@@ -89,6 +97,7 @@ export function quoteTicket(
     lines: priced.lines,
     promoId: promo?.id ?? null,
     discountIdr,
-    totalIdr: priced.totalIdr - discountIdr,
+    deliveryFeeId: fee?.id ?? null,
+    totalIdr: withFee(priced.totalIdr - discountIdr, fee),
   };
 }

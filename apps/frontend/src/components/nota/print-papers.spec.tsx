@@ -81,6 +81,11 @@ const ticket: Ticket = {
   holds: [],
   corrections: [],
   discount: null,
+  delivery: null,
+  fee: null,
+  deliveryChanges: [],
+  trips: [],
+  outAt: null,
   cancellation: null,
   recovery: null,
   checks: [],
@@ -270,6 +275,56 @@ describe("the paper for the bag", () => {
     expect(print).toHaveBeenCalledTimes(1);
     expect(text()).toContain("LUNAS");
     expect(bagText()).toContain("LUNAS");
+  });
+});
+
+const DELIVERY = {
+  delivery: {
+    address: "Jl. Kenanga 12, RT 03",
+    note: "Pagar hijau",
+    deliverAt: "2026-12-26T13:00:00.000Z",
+  },
+  fee: { id: "far", name: "Jauh", amountIdr: 10_000 },
+  totalIdr: 59_500,
+};
+
+describe("025 D18: the papers of an order that is brought", () => {
+  const slip = () =>
+    screen.queryByRole("article", { name: "Pengantaran W-0017" })
+      ?.textContent ?? "";
+
+  it("has the fee and the time on the nota, but no address", async () => {
+    await printNota(DELIVERY);
+    expect(lines()).toContain("Diantar | 26 Des 2026 20.00");
+
+    expect(lines().filter(Boolean).slice(-2)).toEqual([
+      "Antar Jauh | Rp10.000",
+      "Total | Rp59.500",
+    ]);
+
+    expect(text()).toContain("Cucian akan kami antar");
+    expect(text()).not.toMatch(/Mohon bawa nota/);
+    expect(document.body.textContent).not.toMatch(/Kenanga|Pagar|0812/);
+  });
+
+  it("says on the bag that it leaves the shop, without where to", async () => {
+    await printNota(DELIVERY, ["bag"]);
+    expect(bagText()).toContain("ANTARSab, 26 Des 20.00");
+    expect(document.body.textContent).not.toMatch(/Kenanga|Pagar|0812/);
+  });
+
+  it("gives the courier what they need, and nothing about the order", async () => {
+    await printNota({ ...DELIVERY, payment }, ["courier"]);
+
+    expect(slip()).toBe(
+      "MelatiPengantaranW-0017Ibu Sari0812 3456 7890Jl. Kenanga 12, RT 03Pagar hijauDiantar Sab, 26 Des 20.00Sudah lunas di toko. Jangan menagih.",
+    );
+  });
+
+  it("doesn't tell the courier that it is paid before it is", async () => {
+    await printNota(DELIVERY, ["courier"]);
+    expect(slip()).toContain("Kenanga");
+    expect(slip()).not.toMatch(/lunas|Rp/i);
   });
 });
 

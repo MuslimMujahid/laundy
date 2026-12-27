@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils/cn";
 const PAGES = [
   { to: "/prices", label: () => t("Services") },
   { to: "/prices/promos", label: () => t("Promos") },
+  { to: "/prices/delivery", label: () => t("Delivery") },
 ] as const;
 
 type PricesNavProps = { current: (typeof PAGES)[number]["to"] };

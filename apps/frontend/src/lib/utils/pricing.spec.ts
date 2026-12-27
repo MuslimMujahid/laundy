@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatQuantity,
   formatRupiah,
+  parseFee,
   parsePrice,
   parseQuantity,
   previewAmount,
@@ -110,5 +111,20 @@ describe("parsePrice", () => {
     "Rp7000",
   ])("refuses %o", (text) => {
     expect(parsePrice(text)).toBeNull();
+  });
+});
+
+describe("parseFee", () => {
+  it.each([
+    ["0", 0],
+    [" 000 ", 0],
+    ["10.000", 10_000],
+    ["1000000", 1_000_000],
+  ])("reads %o as %o rupiah, because a delivery can be free", (text, fee) => {
+    expect(parseFee(text)).toBe(fee);
+  });
+
+  it.each(["", " ", "-1", "0.5", "1000001"])("refuses %o", (text) => {
+    expect(parseFee(text)).toBeNull();
   });
 });

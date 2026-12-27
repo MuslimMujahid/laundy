@@ -6,7 +6,7 @@ import { describeChange } from "./report-period";
 
 /** What was taken in, by the day of intake. */
 export function ReportOrders({ report }: { report: ShopReport }) {
-  const { count, valueIdr, previous, cancelled, services, discounts } =
+  const { count, valueIdr, previous, cancelled, services, discounts, fees } =
     report.orders;
 
   return (
@@ -43,6 +43,20 @@ export function ReportOrders({ report }: { report: ShopReport }) {
                 orders: countOrders(promo.count),
               })}
               value={formatRupiah(-promo.amountIdr)}
+            />
+          ))}
+        </ul>
+      ) : null}
+      {fees.count > 0 ? (
+        <ul aria-label={t("Delivery fees")} className="divide-y border-t">
+          {fees.names.map(({ name, count, amountIdr }) => (
+            <Row
+              key={name}
+              label={name}
+              detail={t("Delivery fee on {orders}", {
+                orders: countOrders(count),
+              })}
+              value={formatRupiah(amountIdr)}
             />
           ))}
         </ul>

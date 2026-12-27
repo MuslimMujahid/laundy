@@ -67,6 +67,11 @@ const UNPAID: Ticket = {
   revision: 1,
   corrections: [],
   discount: null,
+  delivery: null,
+  fee: null,
+  deliveryChanges: [],
+  trips: [],
+  outAt: null,
   cancellation: null,
   recovery: null,
   checks: [],
@@ -257,7 +262,9 @@ class FakeBackend {
     if (method === "get" && url === "/rates/current") {
       return {
         ...reply,
-        data: { data: { version: 1, services: [], promos: [] } },
+        data: {
+          data: { version: 1, services: [], promos: [], deliveryFees: null },
+        },
       };
     }
 
@@ -308,7 +315,12 @@ async function openTicket(
       canChangeProgress={canChangeProgress}
       isCounterStaff={isCounterStaff}
       isOwnerAtShop={false}
-      shop={{ id: "shop-a", name: "Melati", operatingMode }}
+      shop={{
+        id: "shop-a",
+        name: "Melati",
+        operatingMode,
+        offersDelivery: false,
+      }}
     />,
   );
 
@@ -564,6 +576,7 @@ function openIntake() {
         timeZone: "Asia/Jakarta",
         operatingMode: "web",
         sendsWhatsapp: false,
+        offersDelivery: false,
       }}
       membershipId="ada"
     />,

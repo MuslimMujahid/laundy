@@ -209,9 +209,11 @@ describe('Owner overview (e2e)', () => {
       'promisedAt',
       'timeZone',
       'readyAt',
+      'deliverAt',
       'status',
       'isOnHold',
       'isUnchecked',
+      'isLateForDelivery',
       'unfinishedServices',
     ];
 

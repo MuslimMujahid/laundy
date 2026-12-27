@@ -56,6 +56,7 @@ async function saveWithPromise(
       }),
     findValidPromos: (_, day) =>
       Promise.resolve(day === PROMO.firstDay ? [PROMO] : []),
+    findDeliverySettings: () => Promise.resolve(null),
     queueMessage: () => Promise.reject(new Error('not used')),
     createTicket: (_, data) => {
       created.push(data);
@@ -65,6 +66,10 @@ async function saveWithPromise(
         id: 'ticket',
         reference: 'W-0001',
         readyAt: null,
+        outAt: null,
+        fee: null,
+        deliveryChanges: [],
+        trips: [],
         lines: [],
         discount: null,
         holds: [],

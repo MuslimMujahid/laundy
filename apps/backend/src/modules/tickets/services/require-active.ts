@@ -8,7 +8,7 @@ export function requireNotCancelled({ cancellation }: Ticket): void {
   }
 }
 
-/** Nor once the customer has picked it up. */
+/** Nor once the customer has it. */
 export function requireActive(ticket: Ticket): void {
   requireNotCancelled(ticket);
 
@@ -17,6 +17,43 @@ export function requireActive(ticket: Ticket): void {
       ErrorCodes.ALREADY_COLLECTED,
       'This ticket has already been collected',
     );
+  }
+}
+
+/** For a change that needs the laundry, or that a courier would miss. */
+export function requireAtCounter(ticket: Ticket): void {
+  requireActive(ticket);
+
+  if (ticket.outAt) {
+    throw conflict(
+      ErrorCodes.OUT_FOR_DELIVERY,
+      'This ticket is on its way to the customer',
+    );
+  }
+}
+
+export function requireNoHold({ holds }: Ticket): void {
+  if (holds.some(({ resolution }) => !resolution)) {
+    throw conflict(
+      ErrorCodes.ON_HOLD,
+      'This ticket is on hold until the owner has settled it',
+    );
+  }
+}
+
+/** What has to be true before laundry leaves the shop, whoever takes it. */
+export function requireReleasable(ticket: Ticket): void {
+  requireNoHold(ticket);
+
+  if (ticket.lines.some(({ progress }) => progress !== 'ready')) {
+    throw conflict(
+      ErrorCodes.NOT_READY,
+      'A service on this ticket is unfinished',
+    );
+  }
+
+  if (!ticket.payment) {
+    throw conflict(ErrorCodes.NOT_PAID, 'This ticket has not been paid');
   }
 }
 

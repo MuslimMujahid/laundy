@@ -12,6 +12,8 @@ const ticket: DueMessage['ticket'] = {
   timeZone: 'Asia/Makassar',
   totalIdr: 54_000,
   readyAt: null,
+  deliverAt: null,
+  outAt: null,
   collectedAt: null,
   cancelledAt: null,
   openHoldCount: 0,
@@ -73,6 +75,64 @@ Nomor tiket: *W-0017*
 Total: Rp54.000 (lunas)
 
 Terima kasih!`,
+    );
+  });
+});
+
+describe('messageText for a delivery', () => {
+  const delivered = {
+    ...ticket,
+    deliverAt: new Date('2026-12-28T09:30:00.000Z'),
+  };
+
+  const text = (
+    kind: DueMessage['kind'],
+    payment: DueMessage['ticket']['payment'] = null,
+  ) =>
+    messageText({
+      kind,
+      shopName: 'Laundry Melati',
+      ticket: { ...delivered, payment },
+    });
+
+  it('says when it will be brought, without the address', () => {
+    expect(text('received')).toBe(
+      `Halo Ibu Sari,
+cucian Anda sudah kami terima di Laundry Melati.
+
+Nomor tiket: *W-0017*
+Total: Rp54.000 (belum lunas)
+Perkiraan selesai: Senin, 28 Desember 2026 pukul 15.00
+Rencana antar: Senin, 28 Desember 2026 pukul 17.30
+
+Kami akan mengirim pesan lagi saat cucian Anda siap diantar.`,
+    );
+  });
+
+  it('asks for the payment first, because nobody takes it at the door', () => {
+    expect(text('ready')).toBe(
+      `Halo Ibu Sari,
+cucian Anda di Laundry Melati sudah siap dan akan kami antar.
+
+Nomor tiket: *W-0017*
+Total: Rp54.000 (belum lunas)
+Rencana antar: Senin, 28 Desember 2026 pukul 17.30
+
+Mohon lunasi pembayaran sebelum cucian kami antar. Terima kasih!`,
+    );
+
+    expect(text('ready', { actionId: 'payment' })).not.toContain('lunasi');
+  });
+
+  it('says that it is on its way', () => {
+    expect(text('on_the_way', { actionId: 'payment' })).toBe(
+      `Halo Ibu Sari,
+cucian Anda dari Laundry Melati sedang kami antar.
+
+Nomor tiket: *W-0017*
+Total: Rp54.000 (lunas)
+
+Mohon pastikan ada yang menerima. Terima kasih!`,
     );
   });
 });

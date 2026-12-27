@@ -23,6 +23,9 @@ export type ServiceTotal = Pick<TicketLine, 'serviceId' | 'label' | 'unit'> & {
 /** What one promo took off. */
 export type PromoTotal = MoneyTotal & { promoId: string; name: string };
 
+/** What orders paid to be brought, for one name of a fee. */
+export type FeeTotal = MoneyTotal & { name: string };
+
 export type UnpaidTicket = {
   reference: string;
   totalIdr: number;
@@ -41,8 +44,15 @@ export type LateTicket = {
   readyAt: Date | null;
 };
 
+export type LateDelivery = {
+  reference: string;
+  deliverAt: Date;
+  /** Null while the customer still doesn't have it. */
+  deliveredAt: Date | null;
+};
+
 export type ReportNoteKind =
-  'cancellation' | 'correction' | 'missing_photo' | 'discount';
+  'cancellation' | 'correction' | 'missing_photo' | 'discount' | 'delivery';
 
 /** Something that an owner may want to ask about. */
 export type ReportNote = {
@@ -52,14 +62,15 @@ export type ReportNote = {
   membershipId: string;
   staffName: string;
   notedAt: Date;
-  /** Free text, which may name the customer. A discount needs none. */
+  /** Free text, which may name the customer. A discount and a delivery need none. */
   reason: string | null;
   /**
-   * What was given back, the total after a correction, what was paid without a
+   * What was given back, the total after a correction
+   * or another delivery, what was paid without a
    * photo, or the discount. Null if nothing was given back.
    */
   amountIdr: number | null;
-  /** The total before a correction. */
+  /** The total before a correction or another delivery. */
   beforeIdr: number | null;
 };
 
@@ -72,6 +83,8 @@ export type StaffNotes = {
   missingPhotos: number;
   discounts: number;
   discountIdr: number;
+  /** Changes to a delivery that changed the total. */
+  deliveries: number;
 };
 
 /** All of it from one moment. */
@@ -88,10 +101,15 @@ export type ShopReport = {
     cancelled: OrderTotal;
     /** Before discounts, the highest amount first. */
     services: ServiceTotal[];
-    /** The services without these are the value. */
+    /** The services without these, and with the fees, are the value. */
     discounts: MoneyTotal & {
       /** The highest amount first. */
       promos: PromoTotal[];
+    };
+    /** For deliveries. */
+    fees: MoneyTotal & {
+      /** The highest amount first. */
+      names: FeeTotal[];
     };
   };
   unpaid: {
@@ -116,6 +134,17 @@ export type ShopReport = {
     averageLateMs: number | null;
     /** The latest ones first, and not all of them if there are very many. */
     tickets: LateTicket[];
+  };
+  /** By planned time. */
+  deliveries: {
+    inTime: number;
+    late: number;
+    /** Neither delivered nor due yet. */
+    open: number;
+    /** Nobody recorded when these arrived. */
+    unknown: number;
+    /** The latest ones first, and not all of them if there are very many. */
+    tickets: LateDelivery[];
   };
   notes: {
     count: number;

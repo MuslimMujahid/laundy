@@ -8,11 +8,14 @@ import {
 import type { ApiResponse } from "@/lib/services/api/api.types";
 import {
   cancelTicket,
+  changeDelivery,
   changeLineProgress,
   checkTicket,
   confirmCollection,
   correctTicket,
   createTicket,
+  depart,
+  endTrip,
   getAction,
   getTicketByReference,
   getTicketCounts,
@@ -68,6 +71,8 @@ function toActions({
   corrections,
   cancellation,
   checks,
+  deliveryChanges,
+  trips,
 }: Ticket): { actionId: string; at: string }[] {
   const resolutions = holds
     .map(({ resolution }) => resolution)
@@ -80,6 +85,14 @@ function toActions({
       actionId,
       at: resolvedAt,
     })),
+    ...deliveryChanges.map(({ actionId, changedAt }) => ({
+      actionId,
+      at: changedAt,
+    })),
+    ...trips.flatMap(({ actionId, departedAt, outcome }) => [
+      { actionId, at: departedAt },
+      ...(outcome ? [{ actionId: outcome.actionId, at: outcome.endedAt }] : []),
+    ]),
     ...checks.map(({ actionId, checkedAt }) => ({ actionId, at: checkedAt })),
     ...corrections.map(({ actionId, correctedAt }) => ({
       actionId,
@@ -207,6 +220,18 @@ export function useRecordPayment() {
 
 export function useConfirmCollection() {
   return useMutation({ mutationFn: confirmCollection, ...SEND_ONCE });
+}
+
+export function useChangeDelivery() {
+  return useMutation({ mutationFn: changeDelivery, ...SEND_ONCE });
+}
+
+export function useDepart() {
+  return useMutation({ mutationFn: depart, ...SEND_ONCE });
+}
+
+export function useEndTrip() {
+  return useMutation({ mutationFn: endTrip, ...SEND_ONCE });
 }
 
 export function useOpenHold() {

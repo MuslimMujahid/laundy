@@ -48,9 +48,11 @@ const ticket = (
   promisedAt: at("18:00"),
   timeZone: "Asia/Jakarta",
   readyAt: null,
+  deliverAt: null,
   status: "received",
   isOnHold: false,
   isUnchecked: false,
+  isLateForDelivery: false,
   unfinishedServices: ["Bed Cover"],
   ...changes,
 });
@@ -65,6 +67,7 @@ const overview = (changes: Partial<OverviewData> = {}): OverviewData => ({
   overdue: list(),
   notDue: list(),
   awaitingCollection: list(),
+  deliveries: list(),
   ...changes,
 });
 
@@ -196,6 +199,47 @@ describe("the overview of an owner elsewhere", () => {
 
     // Tickets can only be opened at the shop.
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("025 D13: has deliveries apart from what customers collect", async () => {
+    api.on[OVERVIEW] = ok(
+      overview({
+        deliveries: list(
+          ticket("T-5", {
+            status: "ready",
+            readyAt: at("08:00"),
+            deliverAt: at("10:00"),
+            isLateForDelivery: true,
+            unfinishedServices: [],
+          }),
+          ticket("T-6", {
+            status: "out_for_delivery",
+            readyAt: at("08:00"),
+            deliverAt: at("17:00"),
+            unfinishedServices: [],
+          }),
+        ),
+      }),
+    );
+
+    await openPage();
+
+    expect(shownIn("Awaiting collection")).toEqual([]);
+    expect(shownIn("Deliveries")).toEqual(["T-5", "T-6"]);
+
+    const [late, out] = part("Deliveries")
+      .getAllByRole("listitem")
+      .map(({ textContent }) => textContent);
+
+    expect(late).toContain("3 h 50 min late");
+    expect(out).toContain("On its way");
+    expect(out).toContain("Planned for today, 17:00");
+  });
+
+  it("025 D1: has no deliveries in a shop without any", async () => {
+    api.on[OVERVIEW] = ok(overview());
+    await openPage();
+    expect(shownIn("Deliveries")).toBeNull();
   });
 
   it.each([409, 403])(

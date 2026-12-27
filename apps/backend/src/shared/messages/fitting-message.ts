@@ -6,13 +6,15 @@ export type MessageBasis = {
   isReady: boolean;
   isOnHold: boolean;
   isPaid: boolean;
+  /** Someone is bringing it to them. */
+  isOut: boolean;
   isCollected: boolean;
   /** Cancelled, or waiting for a check after a recovery. */
   isVoid: boolean;
 };
 
 export type FittingMessage = {
-  kind: 'received' | 'ready' | 'paid';
+  kind: 'received' | 'ready' | 'on_the_way' | 'paid';
   phone: string;
 };
 
@@ -28,6 +30,7 @@ const HOUR = 60 * 60_000;
 const FRESH_FOR: Record<FittingMessage['kind'], number> = {
   received: 6 * HOUR,
   ready: 20 * HOUR,
+  on_the_way: 3 * HOUR,
   paid: 20 * HOUR,
 };
 
@@ -36,7 +39,7 @@ const FRESH_FOR: Record<FittingMessage['kind'], number> = {
  * number. A hold keeps the laundry here, but a payment stays a payment.
  */
 export function fittingMessages(basis: MessageBasis): FittingMessage[] {
-  const { isReady, isOnHold, isPaid, isCollected, isVoid } = basis;
+  const { isReady, isOnHold, isPaid, isOut, isCollected, isVoid } = basis;
 
   const phone = basis.whatsappUpdates
     ? toWhatsappNumber(basis.customerPhone)
@@ -49,7 +52,10 @@ export function fittingMessages(basis: MessageBasis): FittingMessage[] {
   const messages: FittingMessage[] = [];
 
   if (!isCollected && !(isReady && isOnHold)) {
-    messages.push({ kind: isReady ? 'ready' : 'received', phone });
+    messages.push({
+      kind: isOut ? 'on_the_way' : isReady ? 'ready' : 'received',
+      phone,
+    });
   }
 
   if (isPaid) {
@@ -87,7 +93,9 @@ export function newMessages(
     // Only news again for a corrected number. A reopened service isn't a
     // reason to say it, and neither is a recovery.
     received: wasReceived,
-    ready: true,
+    // Staff call when it came back, to agree on another time.
+    ready: !before.isOut,
+    on_the_way: true,
     // What a check after a recovery finds out was paid earlier.
     paid: !before.isPaid && !before.isVoid,
   };
@@ -107,6 +115,7 @@ export function toQueued(message: FittingMessage, now: Date): QueuedMessage {
 
 type SummaryBasis = Pick<MessageBasis, 'whatsappUpdates' | 'customerPhone'> & {
   readyAt: Date | null;
+  outAt: Date | null;
   collectedAt: Date | null;
   cancelledAt: Date | null;
   openHoldCount: number;
@@ -119,6 +128,7 @@ export function toSummaryBasis({
   whatsappUpdates,
   customerPhone,
   readyAt,
+  outAt,
   collectedAt,
   cancelledAt,
   openHoldCount,
@@ -131,6 +141,7 @@ export function toSummaryBasis({
     isReady: readyAt !== null,
     isOnHold: openHoldCount > 0,
     isPaid: payment !== null,
+    isOut: outAt !== null,
     isCollected: collectedAt !== null,
     isVoid: Boolean(cancelledAt ?? recoveryId),
   };

@@ -13,6 +13,19 @@ export const ErrorCodes = {
   RATES_CHANGED: 'RATES_CHANGED',
   /** The promo can't be given to an order that comes in now. */
   PROMO_NOT_VALID: 'PROMO_NOT_VALID',
+  /**
+   * The shop doesn't offer home delivery any more, or not for this fee. Or the
+   * change was based on older settings.
+   */
+  DELIVERY_CHANGED: 'DELIVERY_CHANGED',
+  /** The laundry isn't at the shop until staff record how the trip ended. */
+  OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY',
+  /** The customer chose to have it delivered. */
+  FOR_DELIVERY: 'FOR_DELIVERY',
+  /** The customer chose to collect it. */
+  NOT_FOR_DELIVERY: 'NOT_FOR_DELIVERY',
+  /** Someone recorded before how this trip ended. */
+  TRIP_ENDED: 'TRIP_ENDED',
   /** The change was based on older texts about the shop. */
   DETAILS_CHANGED: 'DETAILS_CHANGED',
   /** The line is no longer in the state that the change was based on. */

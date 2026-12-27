@@ -3,6 +3,8 @@ import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infra/prisma';
 import type {
   DayRange,
+  FeeTotal,
+  LateDelivery,
   LateTicket,
   MoneyFlow,
   MoneyTotal,
@@ -181,6 +183,28 @@ async function findDiscounts(
   return { ...promos.reduce(add, NO_MONEY), promos };
 }
 
+async function findFees(
+  db: Db,
+  { providerId, shopId }: ShopScope,
+  { start, end }: Bounds,
+): Promise<ShopReport['orders']['fees']> {
+  // Every version of the settings has its own fees, also if nothing changed.
+  const names = await db.$queryRaw<FeeTotal[]>`
+    SELECT fee."name",
+      count(*)::int AS "count", sum(fee."amountIdr")::float8 AS "amountIdr"
+    FROM "ticket" ticket
+    JOIN "delivery_fee" fee ON fee."id" = ticket."deliveryFeeId"
+    WHERE ticket."providerId" = ${providerId}::uuid
+      AND ticket."shopId" = ${shopId}::uuid
+      AND ticket."cancelledAt" IS NULL
+      AND ticket."intakeAt" >= ${start} AND ticket."intakeAt" < ${end}
+    GROUP BY 1
+    ORDER BY "amountIdr" DESC, fee."name"
+  `;
+
+  return { ...names.reduce(add, NO_MONEY), names };
+}
+
 type UnpaidRow = OrderTotal & {
   isReady: boolean;
   age: keyof ShopReport['unpaid']['ages'];
@@ -313,6 +337,63 @@ async function findPromises(
   return { ...counts, tickets };
 }
 
+async function findDeliveries(
+  db: Db,
+  { providerId, shopId }: ShopScope,
+  { start, end }: Bounds,
+  { now, limit }: ReportQuery,
+): Promise<ShopReport['deliveries']> {
+  // As with promises, a check only knows that the order had been handed over.
+  const planned = Prisma.sql`
+    SELECT ticket."reference", ticket."deliverAt",
+      ticket."collectedAt" AS "deliveredAt",
+      CASE
+        WHEN ticket."collectedAt" IS NULL AND ticket."recoveryId" IS NOT NULL
+          OR EXISTS (
+            SELECT 1 FROM "ticket_check" done
+            WHERE done."shopId" = ticket."shopId"
+              AND done."ticketId" = ticket."id"
+              AND done."result" = 'handed_over'
+          ) THEN 'unknown'
+        WHEN coalesce(ticket."collectedAt", ${now}::timestamptz)
+          > ticket."deliverAt" THEN 'late'
+        WHEN ticket."collectedAt" IS NULL THEN 'open'
+        ELSE 'inTime'
+      END AS "result"
+    FROM "ticket" ticket
+    WHERE ticket."providerId" = ${providerId}::uuid
+      AND ticket."shopId" = ${shopId}::uuid
+      AND ticket."cancelledAt" IS NULL
+      AND ticket."deliverAt" >= ${start} AND ticket."deliverAt" < ${end}
+  `;
+
+  const [counts] = await db.$queryRaw<
+    Omit<ShopReport['deliveries'], 'tickets'>[]
+  >`
+    SELECT
+      count(*) FILTER (WHERE "result" = 'inTime')::int AS "inTime",
+      count(*) FILTER (WHERE "result" = 'late')::int AS "late",
+      count(*) FILTER (WHERE "result" = 'open')::int AS "open",
+      count(*) FILTER (WHERE "result" = 'unknown')::int AS "unknown"
+    FROM (${planned}) planned
+  `;
+
+  if (!counts) {
+    throw new Error('PostgreSQL gave no counts');
+  }
+
+  const tickets = await db.$queryRaw<LateDelivery[]>`
+    SELECT "reference", "deliverAt", "deliveredAt"
+    FROM (${planned}) planned
+    WHERE "result" = 'late'
+    ORDER BY coalesce("deliveredAt", ${now}::timestamptz) - "deliverAt" DESC,
+      "reference"
+    LIMIT ${limit}
+  `;
+
+  return { ...counts, tickets };
+}
+
 async function findNotes(
   db: Db,
   { providerId, shopId }: ShopScope,
@@ -348,6 +429,11 @@ async function findNotes(
       JOIN "ticket" discounted ON discounted."id" = intake."ticketId"
       WHERE intake."kind" = 'ticket.create' AND discounted."discountIdr" > 0
         AND discounted."cancelledAt" IS NULL
+      UNION ALL
+      SELECT "shopId", "actionId", 'delivery', NULL, "totalIdrAfter",
+        "totalIdrBefore"
+      FROM "delivery_change"
+      WHERE "totalIdrBefore" <> "totalIdrAfter"
     ) noted
     JOIN "action" action USING ("shopId", "actionId")
     JOIN "ticket" ticket ON ticket."id" = action."ticketId"
@@ -367,7 +453,8 @@ async function findNotes(
       count(*) FILTER (WHERE "kind" = 'missing_photo')::int AS "missingPhotos",
       count(*) FILTER (WHERE "kind" = 'discount')::int AS "discounts",
       coalesce(sum("amountIdr") FILTER (WHERE "kind" = 'discount'),
-        0)::float8 AS "discountIdr"
+        0)::float8 AS "discountIdr",
+      count(*) FILTER (WHERE "kind" = 'delivery')::int AS "deliveries"
     FROM (${notes}) notes
     GROUP BY 1, 2
     ORDER BY "staffName", "membershipId"
@@ -383,8 +470,13 @@ async function findNotes(
 
   return {
     count: staff.reduce(
-      (sum, { cancellations, corrections, missingPhotos, discounts }) =>
-        sum + cancellations + corrections + missingPhotos + discounts,
+      (sum, one) =>
+        sum +
+        one.cancellations +
+        one.corrections +
+        one.missingPhotos +
+        one.discounts +
+        one.deliveries,
       0,
     ),
     staff,
@@ -427,9 +519,11 @@ export class PrismaReportRepository implements IReportRepository {
             cancelled: orders.cancelled,
             services: await findServices(db, scope, bounds),
             discounts: await findDiscounts(db, scope, bounds),
+            fees: await findFees(db, scope, bounds),
           },
           unpaid: await findUnpaid(db, scope, query),
           promises: await findPromises(db, scope, bounds, query),
+          deliveries: await findDeliveries(db, scope, bounds, query),
           notes: await findNotes(db, scope, bounds, query),
         };
       },

@@ -269,8 +269,10 @@ describe('Ticket lists and search (e2e)', () => {
         'cancelledAt',
         'collectedAt',
         'customerName',
+        'deliverAt',
         'id',
         'intakeAt',
+        'isLateForDelivery',
         'isOnHold',
         'isOverdue',
         'isPaid',
@@ -317,6 +319,7 @@ describe('Ticket lists and search (e2e)', () => {
         unfinished: 0,
         overdue: 0,
         'awaiting-collection': 0,
+        deliveries: 0,
         unchecked: 0,
       });
 
@@ -339,6 +342,7 @@ describe('Ticket lists and search (e2e)', () => {
         unfinished: 3,
         overdue: 2,
         'awaiting-collection': 1,
+        deliveries: 0,
         unchecked: 0,
       });
 

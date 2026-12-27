@@ -16,6 +16,12 @@ import {
   TicketCorrections,
   useOrderWork,
 } from "./ticket-corrections";
+import {
+  DeliveryPlan,
+  TicketDelivery,
+  useDeliveryWork,
+} from "./ticket-delivery";
+import { TicketDeparture, useDeparture } from "./ticket-departure";
 import { TicketHistory } from "./ticket-history";
 import { TicketHolds, useHoldWork } from "./ticket-holds";
 import { TicketMessages } from "./ticket-messages";
@@ -32,7 +38,10 @@ export type TicketPerson = {
   isCounterStaff: boolean;
   /** Whether this is the owner, in a session at the shop. */
   isOwnerAtShop: boolean;
-  shop: Pick<ShopSession["shop"], "id" | "name" | "operatingMode">;
+  shop: Pick<
+    ShopSession["shop"],
+    "id" | "name" | "operatingMode" | "offersDelivery"
+  >;
 };
 
 type TicketWorkProps = TicketPerson & { ticket: Ticket };
@@ -80,7 +89,8 @@ export function TicketWork({
       canChangeProgress &&
       !ticket.collection &&
       !ticket.cancellation &&
-      !ticket.recovery,
+      !ticket.recovery &&
+      !ticket.outAt,
     isCancelUncertain: orderWork.isCancelUncertain,
   });
 
@@ -94,6 +104,21 @@ export function TicketWork({
   const payment = usePayment(counterWork);
   const collection = useCollection(counterWork, holdWork.isUncertain);
 
+  const departure = useDeparture(
+    counterWork,
+    holdWork.isUncertain || orderWork.isUncertain,
+  );
+
+  const deliveryWork = useDeliveryWork({
+    ticket,
+    membershipId,
+    isActive: counterWork.isActive,
+    isOffered: shop.offersDelivery,
+    isDepartureUncertain:
+      departure.isUnknown || departure.state.step === "sending",
+    isDepartureAsked: departure.isAsking,
+  });
+
   const cardRef = useRef<HTMLElement>(null);
   const focusHandlers = useFocusRecovery(cardRef);
 
@@ -101,7 +126,8 @@ export function TicketWork({
     checkWork.isFormOpen ||
     holdWork.isAdding ||
     holdWork.settling !== undefined ||
-    orderWork.openForm !== null;
+    orderWork.openForm !== null ||
+    deliveryWork.openForm !== null;
 
   // Whatever asks for an answer first takes the place of the next step.
   const isStepShown =
@@ -111,6 +137,9 @@ export function TicketWork({
     !payment.isUncertain &&
     !collection.isAsking &&
     !collection.isUnknown &&
+    !departure.isAsking &&
+    !departure.isUnknown &&
+    !deliveryWork.isUncertain &&
     !holdWork.isUncertain &&
     !orderWork.isUncertain &&
     lineWork.state.step !== "unknown";
@@ -126,6 +155,8 @@ export function TicketWork({
       isOnline,
       payment: payment.isUncertain,
       collection: collection.isUnknown,
+      departure: departure.isUnknown,
+      delivery: deliveryWork.state.step === "unknown",
       isCollectedByOthers: collection.outcome?.kind === "someone-else",
       line: lineWork.state.step === "unknown",
       hold: holdWork.state.step === "unknown",
@@ -136,6 +167,7 @@ export function TicketWork({
   const closeQuestions = () => {
     payment.close();
     collection.close();
+    departure.close();
   };
 
   /** Also forgets which form was left last, so its button keeps still. */
@@ -144,6 +176,7 @@ export function TicketWork({
     checkWork.setOpenForm(null);
     holdWork.setOpenForm(null);
     orderWork.close();
+    deliveryWork.close();
   };
 
   return (
@@ -166,9 +199,18 @@ export function TicketWork({
         <TicketPayment
           ticket={ticket}
           payment={payment}
-          isTotalUncertain={orderWork.isUncertain}
+          isTotalUncertain={
+            orderWork.isUncertain || deliveryWork.isTotalUncertain
+          }
         />
         <TicketCollection ticket={ticket} collection={collection} />
+        <TicketDeparture
+          ticket={ticket}
+          membershipId={membershipId}
+          departure={departure}
+          isResultAsked={deliveryWork.openForm !== null}
+        />
+        <TicketDelivery ticket={ticket} work={deliveryWork} />
         {step ? (
           <NextStepBand
             step={step}
@@ -176,9 +218,19 @@ export function TicketWork({
             lineWork={lineWork}
             payment={payment}
             collection={collection}
+            departure={departure}
+            delivery={deliveryWork}
           />
         ) : null}
       </section>
+      <DeliveryPlan
+        ticket={ticket}
+        work={deliveryWork}
+        shopName={shop.name}
+        now={now}
+        isFormOpen={isFormOpen}
+        onOpen={closeEverything}
+      />
       {ticket.messages.length > 0 ? (
         <TicketSection title={t("WhatsApp messages")} className="soft-card">
           <div className="px-4 py-4 lg:px-6">
@@ -206,6 +258,7 @@ export function TicketWork({
             shopName={shop.name}
             holdWork={holdWork}
             orderWork={orderWork}
+            deliveryWork={deliveryWork}
             onOpen={closeEverything}
           />
         )}

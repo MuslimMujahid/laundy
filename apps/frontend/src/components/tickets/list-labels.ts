@@ -17,6 +17,10 @@ export const LIST_LABELS: Record<
     title: () => t("Awaiting collection"),
     empty: () => t("No tickets awaiting collection"),
   },
+  deliveries: {
+    title: () => t("Deliveries"),
+    empty: () => t("Nothing is ready to be brought to a customer"),
+  },
   unchecked: {
     title: () => t("Not checked"),
     empty: () => t("Every ticket has been checked"),

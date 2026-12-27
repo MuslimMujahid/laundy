@@ -16,14 +16,22 @@ const PROMISE_TIMES = [
   { inDays: 2, time: "17:00" },
 ];
 
-export type PromiseTime = {
+/** The same for a delivery, counted from the day the laundry is finished. */
+const DELIVERY_TIMES = [
+  { inDays: 0, time: "17:00" },
+  { inDays: 0, time: "20:00" },
+  { inDays: 1, time: "10:00" },
+  { inDays: 1, time: "17:00" },
+];
+
+export type UsualTime = {
   /** On the shop's clock, such as "2026-12-27T17:00". */
   value: string;
   label: string;
 };
 
 /** For example "Tomorrow 17:00", or "tomorrow 17:00" inside a sentence. */
-export function describePromiseTime(
+export function describeUsualTime(
   value: string,
   timeZone: string,
   now: number,
@@ -36,13 +44,36 @@ export function describePromiseTime(
 }
 
 /** The times that can still be promised, the earliest first. */
-export function getPromiseTimes(timeZone: string, now: number): PromiseTime[] {
-  return PROMISE_TIMES.flatMap(({ inDays, time }) => {
-    const value = `${shopDateFromNow(inDays, timeZone, now)}T${time}`;
+export const getPromiseTimes = (timeZone: string, now: number): UsualTime[] =>
+  listTimes(PROMISE_TIMES, timeZone, now, now);
+
+/**
+ * The times at which a finished order can be brought, the earliest first.
+ * `finishedAt` is in milliseconds, or null while nothing is promised.
+ */
+export function getDeliveryTimes(
+  timeZone: string,
+  now: number,
+  finishedAt: number | null,
+): UsualTime[] {
+  const from = Math.max(now, finishedAt ?? now);
+
+  return listTimes(DELIVERY_TIMES, timeZone, now, from);
+}
+
+/** Counts the days from `from`, and leaves out what comes before it. */
+function listTimes(
+  times: typeof PROMISE_TIMES,
+  timeZone: string,
+  now: number,
+  from: number,
+): UsualTime[] {
+  return times.flatMap(({ inDays, time }) => {
+    const value = `${shopDateFromNow(inDays, timeZone, from)}T${time}`;
     const instant = shopTimeToInstant(value, timeZone)?.getTime() ?? 0;
 
-    return instant > now
-      ? [{ value, label: describePromiseTime(value, timeZone, now) }]
+    return instant > now && instant >= from
+      ? [{ value, label: describeUsualTime(value, timeZone, now) }]
       : [];
   });
 }

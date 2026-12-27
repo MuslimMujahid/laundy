@@ -35,6 +35,7 @@ function sessionOf(
           timeZone: "Asia/Jakarta",
           operatingMode: "web",
           sendsWhatsapp: false,
+          offersDelivery: false,
         },
         membershipId,
         staffName: "Bu Ratna",
@@ -84,6 +85,11 @@ const TICKET = {
       revision: 1,
       corrections: [],
       discount: null,
+      delivery: null,
+      fee: null,
+      deliveryChanges: [],
+      trips: [],
+      outAt: null,
       cancellation: null,
       recoveries: [],
       checks: [],
@@ -155,7 +161,12 @@ function renderTicket() {
               canChangeProgress
               isCounterStaff
               isOwnerAtShop={false}
-              shop={{ id: "shop-a", name: "Melati", operatingMode: "web" }}
+              shop={{
+                id: "shop-a",
+                name: "Melati",
+                operatingMode: "web",
+                offersDelivery: false,
+              }}
             />
           )}
         </ShopLayout>

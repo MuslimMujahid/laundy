@@ -58,6 +58,7 @@ describe('Returning customers (e2e)', () => {
       name: 'Ayu Lestari',
       phone: '+62 812-3456-7890',
       whatsappUpdates: false,
+      delivery: null,
       lastOrderAt: intakeAt.toISOString(),
     };
 

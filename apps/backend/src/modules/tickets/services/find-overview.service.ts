@@ -19,7 +19,7 @@ export class FindOverviewService {
 
   /** What an owner may see from elsewhere, as it is at `now`. */
   async find(scope: ShopScope, now = new Date()) {
-    const { overdue, notDue, awaitingCollection } =
+    const { overdue, notDue, awaitingCollection, deliveries } =
       await this.ticketRepository.findOverview(scope, {
         now,
         limit: MOST_TICKETS,
@@ -35,6 +35,7 @@ export class FindOverviewService {
       overdue: toList(overdue),
       notDue: toList(notDue),
       awaitingCollection: toList(awaitingCollection),
+      deliveries: toList(deliveries),
     };
   }
 }

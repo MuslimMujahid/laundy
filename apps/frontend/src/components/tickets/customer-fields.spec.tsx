@@ -18,6 +18,7 @@ const AYU: Customer = {
   phone: "0812 3456 7890",
   whatsappUpdates: false,
   lastOrderAt: "2026-12-20T03:00:00.000Z",
+  delivery: null,
 };
 
 const WAYAN: Customer = {
@@ -25,6 +26,7 @@ const WAYAN: Customer = {
   phone: "0857 1111 2222",
   whatsappUpdates: true,
   lastOrderAt: "2026-12-24T03:00:00.000Z",
+  delivery: null,
 };
 
 const SARI: Customer = {
@@ -32,6 +34,7 @@ const SARI: Customer = {
   phone: null,
   whatsappUpdates: false,
   lastOrderAt: "2026-12-24T03:00:00.000Z",
+  delivery: null,
 };
 
 const api = createFakeApi();
@@ -45,6 +48,7 @@ beforeEach(() => {
     "GET /rates/current": ok({
       version: 1,
       promos: [],
+      deliveryFees: null,
       services: [
         {
           serviceId: "bed",
@@ -69,6 +73,7 @@ const open = ({ sendsWhatsapp = false } = {}) =>
         timeZone: "Asia/Jakarta",
         operatingMode: "web",
         sendsWhatsapp,
+        offersDelivery: false,
       }}
       membershipId="ada"
     />

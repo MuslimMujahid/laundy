@@ -193,7 +193,14 @@ type TicketNow = { ticket: Ticket; now: number };
  * this page can't know whether the printer worked.
  */
 function SavedTag({
-  ticket: { reference, customerName, customerPhone, promisedAt, timeZone },
+  ticket: {
+    reference,
+    customerName,
+    customerPhone,
+    promisedAt,
+    delivery,
+    timeZone,
+  },
   now,
   isOnPaper,
 }: TicketNow & { isOnPaper: boolean }) {
@@ -229,6 +236,13 @@ function SavedTag({
             {t("Promised for {time}", {
               time: describeDayAndTime(promisedAt, timeZone, now),
             })}
+            {delivery ? (
+              <span className="block">
+                {t("Delivery {time}", {
+                  time: describeDayAndTime(delivery.deliverAt, timeZone, now),
+                })}
+              </span>
+            ) : null}
           </p>
           <div className="hidden shrink-0 @2xl:block">
             <p className="text-3xl font-bold">
@@ -240,6 +254,13 @@ function SavedTag({
                 time: formatShopDate(promisedAt, timeZone),
               })}
             </p>
+            {delivery ? (
+              <p className="mt-1 text-lg font-semibold">
+                {t("Delivery {time}", {
+                  time: describeDayAndTime(delivery.deliverAt, timeZone, now),
+                })}
+              </p>
+            ) : null}
           </div>
         </div>
       </div>

@@ -8,7 +8,7 @@ import type {
 import { ErrorCodes, conflict, notFound } from '../../../shared/errors';
 import { ChangeTicketService } from './change-ticket.service';
 import { nextChangeTime } from './next-change-time';
-import { requireActive } from './require-active';
+import { requireAtCounter } from './require-active';
 
 export type ChangeLineProgressInput = {
   /** Who the page was opened by. */
@@ -61,7 +61,7 @@ export class ChangeLineProgressService {
           throw notFound('No ticket has this service');
         }
 
-        requireActive(ticket);
+        requireAtCounter(ticket);
 
         const { from, to } = STEPS[change];
 

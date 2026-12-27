@@ -8,7 +8,7 @@ const STALE_AFTER_MS = 120_000;
 
 export type OverviewReading = Pick<
   Overview,
-  "overdue" | "awaitingCollection"
+  "overdue" | "awaitingCollection" | "deliveries"
 > & {
   isOld: boolean;
   /** Not due when the server looked, and still not due. */
@@ -22,7 +22,7 @@ export type OverviewReading = Pick<
  * finished since, so an order whose time has passed is never called late here.
  */
 export function readOverview(
-  { takenAt, overdue, notDue, awaitingCollection }: Overview,
+  { takenAt, overdue, notDue, awaitingCollection, deliveries }: Overview,
   ageMs: number,
 ): OverviewReading {
   const now = Date.parse(takenAt) + ageMs;
@@ -36,6 +36,7 @@ export function readOverview(
     overdue,
     ...splitNotDue(notDue, firstNotDue),
     awaitingCollection,
+    deliveries,
   };
 }
 

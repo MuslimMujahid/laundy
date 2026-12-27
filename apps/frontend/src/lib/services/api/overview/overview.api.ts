@@ -9,9 +9,11 @@ export type OverviewTicket = Pick<
   | "promisedAt"
   | "timeZone"
   | "readyAt"
+  | "deliverAt"
   | "status"
   | "isOnHold"
   | "isUnchecked"
+  | "isLateForDelivery"
   | "unfinishedServices"
 >;
 
@@ -21,12 +23,14 @@ export type OverviewList = {
   tickets: OverviewTicket[];
 };
 
-/** Three lists from the same moment. */
+/** Lists from the same moment. */
 export type Overview = {
   takenAt: string;
   overdue: OverviewList;
   notDue: OverviewList;
   awaitingCollection: OverviewList;
+  /** Ready to be brought to the customer, or on the way. */
+  deliveries: OverviewList;
 };
 
 export async function getOverview(

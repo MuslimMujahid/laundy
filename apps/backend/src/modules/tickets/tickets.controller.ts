@@ -14,12 +14,16 @@ import type { ShopAccess, StaffRole } from '../../database/entities';
 import { AuthorizeShopService } from '../shop-session/services';
 import {
   CancelTicketDto,
+  ChangeDeliveryDto,
   ChangeLineProgressDto,
   CheckTicketDto,
   ConfirmCollectionDto,
   CorrectTicketDto,
   CountTicketsDto,
   CreateTicketDto,
+  DeliveryDto,
+  DepartDto,
+  EndTripDto,
   ListTicketsDto,
   OpenHoldDto,
   RecordPaymentDto,
@@ -28,6 +32,7 @@ import {
 } from './dto';
 import {
   CancelTicketService,
+  ChangeDeliveryService,
   ChangeLineProgressService,
   CheckTicketService,
   ConfirmCollectionService,
@@ -38,6 +43,7 @@ import {
   ListTicketsService,
   OpenHoldService,
   RecordPaymentService,
+  RecordTripService,
   ResolveHoldService,
   SearchTicketsService,
 } from './services';
@@ -45,6 +51,11 @@ import { withStatus } from './ticket-status';
 
 /** The owner reviews tickets at the shop, but never from elsewhere. */
 const TICKET_STAFF: StaffRole[] = ['counter', 'processing', 'owner'];
+
+const withTime = (delivery: DeliveryDto) => ({
+  ...delivery,
+  deliverAt: new Date(delivery.deliverAt),
+});
 
 @Controller('tickets')
 export class TicketsController {
@@ -54,6 +65,8 @@ export class TicketsController {
     private readonly changeLineProgress: ChangeLineProgressService,
     private readonly recordPayment: RecordPaymentService,
     private readonly confirmCollection: ConfirmCollectionService,
+    private readonly changeDelivery: ChangeDeliveryService,
+    private readonly recordTrip: RecordTripService,
     private readonly openHold: OpenHoldService,
     private readonly resolveHold: ResolveHoldService,
     private readonly correctTicket: CorrectTicketService,
@@ -66,11 +79,15 @@ export class TicketsController {
   ) {}
 
   @Post()
-  async create(@Session() session: UserSession, @Body() body: CreateTicketDto) {
+  async create(
+    @Session() session: UserSession,
+    @Body() { delivery, ...body }: CreateTicketDto,
+  ) {
     return withStatus(
       await this.createTicket.create(session, {
         ...body,
         promisedAt: new Date(body.promisedAt),
+        ...(delivery ? { delivery: withTime(delivery) } : {}),
       }),
     );
   }
@@ -151,6 +168,52 @@ export class TicketsController {
 
     // Only the first request may tell staff to hand over the laundry.
     return { ...withStatus(ticket), isRepeat };
+  }
+
+  /** Where the order goes, or that the customer collects it after all. */
+  @Post(':ticketId/delivery')
+  @HttpCode(HttpStatus.OK)
+  async deliver(
+    @Session() session: UserSession,
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Body() { delivery, ...body }: ChangeDeliveryDto,
+  ) {
+    return withStatus(
+      await this.changeDelivery.change(session, {
+        ...body,
+        ticketId,
+        delivery: delivery && withTime(delivery),
+      }),
+    );
+  }
+
+  @Post(':ticketId/trips')
+  @HttpCode(HttpStatus.OK)
+  async depart(
+    @Session() session: UserSession,
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Body() body: DepartDto,
+  ) {
+    const { ticket, isRepeat } = await this.recordTrip.depart(session, {
+      ...body,
+      ticketId,
+    });
+
+    // As with a collection, only the first request may let the laundry go.
+    return { ...withStatus(ticket), isRepeat };
+  }
+
+  @Post(':ticketId/trips/:tripId/result')
+  @HttpCode(HttpStatus.OK)
+  async endTrip(
+    @Session() session: UserSession,
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Param('tripId', ParseUUIDPipe) tripId: string,
+    @Body() body: EndTripDto,
+  ) {
+    return withStatus(
+      await this.recordTrip.end(session, { ...body, ticketId, tripId }),
+    );
   }
 
   @Post(':ticketId/holds')

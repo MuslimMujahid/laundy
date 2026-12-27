@@ -25,6 +25,9 @@ export type ServiceTotal = {
 /** What one promo took off. */
 export type PromoTotal = PaymentTotal & { promoId: string; name: string };
 
+/** What orders paid to be brought, for one name of a fee. */
+export type FeeTotal = PaymentTotal & { name: string };
+
 export type UnpaidTicket = {
   reference: string;
   totalIdr: number;
@@ -43,18 +46,29 @@ export type LateTicket = {
   readyAt: string | null;
 };
 
+export type LateDelivery = {
+  reference: string;
+  deliverAt: string;
+  /** Null while the customer still doesn't have it. */
+  deliveredAt: string | null;
+};
+
 export type ReportNote = {
   actionId: string;
-  kind: "cancellation" | "correction" | "missing_photo" | "discount";
+  kind:
+    "cancellation" | "correction" | "missing_photo" | "discount" | "delivery";
   reference: string;
   membershipId: string;
   staffName: string;
   notedAt: string;
-  /** Null for a discount, and outside the shop, where it may name a customer. */
+  /** Null for a discount or a delivery, and outside the shop, where it may name a customer. */
   reason: string | null;
-  /** What was given back or paid, the total after a correction, or the discount. */
+  /**
+   * What was given back or paid, the total after a correction or another
+   * delivery, or the discount.
+   */
   amountIdr: number | null;
-  /** The total before a correction. */
+  /** The total before a correction or another delivery. */
   beforeIdr: number | null;
 };
 
@@ -67,6 +81,8 @@ export type StaffNotes = {
   missingPhotos: number;
   discounts: number;
   discountIdr: number;
+  /** Changes to a delivery that changed the total. */
+  deliveries: number;
 };
 
 /** How the shop did. Has no customers, who stay at the shop. */
@@ -87,10 +103,14 @@ export type ShopReport = DayRange & {
     cancelled: OrderTotal;
     /** Before discounts, the highest amount first. */
     services: ServiceTotal[];
-    /** The services without these are the value. */
+    /** The services without these, and with the fees, are the value. */
     discounts: PaymentTotal & {
       /** The highest amount first. */
       promos: PromoTotal[];
+    };
+    fees: PaymentTotal & {
+      /** The highest amount first. */
+      names: FeeTotal[];
     };
   };
   /** As it is now, whatever the period. */
@@ -114,6 +134,17 @@ export type ShopReport = DayRange & {
     averageLateMs: number | null;
     /** The latest ones first, and not all of them if there are very many. */
     tickets: LateTicket[];
+  };
+  /** By planned time. */
+  deliveries: {
+    inTime: number;
+    late: number;
+    /** Neither delivered nor due yet. */
+    open: number;
+    /** Nobody recorded when these arrived. */
+    unknown: number;
+    /** The latest ones first, and not all of them if there are very many. */
+    tickets: LateDelivery[];
   };
   notes: {
     count: number;

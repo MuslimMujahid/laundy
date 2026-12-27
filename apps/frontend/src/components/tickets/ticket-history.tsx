@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { rich, t } from "@/lib/i18n";
 import type {
   Correction,
+  DeliveryChange,
+  DeliveryTerms,
   Payment,
   Ticket,
 } from "@/lib/services/api/tickets/tickets.api";
@@ -18,6 +20,7 @@ import {
 import { HOLD_LABELS, PROOF_LABELS } from "./hold-labels";
 import { CHECK_LABELS } from "./check-labels";
 import { describeChange } from "./progress-labels";
+import { findDelivered } from "./trips";
 
 /** Says what a payment has instead of a photo, or that this person can't see it. */
 function toPaymentDetails(
@@ -85,6 +88,64 @@ function toCorrectionDetails(
   ];
 }
 
+function toDeliveryTitle({ before, after }: DeliveryChange): string {
+  if (!before.delivery) {
+    return t("Changed to home delivery");
+  }
+
+  return after.delivery
+    ? t("Delivery changed")
+    : t("Changed to collection at the shop");
+}
+
+/** What changed about a delivery, value by value. */
+function toDeliveryDetails(
+  { before, after, checkedBy, addedPhone }: DeliveryChange,
+  timeZone: string,
+): string[] {
+  const describe = ({ delivery, fee, totalIdr }: DeliveryTerms) => [
+    delivery?.address ?? t("none"),
+    delivery?.note ?? t("none"),
+    delivery ? formatShopTime(delivery.deliverAt, timeZone) : t("none"),
+    fee ? `${fee.name}, ${formatRupiah(fee.amountIdr)}` : t("none"),
+    formatRupiah(totalIdr),
+  ];
+
+  const names = [
+    t("Address"),
+    t("How to find it"),
+    t("Planned delivery"),
+    t("Delivery fee"),
+    t("Total"),
+  ];
+
+  const from = describe(before);
+  const to = describe(after);
+
+  return [
+    ...names.flatMap((name, index) =>
+      from[index] === to[index]
+        ? []
+        : [
+            t("{name}: from {from} to {to}", {
+              name,
+              from: from[index] ?? "",
+              to: to[index] ?? "",
+            }),
+          ],
+    ),
+    ...(addedPhone
+      ? [t("Added the phone number {phone}", { phone: addedPhone })]
+      : []),
+    ...(checkedBy === "phone_call"
+      ? [t("Checked by calling the customer")]
+      : []),
+    ...(checkedBy === "ticket_shown"
+      ? [t("Checked with the customer's ticket")]
+      : []),
+  ];
+}
+
 /** Everything that happened to the ticket, newest first. */
 function toHistory(ticket: Ticket, canSeePhoto: boolean): HistoryEntry[] {
   const { lines, changes, payment, collection, holds, cancellation, checks } =
@@ -120,7 +181,44 @@ function toHistory(ticket: Ticket, canSeePhoto: boolean): HistoryEntry[] {
     });
   }
 
-  if (collection && !isFromCheck(collection)) {
+  for (const change of ticket.deliveryChanges) {
+    entries.push({
+      actionId: change.actionId,
+      title: toDeliveryTitle(change),
+      details: toDeliveryDetails(change, ticket.timeZone),
+      staffName: change.staffName,
+      at: change.changedAt,
+    });
+  }
+
+  for (const { outcome, ...trip } of ticket.trips) {
+    entries.push({
+      actionId: trip.actionId,
+      title: t("Left with {name}", { name: trip.courierName }),
+      details: [],
+      staffName: trip.staffName,
+      at: trip.departedAt,
+    });
+
+    if (outcome && !isFromCheck(outcome)) {
+      entries.push({
+        actionId: outcome.actionId,
+        title:
+          outcome.result === "delivered"
+            ? t("Delivered to {name}", { name: outcome.receivedBy ?? "" })
+            : t("Brought back"),
+        details:
+          outcome.returnReason === null
+            ? []
+            : [t("Reason: {reason}", { reason: outcome.returnReason })],
+        staffName: outcome.staffName,
+        at: outcome.endedAt,
+      });
+    }
+  }
+
+  // A delivery says so by itself.
+  if (collection && !isFromCheck(collection) && !findDelivered(ticket)) {
     entries.push({
       actionId: collection.actionId,
       title: t("Collected by the customer"),

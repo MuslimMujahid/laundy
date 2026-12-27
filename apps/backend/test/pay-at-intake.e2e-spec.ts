@@ -316,6 +316,8 @@ describe('Paying when the order is taken in (e2e)', () => {
             timeZone: 'Asia/Jakarta',
             promoId: null,
             discountIdr: 0,
+            delivery: null,
+            deliveryFeeId: null,
             totalIdr: 25_000,
             lines: [
               {

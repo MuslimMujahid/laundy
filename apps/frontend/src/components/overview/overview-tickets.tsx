@@ -72,7 +72,7 @@ export function OverviewTickets({
               key={ticket.reference}
               ticket={ticket}
               time={describeTime(ticket)}
-              isLate={isUrgent}
+              isLate={isUrgent || ticket.isLateForDelivery}
               now={now}
             />
           ))}

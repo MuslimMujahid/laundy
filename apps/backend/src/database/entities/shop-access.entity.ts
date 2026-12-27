@@ -27,6 +27,8 @@ export type ShopAccess = ShopScope & {
   operatingMode: Shop['operatingMode'];
   /** Null while customers get no WhatsApp messages. */
   whatsappSince: Shop['whatsappSince'];
+  /** Whether new orders can be brought to the customer. */
+  offersDelivery: boolean;
   membershipId: Membership['id'];
   roles: StaffRole[];
   /** Null if they never chose one. */

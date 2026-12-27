@@ -69,6 +69,11 @@ const UNPAID: Ticket = {
   holds: [],
   corrections: [],
   discount: null,
+  delivery: null,
+  fee: null,
+  deliveryChanges: [],
+  trips: [],
+  outAt: null,
   cancellation: null,
   recovery: null,
   checks: [],
@@ -300,7 +305,12 @@ async function openTicket({
           canChangeProgress={canChangeProgress}
           isCounterStaff={isCounterStaff}
           isOwnerAtShop={isOwnerAtShop}
-          shop={{ id: "shop-a", name: "Melati", operatingMode }}
+          shop={{
+            id: "shop-a",
+            name: "Melati",
+            operatingMode,
+            offersDelivery: false,
+          }}
         />,
       )}
     </QueryClientProvider>,

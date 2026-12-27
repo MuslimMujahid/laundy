@@ -19,19 +19,27 @@ export const NO_PAYMENT: PaymentDraft = { ...NO_EVIDENCE, when: null };
 
 const TIMES = [
   { value: "now", label: () => t("Now") },
-  { value: "later", label: () => t("On collection") },
+  {
+    value: "later",
+    label: (isDelivery: boolean) =>
+      // Nothing is paid at the door.
+      isDelivery ? t("Before it leaves") : t("On collection"),
+  },
 ] as const;
 
 type PaymentTimeProps = Pick<FieldProps, "errors"> & {
   value: PaymentDraft;
+  /** Whether the shop brings the order to the customer. */
+  isDelivery: boolean;
   /** While the ticket is being saved. */
   isLocked: boolean;
   onChange: (value: PaymentDraft) => void;
 };
 
-/** Whether the customer pays at the counter or on collection. */
+/** Whether the customer pays now, or once the laundry goes to them. */
 export function PaymentTime({
   value,
+  isDelivery,
   errors,
   isLocked,
   onChange,
@@ -43,7 +51,10 @@ export function PaymentTime({
       <ButtonChoice
         legend={t("When do they pay?")}
         legendVariant="legend"
-        options={TIMES.map(({ value, label }) => ({ value, label: label() }))}
+        options={TIMES.map(({ value, label }) => ({
+          value,
+          label: label(isDelivery),
+        }))}
         value={value.when}
         isInvalid={errors.length > 0 && value.when === null}
         errorId={errorId}

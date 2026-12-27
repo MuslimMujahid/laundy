@@ -23,6 +23,7 @@ type MessageDetails = Pick<DueMessage, 'kind' | 'shopName'> & {
   ticket: Pick<
     DueMessage['ticket'],
     | 'customerName'
+    | 'deliverAt'
     | 'payment'
     | 'promisedAt'
     | 'reference'
@@ -46,6 +47,12 @@ export function messageText({
   const status = ticket.payment ? 'lunas' : 'belum lunas';
   const total = `Total: ${formatRupiah(ticket.totalIdr)} (${status})`;
 
+  const { deliverAt } = ticket;
+
+  const plannedAt = deliverAt
+    ? [`Rencana antar: ${formatTime(deliverAt, ticket.timeZone)}`]
+    : [];
+
   const paragraphs: Record<MessageDetails['kind'], string[]> = {
     received: [
       `${greeting}\ncucian Anda sudah kami terima di ${shop}.`,
@@ -53,13 +60,27 @@ export function messageText({
         reference,
         total,
         `Perkiraan selesai: ${formatTime(ticket.promisedAt, ticket.timeZone)}`,
+        ...plannedAt,
       ].join('\n'),
-      'Kami akan mengirim pesan lagi saat cucian Anda siap diambil.',
+      `Kami akan mengirim pesan lagi saat cucian Anda siap ${deliverAt ? 'diantar' : 'diambil'}.`,
     ],
-    ready: [
-      `${greeting}\ncucian Anda sudah siap diambil di ${shop}.`,
+    ready: deliverAt
+      ? [
+          `${greeting}\ncucian Anda di ${shop} sudah siap dan akan kami antar.`,
+          [reference, total, ...plannedAt].join('\n'),
+          ticket.payment
+            ? 'Terima kasih!'
+            : 'Mohon lunasi pembayaran sebelum cucian kami antar. Terima kasih!',
+        ]
+      : [
+          `${greeting}\ncucian Anda sudah siap diambil di ${shop}.`,
+          [reference, total].join('\n'),
+          'Mohon sebutkan nomor tiket saat mengambil. Terima kasih!',
+        ],
+    on_the_way: [
+      `${greeting}\ncucian Anda dari ${shop} sedang kami antar.`,
       [reference, total].join('\n'),
-      'Mohon sebutkan nomor tiket saat mengambil. Terima kasih!',
+      'Mohon pastikan ada yang menerima. Terima kasih!',
     ],
     paid: [
       `${greeting}\npembayaran Anda sudah kami terima di ${shop}.`,
@@ -76,7 +97,7 @@ export function exampleTexts({
   shopName,
   timeZone,
 }: Pick<ShopAccess, 'shopName' | 'timeZone'>) {
-  const text = (kind: MessageDetails['kind']) =>
+  const text = (kind: MessageDetails['kind'], deliverAt: Date | null = null) =>
     messageText({
       kind,
       shopName,
@@ -85,14 +106,20 @@ export function exampleTexts({
         customerName: 'Ibu Sari',
         promisedAt: new Date('2027-01-04T07:00:00.000Z'),
         timeZone,
+        deliverAt,
         totalIdr: 54_000,
-        payment: kind === 'paid' ? { actionId: '' } : null,
+        payment:
+          kind === 'paid' || kind === 'on_the_way' ? { actionId: '' } : null,
       },
     });
+
+  const deliverAt = new Date('2027-01-04T09:00:00.000Z');
 
   return {
     received: text('received'),
     ready: text('ready'),
     paid: text('paid'),
+    readyForDelivery: text('ready', deliverAt),
+    onTheWay: text('on_the_way', deliverAt),
   };
 }

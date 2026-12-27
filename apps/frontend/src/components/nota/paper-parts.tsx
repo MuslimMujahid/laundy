@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import { listAdjustments } from "@/components/tickets/priced-order";
+import {
+  listAdjustments,
+  type Adjustment,
+} from "@/components/tickets/priced-order";
 import type { Discount, Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { formatNotaQuantity, formatNotaRupiah } from "@/lib/utils/nota-format";
 
@@ -33,6 +36,12 @@ export type PricedOrder = Pick<Ticket, "totalIdr"> & {
     amountIdr: number;
     promo: Pick<Discount["promo"], "name">;
   } | null;
+  fee: { name: string; amountIdr: number } | null;
+};
+
+const ADJUSTMENT_NAMES: Record<Adjustment["kind"], string> = {
+  discount: "Diskon",
+  fee: "Antar",
 };
 
 export function PaperPrices({ order }: { order: PricedOrder }) {
@@ -60,13 +69,13 @@ export function PaperPrices({ order }: { order: PricedOrder }) {
         )}
       </ul>
 
-      {listAdjustments(order).map(({ id, label, amountIdr }) => (
+      {listAdjustments(order).map(({ kind, name, amountIdr }) => (
         <p
-          key={id}
+          key={kind}
           className="flex flex-wrap justify-between gap-x-[2mm] border-t border-dashed border-black pt-[2mm]"
         >
           <span className="min-w-0 font-semibold break-words">
-            Diskon {label}
+            {ADJUSTMENT_NAMES[kind]} {name}
           </span>
           <span className="ml-auto tabular-nums">
             {formatNotaRupiah(amountIdr)}
