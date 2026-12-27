@@ -106,7 +106,7 @@ export function DetailsForm({
       <form
         noValidate
         aria-label="Shop details"
-        className="flex flex-col gap-5 lg:rounded-lg lg:bg-card lg:p-10 lg:pt-9"
+        className="flex flex-col gap-5 lg:soft-card lg:p-10 lg:pt-9"
         onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();

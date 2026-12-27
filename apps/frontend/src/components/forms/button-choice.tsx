@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils/cn";
 
 /** For a radio button that looks like a button. */
 export const RADIO_BUTTON =
-  "flex cursor-pointer items-center justify-center rounded-lg border-[1.5px] border-input bg-card font-semibold whitespace-nowrap select-none not-data-checked:hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-disabled:cursor-default";
+  "flex cursor-pointer items-center justify-center rounded-full border-[1.5px] border-input bg-card font-semibold whitespace-nowrap select-none not-data-checked:hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-disabled:cursor-default";
 
 type ButtonChoiceProps<Value extends string> = {
   legend: string;

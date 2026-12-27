@@ -151,7 +151,7 @@ export function TicketWork({
         ref={cardRef}
         aria-label="What to do"
         tabIndex={-1}
-        className="@container overflow-hidden rounded-lg bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="@container overflow-hidden soft-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {ticket.cancellation ? (
           <CancelledNotice ticket={ticket} />
@@ -179,7 +179,7 @@ export function TicketWork({
         ) : null}
       </section>
       {ticket.messages.length > 0 ? (
-        <TicketSection title="WhatsApp messages" className="rounded-lg bg-card">
+        <TicketSection title="WhatsApp messages" className="soft-card">
           <div className="px-4 py-4 lg:px-6">
             <TicketMessages ticket={ticket} now={now} />
           </div>

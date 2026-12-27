@@ -285,7 +285,7 @@ function Examples({ examples }: Pick<WhatsappStatus, "examples">) {
             ["When they have paid", examples.paid],
           ] as const
         ).map(([title, text]) => (
-          <figure key={title} className="rounded-lg bg-card p-4 sm:p-6">
+          <figure key={title} className="soft-card p-4 sm:p-6">
             <figcaption className="mb-3 font-semibold">{title}</figcaption>
             <p lang="id" className="break-words whitespace-pre-line">
               {withBold(text)}

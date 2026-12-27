@@ -34,10 +34,7 @@ export function OverviewTickets({
   const isAlarming = isUrgent && total > 0;
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="overflow-hidden rounded-lg bg-card"
-    >
+    <section aria-labelledby={titleId} className="overflow-hidden soft-card">
       <div
         className={cn(
           "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-4 lg:grid-cols-1 lg:pt-6",
@@ -101,7 +98,7 @@ function OverviewRow({ ticket, time, isLate, now }: OverviewRowProps) {
 
   return (
     <li className="flex items-center gap-4 px-4 py-3">
-      <span className="tag-shape flex h-8 min-w-23 shrink-0 items-center justify-end pr-1.5 pl-5 font-bold [--tag-cut:0.75rem]">
+      <span className="flex h-8 min-w-21 shrink-0 items-center justify-center rounded-full bg-tag px-3 font-bold">
         {ticket.reference}
       </span>{" "}
       <div className="min-w-0">

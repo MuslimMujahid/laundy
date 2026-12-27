@@ -156,7 +156,7 @@ export function TicketServices({
     // is explained at the top.
     <section
       aria-label="Services"
-      className="@container flex flex-col rounded-lg bg-card px-4 @2xl:px-6"
+      className="@container flex flex-col soft-card px-4 @2xl:px-6"
     >
       <h2 className="sr-only">Services</h2>
       <ul className="mt-2 @2xl:mt-0">

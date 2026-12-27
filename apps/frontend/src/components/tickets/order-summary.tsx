@@ -1,4 +1,4 @@
-import { TagHole } from "@/components/brand/tag-hole";
+import { SoapBubbles } from "@/components/brand/soap-bubbles";
 import type { ServiceUnit } from "@/lib/services/api/shop/shop.api";
 import { formatQuantity, formatRupiah } from "@/lib/utils/pricing";
 
@@ -47,8 +47,8 @@ export function OrderSummary({
   totalIdr,
 }: OrderSummaryProps) {
   return (
-    <div className="relative flex flex-col gap-1 rounded-lg bg-tag p-4 lg:tag-shape-top lg:rounded-none lg:px-8 lg:pt-17 lg:pb-7 lg:[--tag-cut:2.25rem]">
-      <TagHole className="top-6 left-1/2 hidden -translate-x-1/2 lg:block" />
+    <div className="soap-bar flex flex-col gap-1 px-7 py-6 lg:px-9 lg:py-9">
+      <SoapBubbles />
       <p className="hidden text-2xl font-bold break-words lg:block">
         {customerName.trim() || "No name yet"}
       </p>
@@ -65,7 +65,7 @@ export function OrderSummary({
           </p>
         )}
       </div>
-      <div className="flex items-center justify-between gap-4 lg:block">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 lg:block">
         <span className="text-lg font-semibold">Total</span>
         <output className="block text-3xl font-bold tabular-nums lg:text-4xl">
           {formatRupiah(totalIdr)}

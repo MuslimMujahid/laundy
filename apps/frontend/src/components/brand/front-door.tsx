@@ -1,5 +1,16 @@
 import type { ReactNode } from "react";
-import { TagMark } from "./wordmark";
+import { cn } from "@/lib/utils/cn";
+import { Logo } from "./logo";
+
+/** Where the bubbles float. Only the first ones fit on a phone. */
+const BUBBLES = [
+  "top-6 right-8 size-14 lg:top-[8%] lg:right-[14%] lg:size-24",
+  "right-24 bottom-4 size-6 lg:top-[21%] lg:right-[9%] lg:bottom-auto lg:size-12",
+  "right-5 bottom-3 size-9 lg:right-[7%] lg:bottom-[30%] lg:size-16",
+  "hidden lg:top-[14%] lg:left-[14%] lg:block lg:size-10",
+  "hidden lg:bottom-[9%] lg:left-[8%] lg:block lg:size-32",
+  "hidden lg:bottom-[6%] lg:left-[42%] lg:block lg:size-15",
+];
 
 type FrontDoorProps = {
   children: ReactNode;
@@ -11,10 +22,12 @@ export function FrontDoor({ children }: FrontDoorProps) {
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <div
         aria-hidden="true"
-        className="flex items-center gap-4 bg-primary px-6 pt-12 pb-8 text-3xl font-bold tracking-tight text-primary-foreground lg:w-2/5 lg:max-w-140 lg:flex-col lg:items-start lg:justify-center lg:gap-6 lg:px-24 lg:py-0 lg:text-5xl"
+        className="surface-butter relative overflow-hidden px-6 py-8 lg:flex lg:w-2/5 lg:max-w-140 lg:items-center lg:justify-center lg:py-0"
       >
-        <TagMark className="h-12 lg:h-36" />
-        laundy
+        {BUBBLES.map((place) => (
+          <span key={place} className={cn("bubble absolute", place)} />
+        ))}
+        <Logo surface="butter" className="relative h-20 lg:h-auto lg:w-3/5" />
       </div>
       <main className="flex flex-1 justify-center px-4 py-8 lg:items-center">
         <div className="flex w-full max-w-100 flex-col gap-6">{children}</div>

@@ -1,4 +1,4 @@
-import { TagHole } from "@/components/brand/tag-hole";
+import { SoapBubbles } from "@/components/brand/soap-bubbles";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { hasLongNumber } from "./long-number";
 import { cn } from "@/lib/utils/cn";
@@ -24,11 +24,11 @@ export function BagTag({ ticket, now }: BagTagProps) {
 
   return (
     <div className="@container">
-      <div className="tag-shape relative flex min-h-38 flex-col justify-center py-4 pr-4 pl-17 @3xl:min-h-37 @3xl:flex-row @3xl:items-center @3xl:justify-start @3xl:gap-6 @3xl:pr-6 @3xl:pl-19 @3xl:[--tag-cut:2.25rem]">
-        <TagHole className="top-1/2 left-6.5 -translate-y-1/2" />
+      <div className="soap-bar flex min-h-38 flex-col justify-center py-6 pr-8 pl-7 @3xl:min-h-37 @3xl:flex-row @3xl:items-center @3xl:justify-start @3xl:gap-6 @3xl:pr-13 @3xl:pl-9">
+        <SoapBubbles />
         <h1
           className={cn(
-            "leading-tight font-bold tracking-[-0.04em] whitespace-nowrap",
+            "leading-tight font-bold whitespace-nowrap",
             hasLongNumber(reference)
               ? "text-[length:min(var(--text-4xl),15cqw)] @3xl:text-[length:min(var(--text-5xl),7cqw)]"
               : "text-[length:min(var(--text-4xl),18cqw)] @3xl:text-[length:min(var(--text-5xl),8.5cqw)]",

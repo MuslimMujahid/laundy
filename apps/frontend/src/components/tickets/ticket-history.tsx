@@ -251,11 +251,7 @@ export function TicketHistory({
         </h2>
         {children}
       </div>
-      <div
-        id={panelId}
-        hidden={!isOpen}
-        className="rounded-lg bg-card px-4 @2xl:px-6"
-      >
+      <div id={panelId} hidden={!isOpen} className="soft-card px-4 @2xl:px-6">
         <ol className="divide-y">
           {history.map(({ actionId, title, details, staffName, at }) => (
             <li

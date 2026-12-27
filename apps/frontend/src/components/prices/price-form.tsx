@@ -157,11 +157,11 @@ export function PriceForm({
       }}
       {...focusHandlers}
     >
-      <FieldGroup className="gap-4 lg:gap-7 lg:rounded-lg lg:bg-card lg:p-10 lg:pt-9">
+      <FieldGroup className="gap-4 lg:gap-7 lg:soft-card lg:p-10 lg:pt-9">
         {header}
         <FieldSet
           disabled={isLocked}
-          className="gap-0 rounded-lg bg-card px-4 lg:px-0"
+          className="gap-0 px-4 max-lg:soft-card lg:px-0"
         >
           <FieldLegend className="sr-only">Services</FieldLegend>
           {services.length === 0 ? (
@@ -439,7 +439,7 @@ function Changes({ changes }: { changes: PriceChange[] }) {
   return (
     <section
       aria-label="Changes"
-      className="flex flex-col gap-3 rounded-lg bg-card p-4 lg:gap-4 lg:p-6"
+      className="flex flex-col gap-3 soft-card p-4 lg:gap-4 lg:p-6"
     >
       <h2 className="text-lg font-bold lg:text-xl">Changes</h2>
       {changes.length === 0 ? (

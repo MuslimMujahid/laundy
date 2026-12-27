@@ -2,7 +2,7 @@
 
 Status: Approved on 26 December 2026. The user approved the finished design and asked to build it with the example promise times  
 Owner: Shop owner for the promise times and wording, product for the layout  
-Context: The approved design is `laundy-ui.figcraft`, pages "Desktop journeys" (12 journeys), "Phone screens" (2 journeys) and "Components". It covers every page of stage 1. Requirements: [WEB-01, FLOW-01, LATE-01, PAY-01, IN-01](../docs/PRD.md). Builds on specs 001 to 013. Replaces "Payment status on the lists" under `Out of scope` in [003 Ticket lists and search](003_ticket_lists_and_search.md).
+Context: The approved design is `laundy-ui.figcraft`, pages "Desktop journeys" (12 journeys), "Phone screens" (2 journeys) and "Components". It covers every page of stage 1. Requirements: [WEB-01, FLOW-01, LATE-01, PAY-01, IN-01](../docs/PRD.md). Builds on specs 001 to 013. The colours, shapes, fonts and logo were replaced by [021 Butter soap look](021_butter_soap_look.md) on 27 December 2026. Replaces "Payment status on the lists" under `Out of scope` in [003 Ticket lists and search](003_ticket_lists_and_search.md).
 
 Names of endpoints and fields below are **proposed**.
 

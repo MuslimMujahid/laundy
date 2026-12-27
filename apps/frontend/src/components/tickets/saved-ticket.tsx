@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CheckIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { TagHole } from "@/components/brand/tag-hole";
+import { SoapBubbles } from "@/components/brand/soap-bubbles";
 import { singlePress } from "@/components/forms/single-press";
 import { describeMethod } from "@/components/payments/payment-labels";
 import {
@@ -87,7 +87,7 @@ export function SavedTicket({
 
   return (
     <div
-      className="mx-auto grid w-full max-w-360 items-start gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,27rem)] lg:gap-x-10 lg:px-12 lg:py-20"
+      className="mx-auto grid w-full max-w-360 items-start gap-5 px-4 pt-9 pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,27rem)] lg:gap-x-10 lg:px-12 lg:py-20"
       {...focusHandlers}
     >
       {isOnline && !isError ? null : (
@@ -113,7 +113,7 @@ export function SavedTicket({
       <SavedTag ticket={ticket} now={now} isOnPaper={isOnPaper} />
 
       <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-4 rounded-lg bg-card p-4 lg:p-8 lg:pb-6">
+        <div className="flex flex-col gap-4 soft-card p-4 lg:p-8 lg:pb-6">
           <p
             aria-hidden="true"
             className="hidden items-center gap-3 text-2xl font-bold lg:flex"
@@ -192,8 +192,8 @@ function SavedTag({
 }: TicketNow & { isOnPaper: boolean }) {
   return (
     <div className="@container">
-      <div className="tag-shape-top relative px-5 pt-15 pb-3 @2xl:tag-shape @2xl:py-12 @2xl:pr-13 @2xl:pl-23 @2xl:[--tag-cut:2.25rem]">
-        <TagHole className="top-6 left-1/2 -translate-x-1/2 @2xl:top-1/2 @2xl:left-6.5 @2xl:translate-x-0 @2xl:-translate-y-1/2" />
+      <div className="soap-bar px-7 py-7 @2xl:px-13 @2xl:py-12">
+        <SoapBubbles />
         <p className="text-lg font-semibold @2xl:text-xl">
           {isOnPaper
             ? "One paper on the bag, one for the customer"
@@ -201,10 +201,10 @@ function SavedTag({
         </p>
         <p
           className={cn(
-            "leading-none font-bold tracking-tighter whitespace-nowrap @2xl:my-10",
+            "leading-none font-bold whitespace-nowrap @2xl:my-10",
             hasLongNumber(reference)
-              ? "text-[length:min(19cqw,4.75rem)] @2xl:text-[length:min(17cqw,9.5rem)]"
-              : "text-[length:min(23cqw,5.5rem)] @2xl:text-[length:min(21cqw,11.5rem)]",
+              ? "text-[length:min(17cqw,4.75rem)] @2xl:text-[length:min(16cqw,9.5rem)]"
+              : "text-[length:min(21cqw,5.5rem)] @2xl:text-[length:min(20cqw,11.5rem)]",
           )}
         >
           {reference}

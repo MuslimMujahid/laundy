@@ -105,7 +105,7 @@ export function Staff({ membershipId, hasSecondFactor, timeZone }: StaffProps) {
           isListOnly ? "flex" : "hidden",
         )}
       >
-        <div className="flex items-center justify-between gap-4 p-4 pt-6 lg:border-b lg:px-6 lg:py-5">
+        <div className="flex items-center justify-between gap-4 p-4 pt-9 lg:border-b lg:px-6 lg:pb-5">
           <h1 className="text-2xl font-bold">Staff</h1>
           <Button
             // The form is gone, and the keyboard focus with it.
@@ -129,7 +129,7 @@ export function Staff({ membershipId, hasSecondFactor, timeZone }: StaffProps) {
         />
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 pt-2 pb-8 lg:gap-5 lg:px-8 lg:pt-8">
+      <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 pt-6 pb-8 lg:gap-5 lg:px-8 lg:pt-11">
         {isListOnly ? null : (
           <Button
             variant="link"

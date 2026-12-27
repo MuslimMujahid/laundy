@@ -328,6 +328,19 @@ describe("signing out", () => {
     pressSignOut();
     await screen.findByText("You may still be signed in");
   });
+
+  it("closes a phone's menu, which would cover that warning", async () => {
+    await openTicket();
+    replies["/api/auth/sign-out"] = "no reply";
+    replies["/shop-session"] = "no reply";
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    pressSignOut();
+    await screen.findByText("You may still be signed in");
+    const menuButton = screen.getByRole("button", { name: "Menu" });
+
+    expect(menuButton.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(menuButton);
+  });
 });
 
 describe("the header", () => {

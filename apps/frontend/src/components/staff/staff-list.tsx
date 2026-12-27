@@ -34,7 +34,7 @@ export function StaffList({
     <ul
       ref={listRef}
       aria-label="Everyone"
-      className="mx-4 divide-y overflow-hidden rounded-lg bg-card lg:mx-0 lg:rounded-none lg:border-b"
+      className="mx-4 divide-y overflow-hidden max-lg:soft-card lg:mx-0 lg:border-b"
     >
       {staff.map((member) => (
         <li key={member.membershipId}>

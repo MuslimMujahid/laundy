@@ -37,10 +37,7 @@ export function ConfirmPanel({
       role="group"
       aria-labelledby={titleId}
       aria-describedby={textId}
-      className={cn(
-        "flex flex-col gap-4 rounded-lg bg-card p-4 sm:p-6",
-        className,
-      )}
+      className={cn("flex flex-col gap-4 soft-card p-4 sm:p-6", className)}
     >
       <h3 id={titleId} className="text-xl font-bold">
         {title}

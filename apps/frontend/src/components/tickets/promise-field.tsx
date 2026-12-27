@@ -107,7 +107,7 @@ export function PromiseField({
             value={option.value}
             className={cn(
               RADIO_BUTTON,
-              "h-11 px-4",
+              "min-h-11 px-4 py-1.5 text-center leading-tight whitespace-normal",
               // Fills the row that it would otherwise be alone in.
               option.value === OTHER &&
                 options.length % 2 === 0 &&
@@ -163,7 +163,7 @@ function OtherTime({
     onChange(`${newDay}T${parseClockTime(newTimeText) ?? ""}`);
 
   return (
-    <div className="flex flex-col gap-4 self-start rounded-lg border-[1.5px] border-input p-3 @lg/field-group:flex-row @lg/field-group:gap-6 @lg/field-group:px-5 @lg/field-group:py-4">
+    <div className="flex flex-col gap-4 rounded-lg border-[1.5px] border-input p-3 @sm/field-group:self-start @lg/field-group:flex-row @lg/field-group:gap-6 @lg/field-group:px-5 @lg/field-group:py-4">
       <DayPicker
         value={day}
         firstDay={firstDay}

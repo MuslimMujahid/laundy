@@ -6,7 +6,7 @@ export function Page({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex w-full max-w-243 flex-col gap-5 px-4 py-6 sm:px-6 lg:px-12 lg:py-10",
+        "flex w-full max-w-243 flex-col gap-5 px-4 pt-9 pb-6 sm:px-6 lg:px-12 lg:py-10",
         className,
       )}
       {...props}
@@ -14,14 +14,11 @@ export function Page({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-/** White paper on the shop floor. */
+/** A white card on the cream. */
 export function Panel({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
-      className={cn(
-        "flex flex-col gap-5 rounded-lg bg-card p-4 sm:p-6",
-        className,
-      )}
+      className={cn("flex flex-col gap-5 soft-card p-4 sm:p-6", className)}
       {...props}
     />
   );

@@ -214,13 +214,13 @@ export function IntakeForm({
   return (
     <form
       noValidate
-      className="grid flex-1 content-start items-start gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,27.5rem)] lg:gap-10 lg:p-0"
+      className="grid flex-1 content-start items-start gap-6 px-4 pt-9 pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,27.5rem)] lg:gap-10 lg:p-0"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
       }}
     >
-      <FieldGroup className="gap-7 rounded-lg bg-card lg:p-10 lg:pt-9">
+      <FieldGroup className="gap-7 lg:soft-card lg:p-10 lg:pt-9">
         <h1 className="text-2xl font-bold lg:text-3xl">New ticket</h1>
         <FieldGroup>
           <div className="flex flex-col gap-6 @lg/field-group:flex-row @lg/field-group:gap-5">

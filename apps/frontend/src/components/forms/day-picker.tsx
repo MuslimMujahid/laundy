@@ -40,7 +40,7 @@ export function DayPicker({
   };
 
   return (
-    <div className="w-77">
+    <div className="w-full @sm/field-group:w-77">
       <div className="flex items-center justify-between @lg/field-group:-mx-4">
         <Button
           variant="link"
@@ -93,7 +93,7 @@ export function DayPicker({
             value={date}
             disabled={date < firstDay}
             aria-label={name}
-            className="flex size-11 cursor-pointer items-center justify-center rounded-lg hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring data-checked:bg-primary data-checked:font-bold data-checked:text-primary-foreground data-disabled:pointer-events-none data-disabled:text-input"
+            className="flex h-11 w-full cursor-pointer items-center justify-center rounded-full hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring data-checked:bg-primary data-checked:font-bold data-checked:text-primary-foreground data-disabled:pointer-events-none data-disabled:text-input"
           >
             {dayOfMonth}
           </RadioPrimitive.Root>

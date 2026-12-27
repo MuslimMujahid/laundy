@@ -16,7 +16,7 @@ type RefundListProps = {
  */
 export function RefundList({ refunds, timeZone, isAtShop }: RefundListProps) {
   return (
-    <section aria-labelledby="refund-list" className="rounded-lg bg-card">
+    <section aria-labelledby="refund-list" className="soft-card">
       <h2
         id="refund-list"
         className="border-b px-4 py-4 text-lg font-semibold sm:px-6"
@@ -51,7 +51,7 @@ export function RefundList({ refunds, timeZone, isAtShop }: RefundListProps) {
                 )}
               </div>
               <p className="shrink-0 text-right">
-                <span className="font-bold tabular-nums">
+                <span className="font-semibold tabular-nums">
                   {formatRupiah(amountIdr)}
                 </span>{" "}
                 <span className="block text-muted-foreground">

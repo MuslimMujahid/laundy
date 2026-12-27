@@ -140,7 +140,7 @@ export function Intake({ shop, membershipId }: IntakeProps) {
           }}
         />
       ) : (
-        <div className="flex flex-col gap-4 rounded-lg px-4 py-6 lg:bg-card lg:p-10">
+        <div className="flex flex-col gap-4 px-4 pt-9 pb-6 lg:soft-card lg:p-10">
           <h1 className="text-2xl font-bold lg:text-3xl">New ticket</h1>
           {showForm && ratesQuery.isPending ? (
             <p aria-busy="true">Loading rates…</p>

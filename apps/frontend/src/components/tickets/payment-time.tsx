@@ -38,7 +38,7 @@ export function PaymentTime({
   const errorId = useId();
 
   return (
-    <div className="@container flex flex-col gap-5 lg:rounded-lg lg:bg-card lg:p-6">
+    <div className="@container flex flex-col gap-5 lg:soft-card lg:p-6">
       <ButtonChoice
         legend="When do they pay?"
         legendVariant="legend"

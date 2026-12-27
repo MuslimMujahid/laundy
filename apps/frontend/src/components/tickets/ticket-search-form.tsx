@@ -97,14 +97,14 @@ export function TicketSearchForm({
               <button
                 type="submit"
                 aria-label="Search"
-                className="absolute inset-y-0 left-0 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring lg:text-on-primary-muted"
+                className="absolute inset-y-0 left-0 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <SearchIcon aria-hidden="true" className="size-4.5" />
               </button>
               <Input
                 id={SEARCH_FIELD_ID}
                 // Not type="search", which has its own button to clear it.
-                className="h-11 pl-11 text-base lg:border-transparent lg:bg-primary-light lg:text-primary-foreground lg:placeholder:text-on-primary-muted"
+                className="h-11 pl-11 text-base lg:border-border lg:bg-accent"
                 placeholder="Ticket number, name or phone"
                 autoComplete="off"
                 value={field.state.value}

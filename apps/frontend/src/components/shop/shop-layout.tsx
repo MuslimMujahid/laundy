@@ -97,7 +97,7 @@ export function ShopLayout({
       />
       <main className="flex flex-1 flex-col">
         {signOut.isError ? (
-          <Alert variant="destructive" className="rounded-none">
+          <Alert variant="destructive" className="rounded-none pt-9">
             <AlertTitle>You may still be signed in</AlertTitle>
             <AlertDescription>
               The sign-out wasn&apos;t confirmed. Check the connection, then try

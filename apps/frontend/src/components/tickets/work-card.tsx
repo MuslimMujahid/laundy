@@ -74,7 +74,7 @@ type StepBandProps = Omit<ComponentProps<"div">, "title"> & {
   children?: ReactNode;
 };
 
-/** The next step, on petrol. */
+/** The next step, on blue. */
 export function StepBand({
   title,
   detail,

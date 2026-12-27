@@ -98,7 +98,7 @@ export function Computers({
         ) : null}
 
         {computers && computers.length > 0 ? (
-          <ul className="divide-y rounded-lg bg-card px-4 py-2 lg:px-8 lg:py-3">
+          <ul className="divide-y soft-card px-4 py-2 lg:px-8 lg:py-3">
             {computers.map((computer) => (
               <ComputerItem
                 key={computer.id}

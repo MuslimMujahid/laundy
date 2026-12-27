@@ -27,7 +27,7 @@ export function TicketDesk({ list, reference, session }: TicketDeskProps) {
     <div className="flex flex-1 flex-col lg:flex-row">
       <div
         className={cn(
-          "flex-col bg-card lg:sticky lg:top-18 lg:flex lg:h-[calc(100dvh-4.5rem)] lg:w-[35%] lg:max-w-125 lg:min-w-96 lg:shrink-0 lg:overflow-y-auto",
+          "flex-col bg-card pt-5 lg:sticky lg:top-18 lg:flex lg:h-[calc(100dvh-4.5rem)] lg:w-[35%] lg:max-w-125 lg:min-w-96 lg:shrink-0 lg:overflow-y-auto",
           // There is no room for both on a phone.
           isOpen ? "hidden" : "flex flex-1 lg:flex-none",
         )}
@@ -56,7 +56,7 @@ export function TicketDesk({ list, reference, session }: TicketDeskProps) {
         {reference === undefined ? (
           <NoTicketOpen session={session} />
         ) : (
-          <div className="flex flex-col gap-4 px-4 pt-2 pb-8 lg:gap-5 lg:px-8 lg:pt-7 lg:pb-10">
+          <div className="flex flex-col gap-4 px-4 pt-6 pb-8 lg:gap-5 lg:px-8 lg:pt-11 lg:pb-10">
             <Link
               to="/tickets"
               search={true}
@@ -88,7 +88,7 @@ function NoTicketOpen({
 }) {
   if (recoveries.length > 0) {
     return (
-      <div className="p-4 lg:px-8 lg:py-7">
+      <div className="px-4 pt-9 pb-4 lg:px-8 lg:pt-11 lg:pb-7">
         <RecoveryNotice recoveries={recoveries} timeZone={shop.timeZone} />
       </div>
     );

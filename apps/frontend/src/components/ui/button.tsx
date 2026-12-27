@@ -6,15 +6,15 @@ const PAPER_DISABLED =
   "disabled:border-transparent disabled:bg-border disabled:text-muted-foreground aria-disabled:border-transparent aria-disabled:bg-border aria-disabled:text-muted-foreground";
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border-[1.5px] border-transparent text-base font-semibold whitespace-nowrap transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none aria-disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "group/button inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-transparent text-base font-semibold whitespace-nowrap transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none aria-disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
         default: `bg-primary text-primary-foreground hover:bg-primary-light ${PAPER_DISABLED}`,
         outline: `border-input bg-card text-foreground hover:bg-accent aria-expanded:bg-accent ${PAPER_DISABLED}`,
-        /** The next step on a petrol surface. */
+        /** The next step on a blue surface. */
         tag: `bg-tag text-foreground hover:bg-tag-open ${PAPER_DISABLED}`,
-        /** Anything else on a petrol surface. */
+        /** Anything else on a blue surface. */
         "on-primary":
           "border-on-primary-muted text-primary-foreground hover:bg-primary-light disabled:border-transparent disabled:bg-primary-light disabled:text-on-primary-muted aria-disabled:border-transparent aria-disabled:bg-primary-light aria-disabled:text-on-primary-muted",
         destructive: `bg-destructive text-white hover:bg-destructive/90 ${PAPER_DISABLED}`,

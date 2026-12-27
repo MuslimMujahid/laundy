@@ -48,7 +48,7 @@ export function PaymentTotals({
     <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
       <section
         aria-labelledby="day-total"
-        className="overflow-hidden rounded-lg bg-card"
+        className="overflow-hidden soft-card"
       >
         <div className="surface-primary px-4 py-5 sm:px-6">
           <h2 id="day-total" className="text-lg font-semibold">
@@ -85,7 +85,7 @@ export function PaymentTotals({
       {staff.length > 0 ? (
         <section
           aria-labelledby="staff-totals"
-          className="rounded-lg bg-card px-4 pt-5 pb-2 sm:px-6"
+          className="soft-card px-4 pt-5 pb-2 sm:px-6"
         >
           <h2 id="staff-totals" className="text-lg font-semibold">
             By staff member
@@ -154,7 +154,9 @@ function Amount({ count, amountIdr }: PaymentTotal) {
       <span className="text-muted-foreground">
         {count === 0 ? null : countPayments(count)}
       </span>{" "}
-      <span className="ml-2 text-lg font-bold">{formatRupiah(amountIdr)}</span>
+      <span className="ml-2 text-lg font-semibold">
+        {formatRupiah(amountIdr)}
+      </span>
     </span>
   );
 }

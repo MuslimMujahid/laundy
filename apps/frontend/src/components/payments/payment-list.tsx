@@ -17,7 +17,7 @@ type PaymentListProps = {
 /** Every payment of the day, newest first. */
 export function PaymentList({ payments, ...context }: PaymentListProps) {
   return (
-    <section aria-labelledby="payment-list" className="rounded-lg bg-card">
+    <section aria-labelledby="payment-list" className="soft-card">
       <h2
         id="payment-list"
         className="border-b px-4 py-4 text-lg font-semibold sm:px-6"
@@ -97,7 +97,7 @@ function PaymentRow({
         ) : null}
       </div>
       <p className="shrink-0 text-right">
-        <span className="font-bold tabular-nums">
+        <span className="font-semibold tabular-nums">
           {formatRupiah(amountIdr)}
         </span>{" "}
         <span className="block text-muted-foreground">

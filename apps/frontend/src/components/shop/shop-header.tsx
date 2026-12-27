@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronDownIcon, MenuIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Wordmark } from "@/components/brand/wordmark";
+import { Logo } from "@/components/brand/logo";
 import { TicketSearchForm } from "@/components/tickets/ticket-search-form";
 import { buttonVariants } from "@/components/ui/button";
 import { useTicketSearch } from "@/lib/hooks/use-ticket-search";
@@ -14,7 +14,7 @@ const FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 /** A row of the menu on a phone, and a word in the header elsewhere. */
-const MENU_ITEM = `${FOCUS} flex min-h-14 w-full cursor-pointer items-center rounded-sm border-b border-primary-light text-xl font-medium lg:min-h-0 lg:w-auto lg:border-b-4 lg:border-transparent lg:pt-1 lg:text-base lg:whitespace-nowrap`;
+const MENU_ITEM = `${FOCUS} flex min-h-14 w-full cursor-pointer items-center border-b text-xl font-medium lg:min-h-0 lg:w-auto lg:border-b-4 lg:border-transparent lg:pt-1 lg:text-base lg:whitespace-nowrap`;
 
 type ShopHeaderProps = {
   /** Unknown while it loads, and for someone without access. */
@@ -43,7 +43,15 @@ export function ShopHeader({
       type="button"
       className={cn(MENU_ITEM, "disabled:opacity-60", isOwner && "lg:py-1")}
       disabled={isSigningOut}
-      onClick={onSignOut}
+      onClick={() => {
+        // A phone's menu would cover the warning that this failed.
+        if (isMenuOpen) {
+          setIsMenuOpen(false);
+          menuButtonRef.current?.focus();
+        }
+
+        onSignOut();
+      }}
     >
       {isSigningOut ? "Signing out…" : "Sign out"}
     </button>
@@ -51,7 +59,7 @@ export function ShopHeader({
 
   return (
     <header
-      className="surface-primary relative z-20 flex lg:sticky lg:top-0 flex-wrap items-center gap-x-6 px-4 lg:gap-x-4 lg:min-h-18 xl:gap-x-6 lg:flex-nowrap lg:px-8"
+      className="foam-edge relative z-20 flex bg-card lg:sticky lg:top-0 flex-wrap items-center gap-x-6 px-4 lg:gap-x-4 lg:min-h-18 xl:gap-x-6 lg:flex-nowrap lg:px-8"
       onKeyDown={(event) => {
         if (event.key === "Escape" && isMenuOpen) {
           setIsMenuOpen(false);
@@ -62,12 +70,12 @@ export function ShopHeader({
       <Link
         to={isAtShop && !isCounterStaff ? "/tickets" : "/"}
         aria-label="Laundy, start page"
-        className={cn(FOCUS, "rounded-sm py-4")}
+        className={cn(FOCUS, "rounded-sm py-2.5 lg:py-0")}
       >
-        <Wordmark />
+        <Logo className="h-10 lg:h-11.5" />
       </Link>
       {session ? (
-        <p className="hidden min-w-0 truncate font-medium text-on-primary-muted xl:block">
+        <p className="hidden min-w-0 truncate font-medium text-muted-foreground xl:block">
           {session.shop.name}
         </p>
       ) : null}
@@ -94,7 +102,7 @@ export function ShopHeader({
       {isAtShop ? (
         <div
           className={cn(
-            "-mx-4 basis-[calc(100%+2rem)] items-start gap-3 bg-card p-4 text-foreground [--ring:var(--primary)] lg:mx-0 lg:ml-auto lg:flex lg:max-w-75 lg:min-w-40 lg:flex-1 lg:basis-auto lg:bg-transparent lg:p-0 lg:[--ring:#fff]",
+            "-mx-4 basis-[calc(100%+2rem)] items-start gap-3 px-4 pt-1 pb-3 lg:mx-0 lg:ml-auto lg:flex lg:max-w-75 lg:min-w-40 lg:flex-1 lg:basis-auto lg:p-0",
             hasSearchRow ? "flex" : "hidden",
           )}
         >
@@ -103,10 +111,7 @@ export function ShopHeader({
             className="min-w-0 flex-1"
           />
           {isCounterStaff ? (
-            <Link
-              to="/"
-              className={cn(buttonVariants({ variant: "tag" }), "lg:hidden")}
-            >
+            <Link to="/" className={cn(buttonVariants(), "lg:hidden")}>
               New ticket
             </Link>
           ) : null}
@@ -116,7 +121,7 @@ export function ShopHeader({
       <div
         id="shop-menu"
         className={cn(
-          "surface-primary absolute inset-x-0 top-full min-h-[calc(100dvh-3.75rem)] flex-col px-4 pt-6 pb-8 lg:static lg:flex lg:min-h-0 lg:flex-row lg:items-center lg:gap-4 lg:p-0 xl:gap-6",
+          "absolute inset-x-0 top-full z-10 bg-card min-h-[calc(100dvh-3.75rem)] flex-col px-4 pt-6 pb-8 lg:static lg:flex lg:min-h-0 lg:flex-row lg:items-center lg:gap-4 lg:p-0 xl:gap-6",
           isMenuOpen ? "flex" : "hidden",
           !isAtShop && "lg:ml-auto",
         )}
@@ -148,7 +153,7 @@ export function ShopHeader({
                   to="/"
                   className={cn(
                     MENU_ITEM,
-                    "lg:h-11 lg:rounded-lg lg:border-0 lg:bg-tag lg:px-5 lg:pt-0 lg:font-semibold lg:text-foreground lg:hover:bg-tag-open",
+                    "lg:h-11 lg:rounded-full lg:border-0 lg:bg-primary lg:px-5 lg:pt-0 lg:font-semibold lg:text-primary-foreground lg:hover:bg-primary-light",
                   )}
                 >
                   New ticket
@@ -165,7 +170,7 @@ export function ShopHeader({
         ) : (
           <div className="mt-8 lg:mt-0 lg:flex lg:items-center lg:gap-6">
             {session ? (
-              <p className="py-2 text-on-primary-muted lg:py-0">
+              <p className="py-2 text-muted-foreground lg:py-0">
                 {session.staffName}
               </p>
             ) : null}
@@ -178,11 +183,11 @@ export function ShopHeader({
 }
 
 function MenuLabel({ children }: { children: ReactNode }) {
-  return <p className="py-2 text-on-primary-muted lg:hidden">{children}</p>;
+  return <p className="py-2 text-muted-foreground lg:hidden">{children}</p>;
 }
 
 const CURRENT_PAGE =
-  "data-[status=active]:font-bold data-[status=active]:text-tag lg:data-[status=active]:border-tag lg:data-[status=active]:font-semibold lg:data-[status=active]:text-current";
+  "data-[status=active]:font-semibold data-[status=active]:text-primary lg:data-[status=active]:border-primary lg:data-[status=active]:text-current";
 
 type PageLinkProps = {
   to: "/" | "/payments" | "/prices" | "/staff" | "/computers" | "/two-step";
@@ -281,7 +286,7 @@ function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
       <div
         id="account-menu"
         className={cn(
-          "lg:absolute lg:top-full lg:right-0 lg:w-58 lg:flex-col lg:gap-3 lg:rounded-lg lg:border-[1.5px] lg:border-input lg:bg-card lg:px-6 lg:py-5 lg:text-foreground lg:[--ring:var(--primary)]",
+          "lg:absolute lg:top-full lg:right-0 lg:w-58 lg:flex-col lg:gap-3 lg:rounded-lg lg:border-[1.5px] lg:border-input lg:bg-card lg:px-6 lg:py-5",
           isOpen ? "lg:flex" : "lg:hidden",
         )}
       >
