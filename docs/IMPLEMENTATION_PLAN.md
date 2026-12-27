@@ -17,6 +17,7 @@ The PRD governs scope and decisions. The sequence follows §9. Check IDs below i
 | 0A · Browser trial  | Isolated service and one computer                                         | Recover an interrupted order with no phone                                  |
 | 0B · Wi-Fi trial    | Two enrolled personal Android test phones and test build                  | Timed exchange both ways without internet                                   |
 | 1 · Web shop        | 0A evidence and shared rule definitions                                   | Complete one order safely, including failed replies and remote owner review |
+| 1B · Additions      | Stage 1 passes                                                            | Checks of specs 023 to 026, and stage 1 again                               |
 | 2 · Android shop    | 0B evidence and agreed shared rules from stage 1                          | Complete the journey without a computer and recover interrupted sharing     |
 | 3 · Hybrid shop     | Both stages 1 and 2 pass independently                                    | Reconcile one history and prove exclusive authority through mode changes    |
 | 4 · Second provider | Applicable setup passes its checks and operating decisions are documented | Repeat setup, verify isolation and demonstrate recoverability and cost      |
@@ -54,6 +55,19 @@ Limit each trial to the stated cases in one isolated setup. Agree an effort cap 
 **W3 · OWNER-01, LATE-01.** With zero expected phones, no phone warning appears. Break dashboard refresh and mark stale immediately. A 13:50 snapshot with a 14:00 promise cannot establish lateness at 14:15. Distinguish missing data, no overdue work and stale results. Retain redacted screens showing refresh time and unfinished lines without customer contacts.
 
 **Exit.** R1–R5 and W1–W3 pass on one computer without mobile dependencies. Retain shared fixtures and web evidence for regression. Apply common checks before considering shop use.
+
+## Stage 1B · Additions for web-only shops
+
+Added on 27 December 2026. Each one has its own checks in its spec, with the evidence at the end of it. The checks of stage 1 ran again after each, because totals and handovers changed.
+
+| Addition · PRD           | Checks                               |
+| ------------------------ | ------------------------------------ |
+| Reports · REPORT-01      | [023](../specs/023_owner_reports.md) |
+| Promos · PROMO-01        | [024](../specs/024_promos.md)        |
+| Home delivery · DELIV-01 | [025](../specs/025_home_delivery.md) |
+| Home pickup · PICK-01    | [026](../specs/026_home_pickup.md)   |
+
+**For stage 2.** The Android app has to use the same rules: the total with a discount and a fee, a promo that ended while a phone was offline, one handover for an order that is out, and one ticket per request. Until then a shop that decides on a phone doesn't see home pickup or home delivery.
 
 ## Stage 2 · Android without a shop computer
 

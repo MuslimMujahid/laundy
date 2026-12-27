@@ -47,7 +47,7 @@ Proposed minimums include text labels alongside status colours, keyboard access 
 
 ## Boundaries
 
-The pilot covers whole-ticket pickup and records payments received outside Laundy. It excludes payment processing, accounting, partial pickup, multi-branch transfers and offline browser work. Owner reports, promos, and home pickup and home delivery that each shop can turn on or off were added to the requirements on 27 December 2026 and aren't built yet. Laundy records that all of the money went back when a paid order is cancelled before collection. Other refunds and iOS are deferred. Commercial pricing is undecided.
+The pilot covers whole-ticket pickup and records payments received outside Laundy. It excludes payment processing, accounting, partial pickup, multi-branch transfers and offline browser work. Owner reports, promos, and home pickup and home delivery that each shop can turn on or off were added on 27 December 2026. They work in web-only shops. The Android app gets them when it is built. Laundy records that all of the money went back when a paid order is cancelled before collection. Other refunds and iOS are deferred. Commercial pricing is undecided.
 
 ## Evidence on Hand
 

@@ -2,7 +2,7 @@
 
 ![Laundy on a computer and a phone: the list of orders, an order that can be handed over, and the form for a new ticket](docs/images/banner.png)
 
-Laundy runs the counter of a laundry shop in a browser: orders, a printed nota with a paper for the bag, service progress, payments, pickups, WhatsApp messages to customers, and an overview for the owner. An Android app that works without internet is planned.
+Laundy runs the counter of a laundry shop in a browser: orders, a printed nota with a paper for the bag, service progress, payments, pickups, WhatsApp messages to customers, and an overview and reports for the owner. An owner can also make promos, and turn on fetching laundry from customers and bringing it back. An Android app that works without internet is planned.
 
 **Not used in a real shop yet.** Everything so far was tested with made-up shops and customers. [Decisions before real use](docs/STAGE_1_EVIDENCE.md#decisions-before-real-use) lists what has to be settled first, such as hosting, backups and how long to keep customer data.
 

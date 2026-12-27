@@ -23,7 +23,7 @@ This is the single product reference for the pilot. Use the identifiers below in
 
 ### Added on 27 December 2026
 
-**Confirmed by the project owner.** Three additions: more reports for the owner (REPORT-01), home pickup and home delivery that each shop can turn on or off (PICK-01, DELIV-01), and promos (PROMO-01). The project owner accepted every recommended rule and answer on the same day, so those sections are confirmed too. Nothing is specified or built yet.
+**Confirmed by the project owner.** Three additions: more reports for the owner (REPORT-01), home pickup and home delivery that each shop can turn on or off (PICK-01, DELIV-01), and promos (PROMO-01). The project owner accepted every recommended rule and answer on the same day, so those sections are confirmed too. They are built for web-only shops: [023 Reports](../specs/023_owner_reports.md), [024 Promos](../specs/024_promos.md), [025 Home delivery](../specs/025_home_delivery.md) and [026 Home pickup](../specs/026_home_pickup.md).
 
 **Words.** Until now, "pickup" in this document meant the customer collecting laundry at the shop. It still does. The new services are always called **home pickup** (jemput) and **home delivery** (antar).
 
@@ -101,7 +101,7 @@ Counter and processing staff use an installed Android app. They must be able to 
 | Turn home pickup or home delivery on or off, and set the fees | Owner              | At the shop or elsewhere. Orders and requests that already exist go on      |
 | Take a home pickup request, and turn it into an order         | Counter staff      | At the shop                                                                 |
 | Send an order out, and record it as delivered or brought back | Counter staff      | Current authority. The conditions of OUT-01 apply before the order leaves   |
-| Switch an order between collection and home delivery          | Counter staff      | At the shop, unpaid and before it leaves                                    |
+| Switch an order between collection and home delivery          | Counter staff      | At the shop, before it leaves. The total of a paid order stays the same     |
 
 **Proposed safeguards.** Require both the signed-in person's permission and the current transaction authority at the moment of action. A device alone grants no staff rights. Record the actor, device or browser session, time, old value, new value and reason for sensitive changes. Keep the remote order list read-only. Owner actions never bypass the collection restriction.
 
