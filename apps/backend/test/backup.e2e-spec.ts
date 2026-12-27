@@ -891,6 +891,7 @@ describe('Backup and restore (e2e)', () => {
       });
 
       await expect(exists(into)).resolves.toBe(false);
+      await expect(exists(`${into}_unfinished`)).resolves.toBe(false);
 
       const files = await readdir(directory);
 
@@ -907,6 +908,31 @@ describe('Backup and restore (e2e)', () => {
       });
 
       await expect(readdir(directory)).resolves.toEqual(files);
+    });
+
+    // GnuPG has ended by then, and nobody reads the last of what it wrote.
+    it('say why and leave no records when PostgreSQL stops at once', async () => {
+      const { file } = await back();
+      const into = newDatabaseName('restore');
+
+      await replaceProgram(
+        'pg_restore',
+        `echo 'pg_restore: error: no space left' >&2
+         exit 1`,
+      );
+
+      const ended = await runRestore(file, into).ended;
+      const isLeft = await exists(`${into}_unfinished`);
+
+      if (isLeft) {
+        await dropDatabase(`${into}_unfinished`);
+      }
+
+      expect({ ...ended, isLeft }).toEqual({
+        code: 1,
+        output: 'pg_restore failed: no space left\n',
+        isLeft: false,
+      });
     });
 
     it('013 A1: leave no database to start on after a power cut', async () => {

@@ -23,6 +23,22 @@ export type RunningTool = {
 const PATIENCE_MS = 5000;
 
 /**
+ * Waits for a program, but not for ever. The timer has to keep this program
+ * running: with nothing else to wait for it would end here, without a word and
+ * without removing a half restored database.
+ */
+async function waitPatiently(work: Promise<unknown>): Promise<void> {
+  const timer = new AbortController();
+
+  await Promise.race([
+    work,
+    delay(PATIENCE_MS, undefined, { signal: timer.signal }).catch(
+      () => undefined,
+    ),
+  ]).finally(() => timer.abort());
+}
+
+/**
  * PostgreSQL's errors go on with the row that caused them, and Laundy's rows
  * have names and phone numbers. Only the first line of an error is repeated.
  */
@@ -102,16 +118,15 @@ export function start(
     stop: async () => {
       if (child.exitCode === null && child.signalCode === null) {
         child.kill();
-        // Otherwise it may wait for someone to read what it has written.
-        child.stdout?.destroy();
       }
+
+      // Otherwise it may wait for someone to read what it has written. Even
+      // once it has ended, it isn't closed before that.
+      child.stdout?.destroy();
 
       await cleanUp?.();
 
-      await Promise.race([
-        Promise.allSettled([ended]),
-        delay(PATIENCE_MS, undefined, { ref: false }),
-      ]);
+      await waitPatiently(Promise.allSettled([ended]));
 
       child.kill('SIGKILL');
     },
@@ -141,10 +156,7 @@ export async function runTogether(
 
     // When a program fails, the stream to it breaks at the same moment. The
     // program knows why, so it gets some time to say so.
-    await Promise.race([
-      allEnded.catch(() => undefined),
-      delay(PATIENCE_MS, undefined, { ref: false }),
-    ]);
+    await waitPatiently(allEnded.catch(() => undefined));
 
     throw firstReason ?? error;
   } finally {
