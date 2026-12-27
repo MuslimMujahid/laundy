@@ -1,13 +1,27 @@
-import { Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import { IDLE_MINUTES } from '../../shared/sessions';
-import { AuthorizeShopService, RecordActivityService } from './services';
+import { ChooseLanguageDto } from './dto';
+import {
+  AuthorizeShopService,
+  ChooseLanguageService,
+  RecordActivityService,
+} from './services';
 
 @Controller('shop-session')
 export class ShopSessionController {
   constructor(
     private readonly authorizeShop: AuthorizeShopService,
     private readonly recordActivity: RecordActivityService,
+    private readonly chooseLanguage: ChooseLanguageService,
   ) {}
 
   @Get()
@@ -25,6 +39,7 @@ export class ShopSessionController {
       membershipId: access.membershipId,
       staffName: session.user.name,
       roles: access.roles,
+      language: access.language,
       context: access.computer ? 'shop' : 'remote',
       computerName: access.computer?.name ?? null,
       idleMinutes: access.computer ? IDLE_MINUTES : null,
@@ -37,5 +52,14 @@ export class ShopSessionController {
   @HttpCode(HttpStatus.NO_CONTENT)
   activity(@Session() session: UserSession): Promise<void> {
     return this.recordActivity.record(session);
+  }
+
+  @Put('language')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  language(
+    @Session() session: UserSession,
+    @Body() dto: ChooseLanguageDto,
+  ): Promise<void> {
+    return this.chooseLanguage.choose(session, dto);
   }
 }

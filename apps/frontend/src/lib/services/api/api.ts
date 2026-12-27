@@ -1,5 +1,6 @@
 import axios from "axios";
 import type { AxiosError } from "axios";
+import { getLanguage, hasTranslation, translateMessage } from "@/lib/i18n";
 import type { ApiErrorResponse } from "./api.types";
 
 const apiUrl = import.meta.env.VITE_API_URL;
@@ -81,13 +82,24 @@ export function getAuthErrorCode(error: unknown): string | null {
     : null;
 }
 
+/** Servers answer in English. What isn't translated is no help in Indonesian. */
+function describe(message: string | null, fallbackMessage: string): string {
+  if (message === null) {
+    return fallbackMessage;
+  }
+
+  return getLanguage() === "en" || hasTranslation(message)
+    ? translateMessage(message)
+    : fallbackMessage;
+}
+
 export function toApiError(error: unknown, fallbackMessage: string): Error {
   if (axios.isAxiosError<ApiErrorResponse>(error)) {
-    return new Error(extractApiErrorMessage(error) ?? fallbackMessage);
+    return new Error(describe(extractApiErrorMessage(error), fallbackMessage));
   }
 
   if (error instanceof Error && error.message) {
-    return error;
+    return new Error(translateMessage(error.message));
   }
 
   return new Error(fallbackMessage);

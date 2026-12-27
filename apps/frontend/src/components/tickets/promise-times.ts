@@ -1,8 +1,8 @@
 import {
   describeShopDay,
   shopDateFromNow,
-  shopDaysFromNow,
   shopTimeToInstant,
+  toClockText,
 } from "@/lib/utils/shop-time";
 
 /**
@@ -30,12 +30,9 @@ export function describePromiseTime(
   { inSentence = false }: { inSentence?: boolean } = {},
 ): string {
   const instant = shopTimeToInstant(value, timeZone)?.getTime() ?? now;
-  const day = describeShopDay(instant, timeZone, now);
+  const day = describeShopDay(instant, timeZone, now, { inSentence });
 
-  // The names of days and months keep their capital letter.
-  const isRelative = Math.abs(shopDaysFromNow(instant, timeZone, now)) <= 1;
-
-  return `${inSentence && isRelative ? day.toLowerCase() : day} ${value.slice("2026-12-27T".length)}`;
+  return `${day} ${toClockText(value.slice("2026-12-27T".length))}`;
 }
 
 /** The times that can still be promised, the earliest first. */

@@ -15,6 +15,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useNow } from "@/lib/hooks/use-now";
+import { t } from "@/lib/i18n";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { ticketQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
@@ -107,7 +108,7 @@ export function SavedTicket({
           aria-hidden="true"
           className="size-7 stroke-3 text-success"
         />
-        <span role="status">Ticket saved</span>
+        <span role="status">{t("Ticket saved")}</span>
       </h1>
 
       <SavedTag ticket={ticket} now={now} isOnPaper={isOnPaper} />
@@ -119,11 +120,11 @@ export function SavedTicket({
             className="hidden items-center gap-3 text-2xl font-bold lg:flex"
           >
             <CheckIcon className="size-7 stroke-3 text-success" />
-            Ticket saved
+            {t("Ticket saved")}
           </p>
           <SummaryLines lines={ticket.lines} />
           <p className="flex items-center justify-between gap-4 border-t pt-4">
-            <span className="text-lg font-semibold">Total</span>
+            <span className="text-lg font-semibold">{t("Total")}</span>
             <span className="text-2xl font-bold tabular-nums">
               {formatRupiah(ticket.totalIdr)}
             </span>
@@ -131,13 +132,13 @@ export function SavedTicket({
           <PaymentStatus ticket={ticket} now={now} />
           <TicketMessages ticket={ticket} now={now} />
           {ticket.payment || shop.operatingMode === "web" ? null : (
-            <p>Payments are recorded on this shop&apos;s designated phone.</p>
+            <p>{t("Payments are recorded on this shop's designated phone.")}</p>
           )}
         </div>
 
         <div className="flex flex-col gap-3">
           <Button size="lg" {...singlePress(onNewTicket)}>
-            New ticket
+            {t("New ticket")}
           </Button>
           <div className="flex flex-wrap gap-3">
             <PaperButton
@@ -147,7 +148,7 @@ export function SavedTicket({
               className="flex-1"
               aria-describedby={BLOCKED_REASON_ID}
             >
-              {isOnPaper ? "Print again" : "Print papers"}
+              {isOnPaper ? t("Print again") : t("Print papers")}
             </PaperButton>
             <Link
               to="/tickets/$reference"
@@ -157,7 +158,7 @@ export function SavedTicket({
                 "flex-1",
               )}
             >
-              Open {reference}
+              {t("Open {reference}", { reference })}
             </Link>
           </div>
           <p
@@ -167,7 +168,9 @@ export function SavedTicket({
           >
             {isOnline
               ? null
-              : "Disconnected. Nothing can be printed until the connection is back."}
+              : t(
+                  "Disconnected. Nothing can be printed until the connection is back.",
+                )}
           </p>
           <p role="status" className="empty:absolute">
             {paper.failure}
@@ -196,8 +199,8 @@ function SavedTag({
         <SoapBubbles />
         <p className="text-lg font-semibold @2xl:text-xl">
           {isOnPaper
-            ? "One paper on the bag, one for the customer"
-            : "Write this on the bag"}
+            ? t("One paper on the bag, one for the customer")
+            : t("Write this on the bag")}
         </p>
         <p
           className={cn(
@@ -219,7 +222,9 @@ function SavedTag({
             ) : null}
           </div>
           <p className="@2xl:hidden">
-            Promised for {describeDayAndTime(promisedAt, timeZone, now)}
+            {t("Promised for {time}", {
+              time: describeDayAndTime(promisedAt, timeZone, now),
+            })}
           </p>
           <div className="hidden shrink-0 @2xl:block">
             <p className="text-3xl font-bold">
@@ -227,7 +232,9 @@ function SavedTag({
               {formatShopClock(promisedAt, timeZone)}
             </p>
             <p className="mt-1 text-lg">
-              Promised for {formatShopDate(promisedAt, timeZone)}
+              {t("Promised for {time}", {
+                time: formatShopDate(promisedAt, timeZone),
+              })}
             </p>
           </div>
         </div>
@@ -239,12 +246,15 @@ function SavedTag({
 function PaymentStatus({ ticket: { payment, timeZone }, now }: TicketNow) {
   return payment ? (
     <p aria-live="polite" className="text-lg font-semibold text-success">
-      Paid{describeMethod(payment.method)} to {payment.staffName}{" "}
-      {describePast(payment.recordedAt, timeZone, now)}
+      {t("Paid{how} to {name} {time}", {
+        how: describeMethod(payment.method),
+        name: payment.staffName,
+        time: describePast(payment.recordedAt, timeZone, now),
+      })}
     </p>
   ) : (
     <p aria-live="polite" className="text-lg font-semibold">
-      Not paid yet
+      {t("Not paid yet")}
     </p>
   );
 }

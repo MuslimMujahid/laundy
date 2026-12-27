@@ -1,6 +1,7 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
+import { t } from "@/lib/i18n";
 import { toApiError } from "@/lib/services/api/api";
 
 type LoadFailureProps = {
@@ -25,8 +26,8 @@ export function LoadFailure({
       <AlertDescription className="flex flex-col items-start gap-3">
         <p>
           {isOnline
-            ? toApiError(error, "Trying to reach the server").message
-            : "Disconnected. This loads once the connection is back."}
+            ? toApiError(error, t("Trying to reach the server")).message
+            : t("Disconnected. This loads once the connection is back.")}
         </p>
         <Button
           variant="outline"
@@ -34,7 +35,7 @@ export function LoadFailure({
           disabled={isRetrying}
           onClick={onRetry}
         >
-          {isRetrying ? "Trying…" : "Try again"}
+          {isRetrying ? t("Trying…") : t("Try again")}
         </Button>
       </AlertDescription>
     </Alert>

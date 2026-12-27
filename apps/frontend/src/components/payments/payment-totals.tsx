@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type {
   DailyPayments,
   MethodTotal,
@@ -5,19 +6,12 @@ import type {
 } from "@/lib/services/api/payments/payments.api";
 import { PAYMENT_METHODS } from "@/lib/services/api/tickets/tickets.api";
 import { formatRupiah } from "@/lib/utils/pricing";
-import {
-  describeMethod,
-  METHOD_LABELS,
-  UNKNOWN_METHOD,
-} from "./payment-labels";
+import { describeMethod, nameMethod } from "./payment-labels";
 
 const NOTHING: PaymentTotal = { count: 0, amountIdr: 0 };
 
 const countPayments = (count: number) =>
-  count === 1 ? "1 payment" : `${count} payments`;
-
-const nameMethod = ({ method }: MethodTotal) =>
-  method === null ? UNKNOWN_METHOD : METHOD_LABELS[method];
+  count === 1 ? t("1 payment") : t("{count} payments", { count });
 
 /** Always the three methods, and what has none only if there is something. */
 const toRows = (methods: MethodTotal[]): MethodTotal[] => [
@@ -52,7 +46,7 @@ export function PaymentTotals({
       >
         <div className="surface-primary px-4 py-5 sm:px-6">
           <h2 id="day-total" className="text-lg font-semibold">
-            {total.count === 0 ? "No payments" : countPayments(total.count)}
+            {total.count === 0 ? t("No payments") : countPayments(total.count)}
           </h2>
           <p className="text-3xl font-bold tabular-nums">
             {formatRupiah(total.amountIdr)}
@@ -63,13 +57,15 @@ export function PaymentTotals({
             className="mt-1 text-on-primary-soft"
           />
         </div>
-        <ul aria-label="By method" className="divide-y px-4 sm:px-6">
+        <ul aria-label={t("By method")} className="divide-y px-4 sm:px-6">
           {toRows(methods).map((row) => (
             <li
               key={row.method}
               className="flex flex-wrap items-baseline justify-between gap-x-4 py-3"
             >
-              <span className="text-lg font-semibold">{nameMethod(row)}</span>{" "}
+              <span className="text-lg font-semibold">
+                {nameMethod(row.method)}
+              </span>{" "}
               <Amount {...row} />
               <GivenBack
                 received={row}
@@ -88,7 +84,7 @@ export function PaymentTotals({
           className="soft-card px-4 pt-5 pb-2 sm:px-6"
         >
           <h2 id="staff-totals" className="text-lg font-semibold">
-            By staff member
+            {t("By staff member")}
           </h2>
           <ul className="divide-y">
             {staff.map((person) => (
@@ -105,13 +101,16 @@ export function PaymentTotals({
                 <p className="flex flex-wrap gap-x-4 text-muted-foreground">
                   {person.methods.map((row) => (
                     <span key={row.method}>
-                      {nameMethod(row)} {formatRupiah(row.amountIdr)}{" "}
+                      {nameMethod(row.method)}{" "}
+                      {formatRupiah(row.amountIdr)}{" "}
                     </span>
                   ))}
                   {person.refundMethods.map((row) => (
                     <span key={`refund-${row.method}`}>
-                      Gave back {formatRupiah(row.amountIdr)}
-                      {describeMethod(row.method)}{" "}
+                      {t("Gave back {amount}{how}", {
+                        amount: formatRupiah(row.amountIdr),
+                        how: describeMethod(row.method),
+                      })}{" "}
                     </span>
                   ))}
                 </p>
@@ -140,10 +139,15 @@ function GivenBack({ received, refund, className }: GivenBackProps) {
 
   return (
     <p className={className}>
-      {formatRupiah(refund.amountIdr)} given back,{" "}
       {leftIdr < 0
-        ? `${formatRupiah(-leftIdr)} more than came in`
-        : `${formatRupiah(leftIdr)} left`}{" "}
+        ? t("{amount} given back, {excess} more than came in", {
+            amount: formatRupiah(refund.amountIdr),
+            excess: formatRupiah(-leftIdr),
+          })
+        : t("{amount} given back, {left} left", {
+            amount: formatRupiah(refund.amountIdr),
+            left: formatRupiah(leftIdr),
+          })}{" "}
     </p>
   );
 }

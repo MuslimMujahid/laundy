@@ -4,6 +4,7 @@ import { Loading } from "@/components/brand/loading";
 import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useNow } from "@/lib/hooks/use-now";
+import { t } from "@/lib/i18n";
 import { isRefused } from "@/lib/services/api/api";
 import type { TicketList as TicketListName } from "@/lib/services/api/tickets/tickets.api";
 import {
@@ -111,7 +112,7 @@ export function TicketList({
   }
 
   return (
-    <TicketSection title={title} isTitleHidden>
+    <TicketSection title={title()} isTitleHidden>
       {pages && (!isOnline || listQuery.isError) ? (
         <div className="p-4">
           <StaleNotice confirmedAt={confirmedAt} timeZone={timeZone} />
@@ -137,8 +138,11 @@ export function TicketList({
           )}
         >
           {tickets.length === 0
-            ? empty
-            : `Showing ${tickets.length} of ${total}`}
+            ? empty()
+            : t("Showing {count} of {total}", {
+                count: tickets.length,
+                total: total ?? "",
+              })}
         </p>
       ) : null}
 
@@ -151,14 +155,16 @@ export function TicketList({
           disabled={listQuery.isFetchingNextPage}
           onClick={() => void showMore()}
         >
-          {listQuery.isFetchingNextPage ? "Loading…" : "Show more"}
+          {listQuery.isFetchingNextPage ? t("Loading…") : t("Show more")}
         </Button>
       ) : null}
 
       {pages ? (
         <div className="flex items-center justify-between gap-4 px-4 py-3 text-sm sm:px-6">
           <p className="text-muted-foreground">
-            Checked {describeCheck(confirmedAt, timeZone, now)}
+            {t("Checked {time}", {
+              time: describeCheck(confirmedAt, timeZone, now),
+            })}
           </p>
           <Button
             variant="link"
@@ -168,7 +174,7 @@ export function TicketList({
             disabled={isRefreshing}
             onClick={() => void refresh()}
           >
-            {isRefreshing ? "Refreshing…" : "Refresh now"}
+            {isRefreshing ? t("Refreshing…") : t("Refresh now")}
           </Button>
         </div>
       ) : null}
@@ -176,7 +182,7 @@ export function TicketList({
       {hasFailed || (!pages && !isOnline) ? (
         <div className="p-4">
           <LoadFailure
-            title="Couldn't load the list"
+            title={t("Couldn't load the list")}
             error={listQuery.error}
             isRetrying={listQuery.isFetching}
             onRetry={() => void listQuery.refetch()}
@@ -185,7 +191,7 @@ export function TicketList({
       ) : null}
 
       {!pages && !hasFailed && isOnline ? (
-        <Loading>Loading tickets…</Loading>
+        <Loading>{t("Loading tickets…")}</Loading>
       ) : null}
     </TicketSection>
   );
@@ -193,6 +199,6 @@ export function TicketList({
 
 function describeCheck(at: number, timeZone: string, now: number): string {
   return shopDaysFromNow(at, timeZone, now) === 0
-    ? `today, ${formatShopClock(at, timeZone)}`
+    ? `${t("today")}, ${formatShopClock(at, timeZone)}`
     : formatShopTime(at, timeZone);
 }

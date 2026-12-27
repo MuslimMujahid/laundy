@@ -1,3 +1,5 @@
+import { getLanguage, t } from "@/lib/i18n";
+
 /** How far the time zone's clock is ahead of UTC at this instant. */
 function getOffsetMs(instantMs: number, timeZone: string): number {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -58,20 +60,28 @@ export function instantToShopTime(instant: string, timeZone: string): string {
   return clock.toISOString().slice(0, "2026-12-28T14:00".length);
 }
 
+const LOCALES = { en: "en-GB", id: "id-ID" };
+
+/** Such as "Monday 28 December", or "Senin, 28 Desember" in Indonesian. */
+export function formatDate(
+  date: Date,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  const language = getLanguage();
+  const text = date.toLocaleDateString(LOCALES[language], options);
+
+  return language === "en" ? text.replace(",", "") : text;
+}
+
 /** For example "28 December 2026, 14:00". */
 export function formatShopTime(
   instant: string | number,
   timeZone: string,
 ): string {
   const date = new Date(instant);
-  const day = date.toLocaleDateString("en-GB", { timeZone, dateStyle: "long" });
+  const day = formatDate(date, { timeZone, dateStyle: "long" });
 
-  const time = date.toLocaleTimeString("en-GB", {
-    timeZone,
-    timeStyle: "short",
-  });
-
-  return `${day}, ${time}`;
+  return `${day}, ${formatShopClock(instant, timeZone)}`;
 }
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -111,16 +121,20 @@ function getShopYear(instant: string | number, timeZone: string): string {
   });
 }
 
-/** For example "14:00". */
+/** For example "14:00", or "14.00" in Indonesian. */
 export function formatShopClock(
   instant: string | number,
   timeZone: string,
 ): string {
-  return new Date(instant).toLocaleTimeString("en-GB", {
+  return new Date(instant).toLocaleTimeString(LOCALES[getLanguage()], {
     timeZone,
     timeStyle: "short",
   });
 }
+
+/** The same for a time such as "14:00" that isn't part of an instant. */
+export const toClockText = (time: string): string =>
+  getLanguage() === "id" ? time.replace(":", ".") : time;
 
 /** For example "Monday 28 December", or with the year "Monday 28 December 2026". */
 export function formatShopDate(
@@ -128,15 +142,13 @@ export function formatShopDate(
   timeZone: string,
   { withYear = false }: { withYear?: boolean } = {},
 ): string {
-  return new Date(instant)
-    .toLocaleDateString("en-GB", {
-      timeZone,
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: withYear ? "numeric" : undefined,
-    })
-    .replace(",", "");
+  return formatDate(new Date(instant), {
+    timeZone,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: withYear ? "numeric" : undefined,
+  });
 }
 
 /**
@@ -147,31 +159,32 @@ export function describeShopDay(
   instant: string | number,
   timeZone: string,
   now: number,
+  { inSentence = false }: { inSentence?: boolean } = {},
 ): string {
   const days = shopDaysFromNow(instant, timeZone, now);
 
   if (days === 0) {
-    return "Today";
+    return inSentence ? t("today") : t("Today");
   }
 
   if (days === 1) {
-    return "Tomorrow";
+    return inSentence ? t("tomorrow") : t("Tomorrow");
   }
 
   if (days === -1) {
-    return "Yesterday";
+    return inSentence ? t("yesterday") : t("Yesterday");
   }
 
   const date = new Date(instant);
 
   if (days > 1 && days < 7) {
-    return date.toLocaleDateString("en-GB", { timeZone, weekday: "long" });
+    return formatDate(date, { timeZone, weekday: "long" });
   }
 
   const isSameYear =
     getShopYear(instant, timeZone) === getShopYear(now, timeZone);
 
-  return date.toLocaleDateString("en-GB", {
+  return formatDate(date, {
     timeZone,
     day: "numeric",
     month: "long",
@@ -189,7 +202,7 @@ export function describeDayAndTime(
   const time = formatShopClock(instant, timeZone);
 
   if (Math.abs(days) <= 1) {
-    return `${describeShopDay(instant, timeZone, now).toLowerCase()}, ${time}`;
+    return `${describeShopDay(instant, timeZone, now, { inSentence: true })}, ${time}`;
   }
 
   return `${formatShopDate(instant, timeZone, {
@@ -206,8 +219,8 @@ export function describePast(
   const time = formatShopClock(instant, timeZone);
 
   return shopDaysFromNow(instant, timeZone, now) === 0
-    ? `at ${time}`
-    : `on ${formatShopTime(instant, timeZone)}`;
+    ? t("at {time}", { time })
+    : t("on {date}", { date: formatShopTime(instant, timeZone) });
 }
 
 /** Who did something and when, such as "Budi, today 11:48". */
@@ -221,7 +234,7 @@ export function describeStaffMoment(
 
   const moment =
     days === 0 || days === -1
-      ? `${days === 0 ? "today" : "yesterday"} ${formatShopClock(instant, timeZone)}`
+      ? `${describeShopDay(instant, timeZone, now, { inSentence: true })} ${formatShopClock(instant, timeZone)}`
       : formatShopTime(instant, timeZone);
 
   return `${staffName}, ${moment}`;
@@ -233,22 +246,22 @@ export function describeLateness(lateMs: number): string {
   const hours = Math.floor(minutes / 60);
 
   if (!Number.isFinite(lateMs) || minutes < 1) {
-    return "Late";
+    return t("Late");
   }
 
   if (hours < 1) {
-    return `${minutes} min late`;
+    return t("{minutes} min late", { minutes });
   }
 
   if (hours < 24) {
     return minutes % 60 === 0
-      ? `${hours} h late`
-      : `${hours} h ${minutes % 60} min late`;
+      ? t("{hours} h late", { hours })
+      : t("{hours} h {minutes} min late", { hours, minutes: minutes % 60 });
   }
 
   const days = Math.floor(hours / 24);
 
-  return days === 1 ? "1 day late" : `${days} days late`;
+  return days === 1 ? t("1 day late") : t("{days} days late", { days });
 }
 
 /** The place that a time zone is named after, such as "Jakarta". */

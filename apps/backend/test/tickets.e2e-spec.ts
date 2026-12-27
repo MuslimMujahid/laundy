@@ -375,6 +375,7 @@ describe('Ticket intake (e2e)', () => {
           context: 'shop',
           computerName: 'Counter',
           idleMinutes: 30,
+          language: null,
           secondFactor: false,
           recoveries: [],
         },

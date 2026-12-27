@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { t } from "@/lib/i18n";
 import type { StaffMember } from "@/lib/services/api/staff/staff.api";
 import { cn } from "@/lib/utils/cn";
 import { ROLE_LABELS } from "./staff-roles";
@@ -33,7 +34,7 @@ export function StaffList({
   return (
     <ul
       ref={listRef}
-      aria-label="Everyone"
+      aria-label={t("Everyone")}
       className="mx-4 divide-y overflow-hidden max-lg:soft-card lg:mx-0 lg:border-b"
     >
       {staff.map((member) => (
@@ -66,12 +67,12 @@ function describeAccess(
   isSelf: boolean,
 ): string {
   if (!active) {
-    return "Deactivated";
+    return t("Deactivated");
   }
 
   return [
-    roles.map((role) => ROLE_LABELS[role]).join(", "),
-    ...(signIn === "no_password" ? ["No password yet"] : []),
-    ...(isSelf ? ["This is you"] : []),
+    roles.map((role) => ROLE_LABELS[role]()).join(", "),
+    ...(signIn === "no_password" ? [t("No password yet")] : []),
+    ...(isSelf ? [t("This is you")] : []),
   ].join(". ");
 }

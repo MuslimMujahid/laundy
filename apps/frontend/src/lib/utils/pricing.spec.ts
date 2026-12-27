@@ -12,6 +12,8 @@ describe("parseQuantity", () => {
   it.each([
     ["3", 300],
     ["2.5", 250],
+    // The keys of a phone in Indonesian only have a comma.
+    ["2,5", 250],
     // 1.15 * 100 is 114.99999999999999 as a number.
     ["1.15", 115],
     ["0.01", 1],
@@ -20,12 +22,22 @@ describe("parseQuantity", () => {
     expect(parseQuantity(text, "kg")).toBe(quantity);
   });
 
-  it.each(["", "0", "0.00", "-1", "3.005", "2,5", "1e2", ".5", "abc"])(
-    "refuses %j kg",
-    (text) => {
-      expect(parseQuantity(text, "kg")).toBeNull();
-    },
-  );
+  it.each([
+    "",
+    "0",
+    "0.00",
+    "-1",
+    "3.005",
+    "2,555",
+    "1.500",
+    "1,500",
+    "1.0,5",
+    "1e2",
+    ".5",
+    "abc",
+  ])("refuses %j kg", (text) => {
+    expect(parseQuantity(text, "kg")).toBeNull();
+  });
 
   it("reads whole pieces only", () => {
     expect(parseQuantity("2", "piece")).toBe(2);

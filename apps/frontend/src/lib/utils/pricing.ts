@@ -1,17 +1,30 @@
+import { getLanguage, t } from "@/lib/i18n";
 import type {
   ServiceRate,
   ServiceUnit,
 } from "@/lib/services/api/shop/shop.api";
 
-const rupiah = new Intl.NumberFormat("en-US");
+const NUMBERS = {
+  en: new Intl.NumberFormat("en-US"),
+  id: new Intl.NumberFormat("id-ID"),
+};
+
+export const formatNumber = (value: number): string =>
+  NUMBERS[getLanguage()].format(value);
 
 export function formatRupiah(amountIdr: number): string {
-  return `Rp${rupiah.format(amountIdr)}`;
+  return `Rp${formatNumber(amountIdr)}`;
 }
+
+/** What one unit is called behind a price, such as "Rp7,000/kg". */
+export const nameUnit = (unit: ServiceUnit): string =>
+  unit === "kg" ? "kg" : t("piece");
 
 /** A saved quantity as staff would type it. `parseQuantity` reads it back. */
 export function toQuantityText(quantity: number, unit: ServiceUnit): string {
-  return String(unit === "kg" ? quantity / 100 : quantity);
+  const text = String(unit === "kg" ? quantity / 100 : quantity);
+
+  return getLanguage() === "id" ? text.replace(".", ",") : text;
 }
 
 export function formatQuantity(quantity: number, unit: ServiceUnit): string {
@@ -19,16 +32,20 @@ export function formatQuantity(quantity: number, unit: ServiceUnit): string {
     return `${toQuantityText(quantity, unit)} kg`;
   }
 
-  return quantity === 1 ? "1 piece" : `${quantity} pieces`;
+  return quantity === 1
+    ? t("1 piece")
+    : t("{count} pieces", { count: quantity });
 }
 
 /**
  * Turns what staff typed into hundredths of a kilogram or whole pieces.
  * Returns null for anything that isn't a positive quantity of that precision;
- * it never rounds. Works on the text, because 1.15 * 100 isn't exactly 115.
+ * it never rounds. A weight may have a dot or a comma, because the keys of a
+ * phone in Indonesian only have a comma. Works on the text, because 1.15 * 100
+ * isn't exactly 115.
  */
 export function parseQuantity(text: string, unit: ServiceUnit): number | null {
-  const pattern = unit === "kg" ? /^(\d+)(?:\.(\d{1,2}))?$/ : /^(\d+)$/;
+  const pattern = unit === "kg" ? /^(\d+)(?:[.,](\d{1,2}))?$/ : /^(\d+)$/;
   const match = pattern.exec(text.trim());
 
   if (!match) {

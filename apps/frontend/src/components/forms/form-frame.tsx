@@ -1,5 +1,6 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { t } from "@/lib/i18n";
 
 export type FormFrameProps = {
   /** Why nothing can be sent right now, or null. */
@@ -23,7 +24,7 @@ export function FormFrame({
   description,
   submitLabel,
   submitVariant,
-  cancelLabel = "Cancel",
+  cancelLabel = t("Cancel"),
   blockedReason,
   onSubmit,
   onCancel,

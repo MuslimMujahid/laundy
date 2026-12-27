@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { t } from "@/lib/i18n";
 
 type OutcomeUnknownProps = {
   title: string;
@@ -31,7 +32,7 @@ export function OutcomeUnknown({
           disabled={isChecking}
           onClick={onCheckAgain}
         >
-          {isChecking ? "Checking…" : "Check again"}
+          {isChecking ? t("Checking…") : t("Check again")}
         </Button>
       </AlertDescription>
     </Alert>

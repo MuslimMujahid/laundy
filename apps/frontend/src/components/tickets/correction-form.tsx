@@ -7,6 +7,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { useAppForm } from "@/lib/hooks/forms";
+import { t, textKey } from "@/lib/i18n";
 import type {
   CorrectTicketVariables,
   Ticket,
@@ -60,8 +61,11 @@ function createCorrectionSchema(ticket: Ticket) {
 
   return z
     .object({
-      reason: reasonSchema("Enter why this is being corrected"),
-      customerName: z.string().trim().min(1, "Enter the customer's name"),
+      reason: reasonSchema(textKey("Enter why this is being corrected")),
+      customerName: z
+        .string()
+        .trim()
+        .min(1, textKey("Enter the customer's name")),
       customerPhone: z.string().trim(),
       promisedAt: z.string(),
       quantities: z.record(z.string(), z.string()),
@@ -175,14 +179,14 @@ export function CorrectionForm({
   }, [form, isCustomerFixed, customerName, customerPhone]);
 
   const customerHint = isCustomerFixed
-    ? "Can't be changed until the hold for the lost ticket is settled."
+    ? t("Can't be changed until the hold for the lost ticket is settled.")
     : undefined;
 
   return (
     <FormFrame
-      title="Correct this ticket"
-      submitLabel="Save the correction"
-      cancelLabel="Go back"
+      title={t("Correct this ticket")}
+      submitLabel={t("Save the correction")}
+      cancelLabel={t("Go back")}
       onSubmit={() => void form.handleSubmit()}
       {...frame}
     >
@@ -191,7 +195,7 @@ export function CorrectionForm({
           {(field) => (
             <ReasonField
               id="correction-reason"
-              label="Why is this being corrected?"
+              label={t("Why is this being corrected?")}
               autoFocus
               value={field.state.value}
               errors={field.state.meta.errors}
@@ -205,7 +209,7 @@ export function CorrectionForm({
             {(field) => (
               <TextField
                 id="correction-name"
-                label="Customer name"
+                label={t("Customer name")}
                 hint={customerHint}
                 readOnly={isCustomerFixed}
                 value={field.state.value}
@@ -219,7 +223,7 @@ export function CorrectionForm({
             {(field) => (
               <TextField
                 id="correction-phone"
-                label="Phone number (optional)"
+                label={t("Phone number (optional)")}
                 type="tel"
                 hint={customerHint}
                 readOnly={isCustomerFixed}
@@ -247,11 +251,12 @@ export function CorrectionForm({
         </form.Field>
         <FieldSet className="gap-0">
           <FieldLegend variant="label" className="mb-1">
-            Services
+            {t("Services")}
           </FieldLegend>
           <p className="text-muted-foreground">
-            At the rates from intake. To add or remove a service, cancel the
-            order and take it in again.
+            {t(
+              "At the rates from intake. To add or remove a service, cancel the order and take it in again.",
+            )}
           </p>
           {ticket.lines.map(({ id, label, unit, unitPriceIdr }) => (
             <form.Field key={id} name={`quantities.${id}`}>
@@ -280,11 +285,13 @@ export function CorrectionForm({
             return (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-x-4 border-t pt-5">
-                  <span className="text-lg font-semibold">New total</span>
+                  <span className="text-lg font-semibold">
+                    {t("New total")}
+                  </span>
                   <span className="flex flex-wrap items-center gap-x-4">
                     {total === ticket.totalIdr ? null : (
                       <del className="text-lg text-muted-foreground tabular-nums">
-                        <span className="sr-only">Was </span>
+                        <span className="sr-only">{t("Was")} </span>
                         {formatRupiah(ticket.totalIdr)}
                       </del>
                     )}
@@ -295,7 +302,7 @@ export function CorrectionForm({
                 </div>
                 {isStillSame ? (
                   <FieldError>
-                    Nothing is different yet. Change at least one value.
+                    {t("Nothing is different yet. Change at least one value.")}
                   </FieldError>
                 ) : null}
               </>

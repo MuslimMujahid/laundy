@@ -82,6 +82,7 @@ class FakeBackend {
     context: "shop",
     computerName: "Counter",
     idleMinutes: null,
+    language: null,
     secondFactor: false,
     recoveries: [],
   };

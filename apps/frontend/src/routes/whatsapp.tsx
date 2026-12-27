@@ -3,9 +3,10 @@ import { Page } from "@/components/shop/page";
 import { ShopLayout } from "@/components/shop/shop-layout";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Whatsapp } from "@/components/whatsapp/whatsapp";
+import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/whatsapp")({
-  head: () => ({ meta: [{ title: "WhatsApp messages · Laundy" }] }),
+  head: () => ({ meta: [{ title: `${t("WhatsApp messages")} · Laundy` }] }),
   component: WhatsappPage,
 });
 
@@ -18,9 +19,9 @@ function WhatsappPage() {
         ) : (
           <Page>
             <Alert>
-              <AlertTitle>WhatsApp can&apos;t be changed here</AlertTitle>
+              <AlertTitle>{t("WhatsApp can't be changed here")}</AlertTitle>
               <AlertDescription>
-                Only the owner decides whether customers get messages.
+                {t("Only the owner decides whether customers get messages.")}
               </AlertDescription>
             </Alert>
           </Page>

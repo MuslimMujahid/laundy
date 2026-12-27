@@ -10,6 +10,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
+import { t } from "@/lib/i18n";
 import type { StaffRole } from "@/lib/services/api/shop/shop.api";
 import { ROLE_HINTS, ROLE_LABELS, STAFF_ROLES } from "./staff-roles";
 
@@ -41,7 +42,7 @@ export function RolesField({
 
   return (
     <FieldSet>
-      <FieldLegend variant="label">What do they do?</FieldLegend>
+      <FieldLegend variant="label">{t("What do they do?")}</FieldLegend>
       <div ref={groupRef} className="flex flex-col gap-3">
         {STAFF_ROLES.map((role) => (
           <Field key={role} orientation="horizontal">
@@ -64,10 +65,10 @@ export function RolesField({
             />
             <FieldContent>
               <FieldLabel htmlFor={`${id}-${role}`}>
-                {ROLE_LABELS[role]}
+                {ROLE_LABELS[role]()}
               </FieldLabel>
               <FieldDescription id={`${id}-${role}-hint`}>
-                {ROLE_HINTS[role]}
+                {ROLE_HINTS[role]()}
               </FieldDescription>
             </FieldContent>
           </Field>

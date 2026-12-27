@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/field";
 import { useAppForm } from "@/lib/hooks/forms";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
+import { t } from "@/lib/i18n";
 import type {
   ShopDetails,
   ShopTexts,
@@ -98,14 +99,14 @@ export function DetailsForm({
   useLayoutEffect(() => form.reset(), [form, base]);
 
   const reason = mustChoose
-    ? "Choose which texts to go on with first."
+    ? t("Choose which texts to go on with first.")
     : blockedReason;
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_80mm] lg:gap-10">
       <form
         noValidate
-        aria-label="Shop details"
+        aria-label={t("Shop details")}
         className="flex flex-col gap-5 lg:soft-card lg:p-10 lg:pt-9"
         onSubmit={(event) => {
           event.preventDefault();
@@ -116,13 +117,15 @@ export function DetailsForm({
         {header}
         <FieldGroup>
           <FieldSet disabled={isLocked}>
-            <FieldLegend className="sr-only">Texts on the nota</FieldLegend>
+            <FieldLegend className="sr-only">
+              {t("Texts on the nota")}
+            </FieldLegend>
             <form.Field name="address">
               {({ state, handleBlur, handleChange }) => (
                 <TextAreaField
                   id="address"
-                  label="Address"
-                  hint="Up to 4 lines."
+                  label={t("Address")}
+                  hint={t("Up to 4 lines.")}
                   size="small"
                   value={state.value}
                   errors={state.meta.errors}
@@ -135,8 +138,8 @@ export function DetailsForm({
               {({ state, handleBlur, handleChange }) => (
                 <TextField
                   id="phone"
-                  label="Phone number"
-                  hint="The number that customers may call or message."
+                  label={t("Phone number")}
+                  hint={t("The number that customers may call or message.")}
                   value={state.value}
                   errors={state.meta.errors}
                   onBlur={handleBlur}
@@ -148,8 +151,10 @@ export function DetailsForm({
               {({ state, handleBlur, handleChange }) => (
                 <TextAreaField
                   id="terms"
-                  label="Terms"
-                  hint="In Indonesian, because customers read them. For example what happens to laundry that nobody collects, or that is damaged. Up to 20 lines."
+                  label={t("Terms")}
+                  hint={t(
+                    "In Indonesian, because customers read them. For example what happens to laundry that nobody collects, or that is damaged. Up to 20 lines.",
+                  )}
                   size="large"
                   value={state.value}
                   errors={state.meta.errors}
@@ -164,11 +169,13 @@ export function DetailsForm({
         {status}
         {mustChoose ? (
           <Alert>
-            <AlertTitle>These texts have changed</AlertTitle>
+            <AlertTitle>{t("These texts have changed")}</AlertTitle>
             <AlertDescription className="flex flex-col items-start gap-3">
               <p>
-                {details.staffName ?? "Someone"} saved other texts while this
-                page was open. Saving what you typed replaces all of them.
+                {t(
+                  "{name} saved other texts while this page was open. Saving what you typed replaces all of them.",
+                  { name: details.staffName ?? t("Someone") },
+                )}
               </p>
               <div className="flex flex-wrap gap-3">
                 <Button
@@ -176,21 +183,21 @@ export function DetailsForm({
                   variant="outline"
                   onClick={() => startFrom(details)}
                 >
-                  Show the new texts
+                  {t("Show the new texts")}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setKnownVersion(details.version)}
                 >
-                  Keep what I typed
+                  {t("Keep what I typed")}
                 </Button>
               </div>
             </AlertDescription>
           </Alert>
         ) : null}
         {hasSentNothing ? (
-          <FieldError>Nothing is different yet.</FieldError>
+          <FieldError>{t("Nothing is different yet.")}</FieldError>
         ) : null}
         <div className="flex flex-col items-start gap-2">
           <Button
@@ -203,7 +210,7 @@ export function DetailsForm({
             disabled={reason !== null}
             aria-describedby={reason === null ? undefined : "blocked-reason"}
           >
-            Save
+            {t("Save")}
           </Button>
           {reason === null ? null : (
             <p
@@ -217,8 +224,10 @@ export function DetailsForm({
         </div>
       </form>
 
-      <section aria-label="Example" className="flex flex-col gap-3">
-        <h2 className="text-lg font-bold lg:text-xl">How a nota looks</h2>
+      <section aria-label={t("Example")} className="flex flex-col gap-3">
+        <h2 className="text-lg font-bold lg:text-xl">
+          {t("How a nota looks")}
+        </h2>
         <Nota
           ticket={exampleTicket}
           shopName={shopName}

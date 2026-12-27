@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { textKey } from "@/lib/i18n";
 import type {
   ServiceRate,
   ServiceUnit,
@@ -37,8 +38,8 @@ export function addPromiseIssue(
       code: "custom",
       path: ["promisedAt"],
       message: instant
-        ? "Choose a time later than now"
-        : "Enter a date and time",
+        ? textKey("Choose a time later than now")
+        : textKey("Enter a date and time"),
     });
   }
 }
@@ -56,8 +57,10 @@ export function addQuantityIssue(
       path: ["quantities", id],
       message:
         unit === "kg"
-          ? "Enter a weight above 0 with at most 2 decimals, such as 2.5"
-          : "Enter a whole number of pieces above 0",
+          ? textKey(
+              "Enter a weight above 0 with at most 2 decimals, such as 2.5",
+            )
+          : textKey("Enter a whole number of pieces above 0"),
     });
   }
 }
@@ -66,7 +69,7 @@ export function addQuantityIssue(
 function addPaymentIssue(context: Issues, payment: PaymentDraft): void {
   const message =
     payment.when === null
-      ? "Ask the customer, then choose one"
+      ? textKey("Ask the customer, then choose one")
       : payment.when === "now"
         ? readEvidence(payment).missing
         : null;
@@ -90,7 +93,10 @@ export function createIntakeSchema({
 }: IntakeSchemaOptions) {
   return z
     .object({
-      customerName: z.string().trim().min(1, "Enter the customer's name"),
+      customerName: z
+        .string()
+        .trim()
+        .min(1, textKey("Enter the customer's name")),
       customerPhone: z.string().trim(),
       whatsappUpdates: z.boolean(),
       promisedAt: z.string(),
@@ -107,8 +113,9 @@ export function createIntakeSchema({
         context.addIssue({
           code: "custom",
           path: ["customerPhone"],
-          message:
+          message: textKey(
             "Enter a mobile number for WhatsApp, such as 0812 3456 7890, or untick the messages",
+          ),
         });
       }
 
@@ -122,7 +129,7 @@ export function createIntakeSchema({
         context.addIssue({
           code: "custom",
           path: ["quantities"],
-          message: "Enter a quantity for at least one service",
+          message: textKey("Enter a quantity for at least one service"),
         });
       }
 

@@ -1,5 +1,6 @@
 import { api } from "@/lib/services/api/api";
 import type { ApiResponse } from "@/lib/services/api/api.types";
+import type { Language } from "@/lib/i18n";
 
 export type StaffRole = "counter" | "processing" | "owner";
 
@@ -31,6 +32,8 @@ export type ShopSession = {
   /** What that person is called. */
   staffName: string;
   roles: StaffRole[];
+  /** What they chose to read Laundy in. Null if they never did. */
+  language: Language | null;
   context: "shop" | "remote";
   /** The computer they signed in on. Null elsewhere. */
   computerName: string | null;
@@ -77,6 +80,17 @@ export async function getShopSession(): Promise<ApiResponse<ShopSession>> {
   const response = await api.get<ApiResponse<ShopSession>>("/shop-session");
 
   return response.data;
+}
+
+export type SetLanguageVariables = {
+  membershipId: string;
+  language: Language;
+};
+
+export async function setLanguage(
+  variables: SetLanguageVariables,
+): Promise<void> {
+  await api.put("/shop-session/language", variables);
 }
 
 /** Says that someone uses the computer, which keeps the session going. */

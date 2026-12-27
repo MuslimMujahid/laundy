@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
+import { t } from "@/lib/i18n";
 import { toApiError } from "@/lib/services/api/api";
 import type { PaymentPhotoVariables } from "@/lib/services/api/payments/payments.api";
 import { paymentPhotoQueryOptions } from "@/lib/services/api/payments/payments.queries";
@@ -32,8 +33,10 @@ export function PaymentPhoto({
         aria-controls={panelId}
         onClick={() => setIsOpen(!isOpen)}
       >
-        {isOpen ? "Hide photo" : "View photo"}{" "}
-        <span className="sr-only">of the payment for {reference}</span>
+        {isOpen ? t("Hide photo") : t("View photo")}{" "}
+        <span className="sr-only">
+          {t("of the payment for {reference}", { reference })}
+        </span>
       </Button>
       <div id={panelId} hidden={!isOpen} className="w-full pb-2">
         {isOpen ? (
@@ -60,8 +63,8 @@ function LoadedPhoto(variables: PaymentPhotoVariables) {
       <div role="alert" className="flex flex-col items-start gap-1">
         <p className="font-semibold text-destructive">
           {error
-            ? toApiError(error, "The photo couldn't be loaded").message
-            : "Disconnected. The photo loads once the connection is back."}
+            ? toApiError(error, t("The photo couldn't be loaded")).message
+            : t("Disconnected. The photo loads once the connection is back.")}
         </p>
         <Button
           variant="link"
@@ -71,13 +74,13 @@ function LoadedPhoto(variables: PaymentPhotoVariables) {
           disabled={isFetching || !isOnline}
           onClick={() => void refetch()}
         >
-          {isFetching ? "Trying…" : "Try again"}
+          {isFetching ? t("Trying…") : t("Try again")}
         </Button>
       </div>
     );
   }
 
-  return <p aria-busy="true">Loading the photo…</p>;
+  return <p aria-busy="true">{t("Loading the photo…")}</p>;
 }
 
 type PhotoImageProps = { jpeg: string; className?: string };
@@ -86,7 +89,7 @@ export function PhotoImage({ jpeg, className }: PhotoImageProps) {
   return (
     <img
       src={toPhotoUrl(jpeg)}
-      alt="What the customer showed as proof of the payment"
+      alt={t("What the customer showed as proof of the payment")}
       className={cn(
         "max-h-[70dvh] max-w-full rounded-lg border object-contain",
         className,

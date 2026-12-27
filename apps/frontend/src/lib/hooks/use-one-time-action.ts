@@ -1,5 +1,6 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { t } from "@/lib/i18n";
 import {
   getApiError,
   getErrorStatus,
@@ -287,7 +288,7 @@ export function useOneTimeAction({
           ? { kind: "someone-else" }
           : {
               kind: "refused",
-              message: toApiError(error, "Please try again").message,
+              message: toApiError(error, t("Please try again")).message,
             };
 
       settle(actionId, outcome);

@@ -9,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { usePriceSave, type PriceSaveState } from "@/lib/hooks/use-price-save";
+import { t } from "@/lib/i18n";
 import { isRefused } from "@/lib/services/api/api";
 import type { PriceList } from "@/lib/services/api/shop/shop.api";
 import { priceListQueryOptions } from "@/lib/services/api/shop/shop.queries";
@@ -38,7 +39,7 @@ export function Prices({ membershipId, timeZone }: PricesProps) {
   return (
     <section
       ref={contentRef}
-      aria-label="Prices"
+      aria-label={t("Prices")}
       tabIndex={-1}
       className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       {...focusHandlers}
@@ -64,16 +65,16 @@ export function Prices({ membershipId, timeZone }: PricesProps) {
           />
         ) : (
           <>
-            <h1 className="text-2xl font-bold lg:text-3xl">Prices</h1>
+            <h1 className="text-2xl font-bold lg:text-3xl">{t("Prices")}</h1>
             {hasFailed || !isOnline ? (
               <LoadFailure
-                title="Couldn't load the prices"
+                title={t("Couldn't load the prices")}
                 error={priceQuery.error}
                 isRetrying={priceQuery.isFetching}
                 onRetry={() => void priceQuery.refetch()}
               />
             ) : (
-              <Loading>Loading prices…</Loading>
+              <Loading>{t("Loading prices…")}</Loading>
             )}
           </>
         )}
@@ -87,16 +88,16 @@ function getBlockedReason(
   isOnline: boolean,
 ): string | null {
   if (step === "saving") {
-    return "Saving…";
+    return t("Saving…");
   }
 
   if (step === "unknown") {
-    return "You can save again once the last save has been checked.";
+    return t("You can save again once the last save has been checked.");
   }
 
   return isOnline
     ? null
-    : "Disconnected. Nothing can be saved until the connection is back.";
+    : t("Disconnected. Nothing can be saved until the connection is back.");
 }
 
 function PricesTitle({
@@ -108,11 +109,17 @@ function PricesTitle({
 }) {
   return (
     <div>
-      <h1 className="text-2xl font-bold lg:text-3xl">Prices</h1>
+      <h1 className="text-2xl font-bold lg:text-3xl">{t("Prices")}</h1>
       {setAt ? (
         <p className="mt-1 text-muted-foreground">
-          Set{staffName ? ` by ${staffName}` : " when the shop was set up"},{" "}
-          {formatShopTime(setAt, timeZone)}.
+          {staffName
+            ? t("Set by {name}, {time}.", {
+                name: staffName,
+                time: formatShopTime(setAt, timeZone),
+              })
+            : t("Set when the shop was set up, {time}.", {
+                time: formatShopTime(setAt, timeZone),
+              })}
         </p>
       ) : null}
     </div>
@@ -130,18 +137,19 @@ function SaveOutcome({
     case "unknown":
       return (
         <OutcomeUnknown
-          title="Outcome unknown"
+          title={t("Outcome unknown")}
           isChecking={state.isChecking}
           onCheckAgain={onCheckAgain}
         >
-          The new prices may or may not have been saved. Checking again sends
-          the same change once more. It can only count once.
+          {t(
+            "The new prices may or may not have been saved. Checking again sends the same change once more. It can only count once.",
+          )}
         </OutcomeUnknown>
       );
     case "refused":
       return (
         <Alert variant="destructive">
-          <AlertTitle>The prices were not saved</AlertTitle>
+          <AlertTitle>{t("The prices were not saved")}</AlertTitle>
           <AlertDescription>{state.message}</AlertDescription>
         </Alert>
       );
@@ -155,13 +163,15 @@ function SaveOutcome({
         <Alert role="status" variant={isReplaced ? "default" : "success"}>
           <AlertTitle>
             {isReplaced
-              ? "Your prices were saved, but no longer count"
-              : "Prices saved"}
+              ? t("Your prices were saved, but no longer count")
+              : t("Prices saved")}
           </AlertTitle>
           <AlertDescription>
             {isReplaced
-              ? "The prices were changed again after that. New orders use the ones shown here."
-              : "New orders use them from now on."}
+              ? t(
+                  "The prices were changed again after that. New orders use the ones shown here.",
+                )
+              : t("New orders use them from now on.")}
           </AlertDescription>
         </Alert>
       );

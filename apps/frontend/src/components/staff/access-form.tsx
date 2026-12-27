@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { FormFrame, type FormFrameProps } from "@/components/forms/form-frame";
 import { useAppForm } from "@/lib/hooks/forms";
+import { t, textKey } from "@/lib/i18n";
 import type { StaffRole } from "@/lib/services/api/shop/shop.api";
 import { RolesField } from "./roles-field";
 import { rolesSchema } from "./staff-roles";
@@ -23,7 +24,7 @@ export function AccessForm({
       (chosen) =>
         chosen.length !== roles.length ||
         chosen.some((role) => !roles.includes(role)),
-      "This is what they do already. Change something, or cancel",
+      textKey("This is what they do already. Change something, or cancel"),
     ),
   });
 
@@ -35,8 +36,8 @@ export function AccessForm({
 
   return (
     <FormFrame
-      title={`Change access of ${name}`}
-      submitLabel="Save access"
+      title={t("Change access of {name}", { name })}
+      submitLabel={t("Save access")}
       onSubmit={() => void form.handleSubmit()}
       {...frame}
     >

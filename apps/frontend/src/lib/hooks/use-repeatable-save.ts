@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 import {
   getApiError,
   isOutcomeUnknown,
@@ -35,7 +36,7 @@ export function useRepeatableSave<Request, Result>(
       } else {
         const message =
           refusals[getApiError(error)?.code ?? ""] ??
-          toApiError(error, "Please try again").message;
+          toApiError(error, t("Please try again")).message;
 
         setState({ step: "refused", request, message });
       }

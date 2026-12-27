@@ -5,6 +5,7 @@ import type { CollectionWork } from "./ticket-collection";
 import type { PaymentWork } from "./ticket-payment";
 import type { LineWork } from "./ticket-progress";
 import { StepBand } from "./work-card";
+import { t } from "@/lib/i18n";
 
 const DETAIL_ID = "next-step-detail";
 
@@ -45,7 +46,7 @@ export function NextStepBand({
               }),
           )}
         >
-          {isNew ? "Start" : "Finish"} {line.label}
+          {isNew ? t("Start") : t("Finish")} {line.label}
         </Button>
       ) : null;
     }
@@ -60,7 +61,7 @@ export function NextStepBand({
         aria-describedby={DETAIL_ID}
         {...singlePress(collection.ask)}
       >
-        Start collection
+        {t("Start collection")}
       </Button>
     ) : null;
   };
@@ -78,7 +79,7 @@ export function NextStepBand({
       aria-describedby={DETAIL_ID}
       {...singlePress(payment.ask)}
     >
-      Record payment
+      {t("Record payment")}
     </Button>
   ) : null;
 

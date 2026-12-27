@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useTicketSearch } from "@/lib/hooks/use-ticket-search";
+import { t } from "@/lib/i18n";
 import { isRefused } from "@/lib/services/api/api";
 import type { NoticedRecovery } from "@/lib/services/api/shop/shop.api";
 import {
@@ -49,7 +50,7 @@ export function TicketBrowser({
             document.getElementById(SEARCH_FIELD_ID)?.focus();
           }}
         >
-          Clear search
+          {t("Clear search")}
         </Button>
       </TicketSearchResults>
     );
@@ -94,7 +95,7 @@ function TicketLists({
   return (
     <>
       <nav
-        aria-label="Ticket lists"
+        aria-label={t("Ticket lists")}
         className={cn(
           "flex shrink-0 [scrollbar-width:none] overflow-x-auto border-b px-4",
           lists.length > 3 ? "gap-3.5" : "gap-4 xl:gap-6 xl:px-6",
@@ -116,7 +117,7 @@ function TicketLists({
                 isCurrent && "border-foreground font-semibold text-foreground",
               )}
             >
-              {LIST_LABELS[name].title}{" "}
+              {LIST_LABELS[name].title()}{" "}
               {count === null ? null : (
                 <span className="font-bold tabular-nums">{count}</span>
               )}

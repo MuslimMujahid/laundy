@@ -1,3 +1,5 @@
+import { t } from "@/lib/i18n";
+
 /** Why a change can't be sent now, or null. */
 export function getBlockedReason(
   step: string,
@@ -6,7 +8,7 @@ export function getBlockedReason(
   unknownReason: string,
 ): string | null {
   if (step === "saving") {
-    return "Saving…";
+    return t("Saving…");
   }
 
   if (step === "unknown") {
@@ -15,5 +17,5 @@ export function getBlockedReason(
 
   return isOnline
     ? null
-    : "Disconnected. Nothing can be changed until the connection is back.";
+    : t("Disconnected. Nothing can be changed until the connection is back.");
 }

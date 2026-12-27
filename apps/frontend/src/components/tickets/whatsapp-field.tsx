@@ -5,6 +5,7 @@ import {
   FieldDescription,
   FieldLabel,
 } from "@/components/ui/field";
+import { t } from "@/lib/i18n";
 
 type WhatsappFieldProps = {
   id: string;
@@ -32,10 +33,11 @@ export function WhatsappField({
         onCheckedChange={onChange}
       />
       <FieldContent>
-        <FieldLabel htmlFor={id}>Send WhatsApp messages</FieldLabel>
+        <FieldLabel htmlFor={id}>{t("Send WhatsApp messages")}</FieldLabel>
         <FieldDescription id={hintId}>
-          Ask the customer first. They get one now, one when they have paid, and
-          one when everything is ready.
+          {t(
+            "Ask the customer first. They get one now, one when they have paid, and one when everything is ready.",
+          )}
         </FieldDescription>
       </FieldContent>
     </Field>

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronLeftIcon } from "lucide-react";
 import { RecoveryNotice } from "@/components/shop/recovery-notice";
 import { useTicketSearch } from "@/lib/hooks/use-ticket-search";
+import { t } from "@/lib/i18n";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import type { TicketList as TicketListName } from "@/lib/services/api/tickets/tickets.api";
 import { cn } from "@/lib/utils/cn";
@@ -32,7 +33,7 @@ export function TicketDesk({ list, reference, session }: TicketDeskProps) {
           isOpen ? "hidden" : "flex flex-1 lg:flex-none",
         )}
       >
-        <h1 className="sr-only">Tickets</h1>
+        <h1 className="sr-only">{t("Tickets")}</h1>
         {isCounterStaff && !isOpen ? (
           <PendingActionsNotice shopId={shop.id} />
         ) : null}
@@ -63,7 +64,7 @@ export function TicketDesk({ list, reference, session }: TicketDeskProps) {
               className="flex h-11 items-center gap-1 self-start rounded-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring lg:hidden"
             >
               <ChevronLeftIcon aria-hidden="true" className="size-5" />
-              {text === null ? "All tickets" : "Search results"}
+              {text === null ? t("All tickets") : t("Search results")}
             </Link>
             <TicketView
               key={reference}
@@ -96,10 +97,11 @@ function NoTicketOpen({
 
   return (
     <div className="flex max-w-120 flex-col gap-2 p-8">
-      <h2 className="text-2xl font-bold">Choose a ticket</h2>
+      <h2 className="text-2xl font-bold">{t("Choose a ticket")}</h2>
       <p className="text-lg text-muted-foreground">
-        Or search by the number on the bag, a name, or at least 4 digits of a
-        phone number.
+        {t(
+          "Or search by the number on the bag, a name, or at least 4 digits of a phone number.",
+        )}
       </p>
     </div>
   );

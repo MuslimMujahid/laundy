@@ -7,6 +7,7 @@ import {
   type EvidenceDraft,
 } from "@/components/payments/payment-evidence";
 import { FieldError } from "@/components/ui/field";
+import { t } from "@/lib/i18n";
 
 /** What staff have filled in about the payment of a new order. */
 export type PaymentDraft = EvidenceDraft & {
@@ -17,8 +18,8 @@ export type PaymentDraft = EvidenceDraft & {
 export const NO_PAYMENT: PaymentDraft = { ...NO_EVIDENCE, when: null };
 
 const TIMES = [
-  { value: "now", label: "Now" },
-  { value: "later", label: "On collection" },
+  { value: "now", label: () => t("Now") },
+  { value: "later", label: () => t("On collection") },
 ] as const;
 
 type PaymentTimeProps = Pick<FieldProps, "errors"> & {
@@ -40,9 +41,9 @@ export function PaymentTime({
   return (
     <div className="@container flex flex-col gap-5 lg:soft-card lg:p-6">
       <ButtonChoice
-        legend="When do they pay?"
+        legend={t("When do they pay?")}
         legendVariant="legend"
-        options={TIMES}
+        options={TIMES.map(({ value, label }) => ({ value, label: label() }))}
         value={value.when}
         isInvalid={errors.length > 0 && value.when === null}
         errorId={errorId}

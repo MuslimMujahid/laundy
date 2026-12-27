@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useNow } from "@/lib/hooks/use-now";
+import { t } from "@/lib/i18n";
 import { isRefused } from "@/lib/services/api/api";
 import { ticketSearchQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
 import { cn } from "@/lib/utils/cn";
@@ -20,12 +21,17 @@ type TicketSearchResultsProps = {
 
 function describeMatches(shown: number, total: number): string {
   if (total === 0) {
-    return "No ticket matches. Check the spelling, or the label on the bag.";
+    return t("No ticket matches. Check the spelling, or the label on the bag.");
   }
 
   return shown < total
-    ? `Showing the newest ${shown} of ${total} matches. Type more to find the right one.`
-    : `${total} ${total === 1 ? "match" : "matches"}, newest first`;
+    ? t(
+        "Showing the newest {count} of {total} matches. Type more to find the right one.",
+        { count: shown, total },
+      )
+    : total === 1
+      ? t("1 match, newest first")
+      : t("{count} matches, newest first", { count: total });
 }
 
 export function TicketSearchResults({
@@ -45,7 +51,10 @@ export function TicketSearchResults({
   const hasFailed = !found && searchQuery.errorUpdateCount > 0;
 
   return (
-    <TicketSection title={`Results for “${query}”`} action={children}>
+    <TicketSection
+      title={t("Results for “{query}”", { query })}
+      action={children}
+    >
       {found && (!isOnline || searchQuery.isError) ? (
         <div className="p-4">
           <StaleNotice
@@ -64,7 +73,7 @@ export function TicketSearchResults({
             : "font-medium",
         )}
       >
-        {!found && !hasFailed && isOnline ? "Searching…" : null}
+        {!found && !hasFailed && isOnline ? t("Searching…") : null}
         {found
           ? describeMatches(found.data.length, found.pagination.total)
           : null}
@@ -86,7 +95,7 @@ export function TicketSearchResults({
       {hasFailed || (!found && !isOnline) ? (
         <div className="px-4 pb-4">
           <LoadFailure
-            title="Couldn't search"
+            title={t("Couldn't search")}
             error={searchQuery.error}
             isRetrying={searchQuery.isFetching}
             onRetry={() => void searchQuery.refetch()}

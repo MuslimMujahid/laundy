@@ -5,6 +5,7 @@ import { singlePress } from "@/components/forms/single-press";
 import { ReasonField, reasonSchema } from "@/components/tickets/reason-field";
 import { Button } from "@/components/ui/button";
 import { FieldDescription, FieldError } from "@/components/ui/field";
+import { t, textKey } from "@/lib/i18n";
 import {
   PAYMENT_METHODS,
   type PaymentEvidence,
@@ -30,9 +31,11 @@ export const NO_EVIDENCE: EvidenceDraft = {
   missingPhotoReason: null,
 };
 
-const missingPhotoSchema = reasonSchema("Write down why there is no photo.");
+const missingPhotoSchema = reasonSchema(
+  textKey("Write down why there is no photo."),
+);
 
-/** What can be sent, or else what is still missing. */
+/** What can be sent, or else what is still missing, as the English text. */
 export function readEvidence({
   method,
   photo,
@@ -41,7 +44,10 @@ export function readEvidence({
   | { evidence: PaymentEvidence; missing: null }
   | { evidence: null; missing: string } {
   if (method === null) {
-    return { evidence: null, missing: "Choose how the customer paid first." };
+    return {
+      evidence: null,
+      missing: textKey("Choose how the customer paid first."),
+    };
   }
 
   if (method === "cash") {
@@ -53,7 +59,7 @@ export function readEvidence({
   }
 
   if (missingPhotoReason === null) {
-    return { evidence: null, missing: "Add the photo first." };
+    return { evidence: null, missing: textKey("Add the photo first.") };
   }
 
   const reason = missingPhotoSchema.safeParse(missingPhotoReason);
@@ -62,7 +68,8 @@ export function readEvidence({
     ? { evidence: { method, missingPhotoReason: reason.data }, missing: null }
     : {
         evidence: null,
-        missing: reason.error.issues[0]?.message ?? "Check the reason first.",
+        missing:
+          reason.error.issues[0]?.message ?? textKey("Check the reason first."),
       };
 }
 
@@ -74,11 +81,6 @@ type PaymentEvidenceFieldsProps = {
   startsFocused?: boolean;
   onChange: (change: Partial<EvidenceDraft>) => void;
 };
-
-const METHODS = PAYMENT_METHODS.map((value) => ({
-  value,
-  label: METHOD_LABELS[value],
-}));
 
 /** How the customer paid, and the photo that shows it. */
 export function PaymentEvidenceFields({
@@ -92,8 +94,11 @@ export function PaymentEvidenceFields({
   return (
     <>
       <ButtonChoice
-        legend="How did the customer pay?"
-        options={METHODS}
+        legend={t("How did the customer pay?")}
+        options={PAYMENT_METHODS.map((value) => ({
+          value,
+          label: METHOD_LABELS[value](),
+        }))}
         value={method}
         startsFocused={startsFocused}
         isLocked={isLocked}
@@ -152,7 +157,7 @@ function PhotoFields({
     }
 
     if (jpeg === null) {
-      setFailure("This picture can't be read. Choose a JPEG or PNG.");
+      setFailure(textKey("This picture can't be read. Choose a JPEG or PNG."));
     } else {
       setPhoto(jpeg);
     }
@@ -179,12 +184,16 @@ function PhotoFields({
         <div className="flex flex-col items-start gap-4">
           <ReasonField
             id={`${id}-reason`}
-            label="Why is there no photo?"
-            hint="Such as a broken camera. The owner can read this. Leave out customer details."
+            label={t("Why is there no photo?")}
+            hint={t(
+              "Such as a broken camera. The owner can read this. Leave out customer details.",
+            )}
             autoFocus={focused === "reason"}
             value={missingPhotoReason}
             errors={
-              isTooLong ? [{ message: "Use at most 200 characters" }] : []
+              isTooLong
+                ? [{ message: textKey("Use at most 200 characters") }]
+                : []
             }
             onBlur={() => undefined}
             onChange={(reason) => onChange({ missingPhotoReason: reason })}
@@ -198,7 +207,7 @@ function PhotoFields({
               onChange({ missingPhotoReason: null });
             })}
           >
-            Add a photo after all
+            {t("Add a photo after all")}
           </Button>
         </div>
       );
@@ -235,11 +244,11 @@ function PhotoFields({
           })}
         >
           <CameraIcon aria-hidden="true" />
-          Take a photo
+          {t("Take a photo")}
         </Button>
         <Button variant="outline" onClick={() => inputRef.current?.click()}>
           <ImageIcon aria-hidden="true" />
-          Choose a picture
+          {t("Choose a picture")}
         </Button>
         <Button
           variant="outline"
@@ -250,7 +259,7 @@ function PhotoFields({
             onChange({ missingPhotoReason: "" });
           })}
         >
-          No photo
+          {t("No photo")}
         </Button>
       </div>
     );
@@ -265,10 +274,10 @@ function PhotoFields({
     >
       <div>
         <p id={titleId} className="font-semibold">
-          Photo of the customer&apos;s screen
+          {t("Photo of the customer's screen")}
         </p>
         <FieldDescription id={hintId} className="mt-1 text-base">
-          Check the amount, the shop&apos;s name and the time on it.
+          {t("Check the amount, the shop's name and the time on it.")}
         </FieldDescription>
       </div>
       {content()}
@@ -276,7 +285,7 @@ function PhotoFields({
         ref={inputRef}
         type="file"
         accept="image/*"
-        aria-label="Picture from this device"
+        aria-label={t("Picture from this device")}
         hidden
         onChange={({ target }) => {
           const [file] = target.files ?? [];
@@ -333,7 +342,7 @@ function PhotoPreview({
         disabled={isLocked}
         {...singlePress(onDiscard)}
       >
-        Use another photo
+        {t("Use another photo")}
       </Button>
     </div>
   );

@@ -3,6 +3,7 @@ import { Choice } from "@/components/forms/choice";
 import { choiceSchema } from "@/components/forms/choice-schema";
 import { FormFrame, type FormFrameProps } from "@/components/forms/form-frame";
 import { useAppForm } from "@/lib/hooks/forms";
+import { t, textKey } from "@/lib/i18n";
 import type {
   Ticket,
   TicketCheckResult,
@@ -20,15 +21,18 @@ function getOptions({ payment, holds, totalIdr }: Ticket): CheckOption[] {
     {
       value: "as_recorded",
       label: payment
-        ? "The laundry is still here"
-        : "The laundry is still here, and hasn't been paid",
+        ? t("The laundry is still here")
+        : t("The laundry is still here, and hasn't been paid"),
     },
     ...(payment
       ? []
       : [
           {
             value: "paid" as const,
-            label: `The laundry is still here, and the customer has paid ${total}`,
+            label: t(
+              "The laundry is still here, and the customer has paid {total}",
+              { total },
+            ),
           },
         ]),
     ...(isOnHold
@@ -37,8 +41,11 @@ function getOptions({ payment, holds, totalIdr }: Ticket): CheckOption[] {
           {
             value: "handed_over" as const,
             label: payment
-              ? "The customer has the laundry already"
-              : `The customer has the laundry already, and has paid ${total}`,
+              ? t("The customer has the laundry already")
+              : t(
+                  "The customer has the laundry already, and has paid {total}",
+                  { total },
+                ),
           },
         ]),
   ];
@@ -48,7 +55,7 @@ const createCheckSchema = (options: CheckOption[]) =>
   z.object({
     result: choiceSchema(
       options.map(({ value }) => value),
-      "Choose what you found out",
+      textKey("Choose what you found out"),
     ),
   });
 
@@ -75,8 +82,8 @@ export function CheckForm({ ticket, onSubmit, ...frame }: CheckFormProps) {
 
   return (
     <FormFrame
-      title="Check this order"
-      submitLabel="Save the check"
+      title={t("Check this order")}
+      submitLabel={t("Save the check")}
       onSubmit={() => void form.handleSubmit()}
       {...frame}
     >
@@ -85,8 +92,10 @@ export function CheckForm({ ticket, onSubmit, ...frame }: CheckFormProps) {
           <Choice
             startsFocused
             name="check-result"
-            legend="What did you find out?"
-            hint="Look for the bag, the paper ticket and the money before you choose. This can't be undone."
+            legend={t("What did you find out?")}
+            hint={t(
+              "Look for the bag, the paper ticket and the money before you choose. This can't be undone.",
+            )}
             value={field.state.value}
             options={options}
             errors={field.state.meta.errors}
@@ -96,19 +105,22 @@ export function CheckForm({ ticket, onSubmit, ...frame }: CheckFormProps) {
       </form.Field>
       {isOnHold ? (
         <p>
-          If the customer has the laundry already, cancel and settle the hold
-          below first.
+          {t(
+            "If the customer has the laundry already, cancel and settle the hold below first.",
+          )}
         </p>
       ) : (
         <p>
-          If it was put on hold since the backup, cancel and put it on hold
-          again first.
+          {t(
+            "If it was put on hold since the backup, cancel and put it on hold again first.",
+          )}
         </p>
       )}
       {ticket.payment ? null : (
         <p>
-          If it was corrected or cancelled since the backup, choose the first
-          answer, then correct or cancel it again.
+          {t(
+            "If it was corrected or cancelled since the backup, choose the first answer, then correct or cancel it again.",
+          )}
         </p>
       )}
     </FormFrame>

@@ -3,9 +3,11 @@ import { Link } from "@tanstack/react-router";
 import { ChevronDownIcon, MenuIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
+import { LanguageChoice } from "@/components/brand/language-choice";
 import { TicketSearchForm } from "@/components/tickets/ticket-search-form";
 import { buttonVariants } from "@/components/ui/button";
 import { useTicketSearch } from "@/lib/hooks/use-ticket-search";
+import { t, type Language } from "@/lib/i18n";
 import { shopDetailsQueryOptions } from "@/lib/services/api/shop-details/shop-details.queries";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { cn } from "@/lib/utils/cn";
@@ -23,6 +25,8 @@ type ShopHeaderProps = {
   isOpening: boolean;
   isSigningOut: boolean;
   onSignOut: () => void;
+  isChangingLanguage: boolean;
+  onChooseLanguage: (language: Language) => void;
   /** Whether phones show the search field, which only fits above a list. */
   hasSearchRow: boolean;
 };
@@ -32,6 +36,8 @@ export function ShopHeader({
   isOpening,
   isSigningOut,
   onSignOut,
+  isChangingLanguage,
+  onChooseLanguage,
   hasSearchRow,
 }: ShopHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -41,22 +47,37 @@ export function ShopHeader({
   const isCounterStaff = isAtShop && session.roles.includes("counter");
   const isOwner = session?.roles.includes("owner") === true;
 
+  /** A phone's menu would cover the warning that something failed. */
+  function closeMenu() {
+    if (isMenuOpen) {
+      setIsMenuOpen(false);
+      menuButtonRef.current?.focus();
+    }
+  }
+
+  const languageChoice = isOpening ? null : (
+    <LanguageChoice
+      isCompact={!isOwner}
+      isLocked={isChangingLanguage}
+      className={cn("my-4 lg:my-0", isOwner && "lg:my-1")}
+      onChoose={(language) => {
+        closeMenu();
+        onChooseLanguage(language);
+      }}
+    />
+  );
+
   const signOut = (
     <button
       type="button"
       className={cn(MENU_ITEM, "disabled:opacity-60", isOwner && "lg:py-1")}
       disabled={isSigningOut}
       onClick={() => {
-        // A phone's menu would cover the warning that this failed.
-        if (isMenuOpen) {
-          setIsMenuOpen(false);
-          menuButtonRef.current?.focus();
-        }
-
+        closeMenu();
         onSignOut();
       }}
     >
-      {isSigningOut ? "Signing out…" : "Sign out"}
+      {isSigningOut ? t("Signing out…") : t("Sign out")}
     </button>
   );
 
@@ -72,7 +93,7 @@ export function ShopHeader({
     >
       <Link
         to={isAtShop && !isCounterStaff ? "/tickets" : "/"}
-        aria-label="Laundy, start page"
+        aria-label={t("Laundy, start page")}
         className={cn(FOCUS, "rounded-sm py-2.5 lg:py-0")}
       >
         <Logo className={cn("h-10 lg:h-11.5", isOpening && "invisible")} />
@@ -94,7 +115,7 @@ export function ShopHeader({
         )}
         onClick={() => setIsMenuOpen(!isMenuOpen)}
       >
-        {isMenuOpen ? "Close" : "Menu"}
+        {isMenuOpen ? t("Close") : t("Menu")}
         {isMenuOpen ? (
           <XIcon aria-hidden="true" className="size-5" />
         ) : (
@@ -115,7 +136,7 @@ export function ShopHeader({
           />
           {isCounterStaff ? (
             <Link to="/" className={cn(buttonVariants(), "lg:hidden")}>
-              New ticket
+              {t("New ticket")}
             </Link>
           ) : null}
         </div>
@@ -133,7 +154,7 @@ export function ShopHeader({
           <>
             <MenuLabel>{session.shop.name}</MenuLabel>
             <nav
-              aria-label="Pages"
+              aria-label={t("Pages")}
               className="flex flex-col lg:flex-row lg:items-center lg:gap-4 xl:gap-6"
               onClick={() => setIsMenuOpen(false)}
             >
@@ -141,14 +162,14 @@ export function ShopHeader({
                 <TicketsLink membershipId={session.membershipId} />
               ) : null}
               {session.context === "remote" ? (
-                <PageLink to="/">Overview</PageLink>
+                <PageLink to="/">{t("Overview")}</PageLink>
               ) : null}
               {isOwner ? (
                 <>
-                  <PageLink to="/payments">Payments</PageLink>
-                  <PageLink to="/prices">Prices</PageLink>
-                  <PageLink to="/staff">Staff</PageLink>
-                  <PageLink to="/computers">Computers</PageLink>
+                  <PageLink to="/payments">{t("Payments")}</PageLink>
+                  <PageLink to="/prices">{t("Prices")}</PageLink>
+                  <PageLink to="/staff">{t("Staff")}</PageLink>
+                  <PageLink to="/computers">{t("Computers")}</PageLink>
                 </>
               ) : null}
               {isCounterStaff ? (
@@ -159,7 +180,7 @@ export function ShopHeader({
                     "lg:h-11 lg:rounded-full lg:border-0 lg:bg-primary lg:px-5 lg:pt-0 lg:font-semibold lg:text-primary-foreground lg:hover:bg-primary-light",
                   )}
                 >
-                  New ticket
+                  {t("New ticket")}
                 </Link>
               ) : null}
             </nav>
@@ -168,6 +189,7 @@ export function ShopHeader({
 
         {session && isOwner ? (
           <AccountMenu session={session} onChoose={() => setIsMenuOpen(false)}>
+            {languageChoice}
             {signOut}
           </AccountMenu>
         ) : (
@@ -177,6 +199,7 @@ export function ShopHeader({
                 {session.staffName}
               </p>
             ) : null}
+            {languageChoice}
             {signOut}
           </div>
         )}
@@ -220,7 +243,7 @@ function TicketsLink({ membershipId }: { membershipId: string }) {
       className={cn(MENU_ITEM, CURRENT_PAGE)}
       onClick={() => setText(null)}
     >
-      Tickets
+      {t("Tickets")}
     </Link>
   );
 }
@@ -228,7 +251,7 @@ function TicketsLink({ membershipId }: { membershipId: string }) {
 type AccountMenuProps = {
   session: ShopSession;
   onChoose: () => void;
-  /** The button to sign out. */
+  /** The language, and the button to sign out. */
   children: ReactNode;
 };
 
@@ -271,7 +294,7 @@ function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
         }
       }}
     >
-      <MenuLabel>{session.staffName}, owner</MenuLabel>
+      <MenuLabel>{t("{name}, owner", { name: session.staffName })}</MenuLabel>
       <button
         ref={buttonRef}
         type="button"
@@ -289,13 +312,13 @@ function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
       <div
         id="account-menu"
         className={cn(
-          "lg:absolute lg:top-full lg:right-0 lg:w-58 lg:flex-col lg:gap-3 lg:rounded-lg lg:border-[1.5px] lg:border-input lg:bg-card lg:px-6 lg:py-5",
+          "lg:absolute lg:top-full lg:right-0 lg:w-max lg:max-w-80 lg:min-w-58 lg:flex-col lg:gap-3 lg:rounded-lg lg:border-[1.5px] lg:border-input lg:bg-card lg:px-6 lg:py-5",
           isOpen ? "lg:flex" : "lg:hidden",
         )}
       >
         <div className="hidden border-b pb-3 lg:block">
           <p className="text-lg font-bold break-words">{session.staffName}</p>
-          <p className="text-sm text-muted-foreground">Owner</p>
+          <p className="text-sm text-muted-foreground">{t("Owner")}</p>
         </div>
         <Link
           to="/two-step"
@@ -306,8 +329,8 @@ function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
           }}
         >
           {session.secondFactor
-            ? "Two-step sign-in"
-            : "Set up two-step sign-in"}
+            ? t("Two-step sign-in")
+            : t("Set up two-step sign-in")}
         </Link>
         <Link
           to="/shop-details"
@@ -317,7 +340,9 @@ function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
             onChoose();
           }}
         >
-          {details?.data.version === 0 ? "Set up shop details" : "Shop details"}
+          {details?.data.version === 0
+            ? t("Set up shop details")
+            : t("Shop details")}
         </Link>
         <Link
           to="/whatsapp"
@@ -327,7 +352,7 @@ function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
             onChoose();
           }}
         >
-          WhatsApp messages
+          {t("WhatsApp messages")}
         </Link>
         {children}
       </div>

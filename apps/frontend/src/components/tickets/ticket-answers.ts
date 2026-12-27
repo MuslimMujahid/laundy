@@ -1,4 +1,5 @@
 import { describeMethod } from "@/components/payments/payment-labels";
+import { t } from "@/lib/i18n";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { formatRupiah } from "@/lib/utils/pricing";
 import { describePast } from "@/lib/utils/shop-time";
@@ -33,21 +34,17 @@ type AnswerContext = {
   doubts: TicketDoubts;
 };
 
-const READY = "Ready?";
-const PAID = "Paid?";
-const HAND_OVER = "Hand over?";
-
 const unknown = (question: string, detail: string): Answer => ({
   question,
   result: "unknown",
-  answer: "Not known yet",
+  answer: t("Not known yet"),
   detail,
 });
 
 const wait = (detail: string): Answer => ({
-  question: HAND_OVER,
+  question: t("Hand over?"),
   result: "no",
-  answer: "No, wait",
+  answer: t("No, wait"),
   detail,
 });
 
@@ -57,10 +54,11 @@ function describeRecord(
   record: { actionId: string; staffName: string },
   at: string,
   now: number,
+  describe: (record: string) => string,
 ): string {
   return checks.some(({ actionId }) => actionId === record.actionId)
-    ? `Recorded by ${record.staffName}'s check`
-    : `${record.staffName} ${describePast(at, timeZone, now)}`;
+    ? t("Recorded by {name}'s check", { name: record.staffName })
+    : describe(`${record.staffName} ${describePast(at, timeZone, now)}`);
 }
 
 function isReady(ticket: Ticket, { doubts }: AnswerContext): Answer {
@@ -72,34 +70,38 @@ function isReady(ticket: Ticket, { doubts }: AnswerContext): Answer {
 
   if (recovery) {
     return unknown(
-      READY,
-      left.length > 0 ? "Not done in the backup" : "Done in the backup",
+      t("Ready?"),
+      left.length > 0 ? t("Not done in the backup") : t("Done in the backup"),
     );
   }
 
   if (left.length > 0) {
     return {
-      question: READY,
+      question: t("Ready?"),
       result: "not-yet",
-      answer: "Not yet",
-      detail: `${left.length} of ${lines.length} left: ${left.join(", ")}`,
+      answer: t("Not yet"),
+      detail: t("{count} of {total} left: {services}", {
+        count: left.length,
+        total: lines.length,
+        services: left.join(", "),
+      }),
     };
   }
 
   if (doubts.line) {
-    return unknown(READY, "Check the last change first");
+    return unknown(t("Ready?"), t("Check the last change first"));
   }
 
   const done = {
-    1: "The service is done",
-    2: "Both services are done",
+    1: t("The service is done"),
+    2: t("Both services are done"),
   }[lines.length];
 
   return {
-    question: READY,
+    question: t("Ready?"),
     result: "yes",
-    answer: "Yes",
-    detail: done ?? `All ${lines.length} services are done`,
+    answer: t("Yes"),
+    detail: done ?? t("All {count} services are done", { count: lines.length }),
   };
 }
 
@@ -107,38 +109,45 @@ function isPaid(ticket: Ticket, { now, doubts }: AnswerContext): Answer {
   const { payment, recovery, totalIdr } = ticket;
 
   if (payment) {
-    const record = describeRecord(ticket, payment, payment.recordedAt, now);
-
     return {
-      question: PAID,
+      question: t("Paid?"),
       result: "yes",
-      answer: "Yes",
-      detail: record.startsWith("Recorded")
-        ? record
-        : `${formatRupiah(payment.amountIdr)}${describeMethod(payment.method)} to ${record}`,
+      answer: t("Yes"),
+      detail: describeRecord(
+        ticket,
+        payment,
+        payment.recordedAt,
+        now,
+        (record) =>
+          t("{amount}{how} to {record}", {
+            amount: formatRupiah(payment.amountIdr),
+            how: describeMethod(payment.method),
+            record,
+          }),
+      ),
     };
   }
 
   if (recovery) {
-    return unknown(PAID, "Not paid in the backup");
+    return unknown(t("Paid?"), t("Not paid in the backup"));
   }
 
   if (doubts.payment) {
-    return unknown(PAID, "Check before asking again");
+    return unknown(t("Paid?"), t("Check before asking again"));
   }
 
   if (doubts.order) {
     return {
-      ...unknown(PAID, "Check before taking money"),
-      answer: "Total not known",
+      ...unknown(t("Paid?"), t("Check before taking money")),
+      answer: t("Total not known"),
     };
   }
 
   return {
-    question: PAID,
+    question: t("Paid?"),
     result: "not-yet",
-    answer: "Not yet",
-    detail: `${formatRupiah(totalIdr)} to pay`,
+    answer: t("Not yet"),
+    detail: t("{amount} to pay", { amount: formatRupiah(totalIdr) }),
   };
 }
 
@@ -149,55 +158,58 @@ function canHandOver(
   const { collection, recovery, holds, lines, payment } = ticket;
 
   if (collection && !doubts.isCollectedByOthers) {
-    const record = describeRecord(
-      ticket,
-      collection,
-      collection.collectedAt,
-      now,
-    );
-
     return {
-      question: "Collected?",
+      question: t("Collected?"),
       result: "yes",
-      answer: "Yes",
-      detail: record.startsWith("Recorded") ? record : `Confirmed by ${record}`,
+      answer: t("Yes"),
+      detail: describeRecord(
+        ticket,
+        collection,
+        collection.collectedAt,
+        now,
+        (record) => t("Confirmed by {record}", { record }),
+      ),
     };
   }
 
   if (doubts.isCollectedByOthers) {
     return {
-      question: HAND_OVER,
+      question: t("Hand over?"),
       result: "no",
-      answer: "No",
+      answer: t("No"),
       detail: collection
-        ? `Collected already, ${describePast(collection.collectedAt, ticket.timeZone, now)}`
-        : "Collected already",
+        ? t("Collected already, {time}", {
+            time: describePast(collection.collectedAt, ticket.timeZone, now),
+          })
+        : t("Collected already"),
     };
   }
 
   if (recovery) {
-    return wait("An owner has to check it first");
+    return wait(t("An owner has to check it first"));
   }
 
   if (doubts.collection) {
-    return unknown(HAND_OVER, "Don't hand it over yet");
+    return unknown(t("Hand over?"), t("Don't hand it over yet"));
   }
 
   if (holds.some(({ resolution }) => !resolution)) {
     return {
-      question: HAND_OVER,
+      question: t("Hand over?"),
       result: "no",
-      answer: "No, on hold",
-      detail: canSettle ? "Settle it below" : "The owner has to settle it",
+      answer: t("No, on hold"),
+      detail: canSettle
+        ? t("Settle it below")
+        : t("The owner has to settle it"),
     };
   }
 
   if (doubts.hold) {
-    return unknown(HAND_OVER, "Check the hold first");
+    return unknown(t("Hand over?"), t("Check the hold first"));
   }
 
   if (doubts.order || doubts.line) {
-    return wait("Check the last change first");
+    return wait(t("Check the last change first"));
   }
 
   const [left, ...others] = lines.filter(
@@ -207,25 +219,27 @@ function canHandOver(
   if (left) {
     return wait(
       others.length > 0
-        ? "Finish the services first"
-        : `Finish the ${left.label} first`,
+        ? t("Finish the services first")
+        : t("Finish the {service} first", { service: left.label }),
     );
   }
 
   if (!payment) {
     return wait(
-      doubts.payment ? "Check the payment first" : "Take the payment first",
+      doubts.payment
+        ? t("Check the payment first")
+        : t("Take the payment first"),
     );
   }
 
   return doubts.isOnline
     ? {
-        question: HAND_OVER,
+        question: t("Hand over?"),
         result: "yes",
-        answer: "Yes",
-        detail: "Compare the number first",
+        answer: t("Yes"),
+        detail: t("Compare the number first"),
       }
-    : wait("Wait for the connection first");
+    : wait(t("Wait for the connection first"));
 }
 
 /** Whether an order can go home, in three answers. */

@@ -9,7 +9,13 @@ import { Button } from "@/components/ui/button";
 import { useIdleSignOut } from "@/lib/hooks/use-idle-sign-out";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { useLeaveShop } from "@/lib/hooks/use-leave-shop";
-import { getErrorStatus, toApiError } from "@/lib/services/api/api";
+import { useStaffLanguage } from "@/lib/hooks/use-staff-language";
+import { t, useLanguage } from "@/lib/i18n";
+import {
+  getErrorStatus,
+  isOutcomeUnknown,
+  toApiError,
+} from "@/lib/services/api/api";
 import { useSignOut } from "@/lib/services/api/auth/auth.queries";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { shopSessionQueryOptions } from "@/lib/services/api/shop/shop.queries";
@@ -52,6 +58,11 @@ export function ShopLayout({
 
   const isRefused = refusal !== null;
   const session = isRefused ? undefined : sessionQuery.data?.data;
+  const language = useStaffLanguage(session);
+
+  // Everything below is rendered again in the other language.
+  useLanguage();
+
   const isOpening = sessionQuery.isPending && !isRefused;
 
   // Off while leaving, or it would report that someone is still here.
@@ -88,7 +99,7 @@ export function ShopLayout({
 
   // Renders nothing from the shop until the sign-in page has loaded.
   if (isLeaving) {
-    return <main className="p-6">Signed out.</main>;
+    return <main className="p-6">{t("Signed out.")}</main>;
   }
 
   return (
@@ -99,14 +110,28 @@ export function ShopLayout({
         hasSearchRow={hasSearchRow}
         isSigningOut={signOut.isPending}
         onSignOut={endSession}
+        isChangingLanguage={language.isChanging}
+        onChooseLanguage={language.choose}
       />
       <main className="flex flex-1 flex-col">
         {signOut.isError ? (
           <Alert variant="destructive" className="rounded-none pt-9">
-            <AlertTitle>You may still be signed in</AlertTitle>
+            <AlertTitle>{t("You may still be signed in")}</AlertTitle>
             <AlertDescription>
-              The sign-out wasn&apos;t confirmed. Check the connection, then try
-              again before leaving this computer.
+              {t(
+                "The sign-out wasn't confirmed. Check the connection, then try again before leaving this computer.",
+              )}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {language.failure ? (
+          <Alert variant="destructive" className="rounded-none pt-9">
+            <AlertTitle>{t("The language wasn't changed")}</AlertTitle>
+            <AlertDescription>
+              {isOutcomeUnknown(language.failure)
+                ? t("Check the connection, then try again.")
+                : toApiError(language.failure, t("Please try again")).message}
             </AlertDescription>
           </Alert>
         ) : null}
@@ -122,16 +147,19 @@ export function ShopLayout({
         {sessionQuery.isError && !session && !isRefused ? (
           <Page>
             <Alert variant="destructive">
-              <AlertTitle>Couldn&apos;t open the shop</AlertTitle>
+              <AlertTitle>{t("Couldn't open the shop")}</AlertTitle>
               <AlertDescription className="flex flex-col items-start gap-3">
                 <p>
-                  {toApiError(sessionQuery.error, "Please try again").message}
+                  {
+                    toApiError(sessionQuery.error, t("Please try again"))
+                      .message
+                  }
                 </p>
                 <Button
                   variant="outline"
                   onClick={() => void sessionQuery.refetch()}
                 >
-                  Try again
+                  {t("Try again")}
                 </Button>
               </AlertDescription>
             </Alert>
@@ -140,7 +168,9 @@ export function ShopLayout({
 
         {isOpening ? (
           <Loading isWholePage>
-            {isOnline ? "Loading…" : "Disconnected. Waiting for the network…"}
+            {isOnline
+              ? t("Loading…")
+              : t("Disconnected. Waiting for the network…")}
           </Loading>
         ) : null}
       </main>
@@ -149,10 +179,11 @@ export function ShopLayout({
           variant="destructive"
           className="fixed inset-x-4 bottom-4 z-30 mx-auto w-auto max-w-155 border-[1.5px] border-destructive shadow-lg"
         >
-          <AlertTitle>You will be signed out in a minute</AlertTitle>
+          <AlertTitle>{t("You will be signed out in a minute")}</AlertTitle>
           <AlertDescription>
-            Nobody has used this computer for a while. Press any key or click to
-            stay signed in. Otherwise, what isn&apos;t saved is lost.
+            {t(
+              "Nobody has used this computer for a while. Press any key or click to stay signed in. Otherwise, what isn't saved is lost.",
+            )}
           </AlertDescription>
         </Alert>
       ) : null}

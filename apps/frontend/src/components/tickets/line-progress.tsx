@@ -7,6 +7,7 @@ import {
 import type { ReactNode } from "react";
 import { singlePress } from "@/components/forms/single-press";
 import { Button } from "@/components/ui/button";
+import { t } from "@/lib/i18n";
 import type {
   LineChangeRequest,
   LineProgress as Progress,
@@ -37,9 +38,9 @@ type LineProgressProps = {
 };
 
 const NEXT_STEPS = {
-  received: { change: "start", action: "Start" },
-  in_progress: { change: "finish", action: "Finish" },
-  ready: { change: "reopen", action: "Reopen" },
+  received: { change: "start", action: () => t("Start") },
+  in_progress: { change: "finish", action: () => t("Finish") },
+  ready: { change: "reopen", action: () => t("Reopen") },
 } as const;
 
 const STATUS_STYLES: Record<Progress, { icon: LucideIcon; color: string }> = {
@@ -71,8 +72,10 @@ export function LineProgress({
       >
         <p className="font-semibold break-words">{label}</p>{" "}
         <p className="col-start-1 row-start-2 text-sm text-muted-foreground @2xl:col-start-auto @2xl:row-start-auto @2xl:text-base">
-          {formatQuantity(line.quantity, unit)} at{" "}
-          {formatRupiah(line.unitPriceIdr)}{" "}
+          {t("{quantity} at {price}", {
+            quantity: formatQuantity(line.quantity, unit),
+            price: formatRupiah(line.unitPriceIdr),
+          })}{" "}
         </p>
         <p
           className={cn(
@@ -84,7 +87,7 @@ export function LineProgress({
             aria-hidden="true"
             className="size-4 shrink-0 stroke-[2.5] @2xl:size-5"
           />
-          {PROGRESS_LABELS[progress]}{" "}
+          {PROGRESS_LABELS[progress]()}{" "}
         </p>
         <p className="col-start-2 row-start-1 justify-self-end font-semibold tabular-nums @2xl:col-start-4">
           {formatRupiah(line.amountIdr)}
@@ -98,7 +101,7 @@ export function LineProgress({
             focusableWhenDisabled
             data-next-focus
             disabled={blockedReasonId !== null}
-            aria-label={`${action} ${label}`}
+            aria-label={`${action()} ${label}`}
             aria-describedby={blockedReasonId ?? undefined}
             {...singlePress(() => {
               if (change === "reopen") {
@@ -108,7 +111,7 @@ export function LineProgress({
               }
             })}
           >
-            {action}
+            {action()}
           </Button>
         ) : null}
       </div>

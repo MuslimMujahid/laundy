@@ -1,3 +1,4 @@
+import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Loading } from "@/components/brand/loading";
 import { LoadFailure } from "@/components/shop/load-failure";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useNow } from "@/lib/hooks/use-now";
 import { useOverview } from "@/lib/hooks/use-overview";
+import { t } from "@/lib/i18n";
 import type { OverviewTicket } from "@/lib/services/api/overview/overview.api";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { elapsedBetween } from "@/lib/utils/moment";
@@ -44,9 +46,16 @@ export function Overview({
   const isOverdueCertain = !isStale && reading?.unverified.total === 0;
 
   // The route shows two pages, and only knows the title of the other one.
+  const title = `${t("Overview")} · Laundy`;
+
+  const routeTitle = useRouterState({
+    select: ({ matches }) =>
+      matches.at(-1)?.meta?.find((tag) => tag && "title" in tag)?.title,
+  });
+
   useEffect(() => {
-    document.title = "Overview · Laundy";
-  }, []);
+    document.title = title;
+  }, [title, routeTitle]);
 
   async function refresh() {
     setIsRefreshing(true);
@@ -68,7 +77,7 @@ export function Overview({
       : formatShopTime(instant, timeZone);
 
   const describeDue = ({ promisedAt }: OverviewTicket) =>
-    `Due ${describeTime(promisedAt)}`;
+    t("Due {time}", { time: describeTime(promisedAt) });
 
   const refreshButton = (
     <Button
@@ -78,7 +87,7 @@ export function Overview({
       disabled={isRefreshing}
       onClick={() => void refresh()}
     >
-      {isRefreshing ? "Refreshing…" : "Refresh now"}
+      {isRefreshing ? t("Refreshing…") : t("Refresh now")}
     </Button>
   );
 
@@ -95,11 +104,13 @@ export function Overview({
         <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2">
           <div className="flex flex-1 flex-wrap items-center justify-between gap-x-5 gap-y-1">
             <h1 id="overview-title" className="text-2xl font-bold lg:text-3xl">
-              Overview
+              {t("Overview")}
             </h1>
             {snapshot ? (
               <p className="basis-full text-muted-foreground sm:basis-auto">
-                Checked {formatShopTime(snapshot.data.takenAt, timeZone)}
+                {t("Checked {time}", {
+                  time: formatShopTime(snapshot.data.takenAt, timeZone),
+                })}
               </p>
             ) : null}
           </div>
@@ -118,24 +129,27 @@ export function Overview({
 
         {shop.operatingMode === "web" ? null : (
           <Alert role="note">
-            <AlertTitle>Work on phones may be missing</AlertTitle>
+            <AlertTitle>{t("Work on phones may be missing")}</AlertTitle>
             <AlertDescription>
-              Phones in the shop can work without the internet. What they
-              haven&apos;t sent yet isn&apos;t in these lists.
+              {t(
+                "Phones in the shop can work without the internet. What they haven't sent yet isn't in these lists.",
+              )}
             </AlertDescription>
           </Alert>
         )}
 
         {hasFailed && !snapshot ? (
           <LoadFailure
-            title={isRefusal ? "Couldn't load the lists" : "No data yet"}
+            title={isRefusal ? t("Couldn't load the lists") : t("No data yet")}
             error={query.error ?? query.failureReason}
             isRetrying={query.isFetching}
             onRetry={() => void query.refetch()}
           />
         ) : null}
 
-        {!snapshot && !hasFailed ? <Loading>Loading the lists…</Loading> : null}
+        {!snapshot && !hasFailed ? (
+          <Loading>{t("Loading the lists…")}</Loading>
+        ) : null}
 
         {reading ? (
           <div
@@ -147,45 +161,47 @@ export function Overview({
             )}
           >
             <OverviewTickets
-              title="Overdue"
+              title={t("Overdue")}
               list={reading.overdue}
               empty={
                 isOverdueCertain
-                  ? "No overdue tickets"
-                  : "No overdue tickets at the last check"
+                  ? t("No overdue tickets")
+                  : t("No overdue tickets at the last check")
               }
               isUrgent
               now={serverNow}
               // It may have been finished since then.
               describeTime={({ promisedAt }) =>
                 isStale
-                  ? "Late at the last check"
+                  ? t("Late at the last check")
                   : describeLateness(serverNow - Date.parse(promisedAt))
               }
             />
             {reading.unverified.total > 0 ? (
               <OverviewTickets
-                title="Not verified"
-                description="Their time has passed since the last check. They may have been finished in time."
+                title={t("Not verified")}
+                description={t(
+                  "Their time has passed since the last check. They may have been finished in time.",
+                )}
                 list={reading.unverified}
                 now={serverNow}
                 describeTime={describeDue}
               />
             ) : null}
             <OverviewTickets
-              title="Not due yet"
+              title={t("Not due yet")}
               list={reading.notDue}
-              empty="Nothing else is unfinished"
+              empty={t("Nothing else is unfinished")}
               now={serverNow}
               describeTime={describeDue}
             />
             <OverviewTickets
-              title="Awaiting collection"
+              title={t("Awaiting collection")}
               list={reading.awaitingCollection}
-              empty="No tickets awaiting collection"
+              empty={t("No tickets awaiting collection")}
               now={serverNow}
               describeTime={({ readyAt }) =>
-                readyAt && `Since ${describeTime(readyAt)}`
+                readyAt && t("Since {time}", { time: describeTime(readyAt) })
               }
             />
           </div>

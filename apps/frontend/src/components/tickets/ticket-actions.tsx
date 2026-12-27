@@ -1,15 +1,16 @@
 import { singlePress } from "@/components/forms/single-press";
 import { PaperButton, usePaperPrint } from "@/components/nota/print-papers";
 import { Button } from "@/components/ui/button";
+import { t } from "@/lib/i18n";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import type { OrderForm, OrderWork } from "./ticket-corrections";
 import { NEW_HOLD, type HoldWork } from "./ticket-holds";
 
 const BLOCKED_REASON_ID = "ticket-actions-blocked-reason";
 
-const ORDER_ACTIONS: { form: OrderForm; label: string }[] = [
-  { form: "correct", label: "Correct this ticket" },
-  { form: "cancel", label: "Cancel this order" },
+const ORDER_ACTIONS: { form: OrderForm; label: () => string }[] = [
+  { form: "correct", label: () => t("Correct this ticket") },
+  { form: "cancel", label: () => t("Cancel this order") },
 ];
 
 type TicketActionsProps = {
@@ -41,7 +42,7 @@ export function TicketActions({
     (canAdd ? holdWork.blockedReason : null) ??
     (orderActions.length > 0 ? orderWork.blockedReason : null) ??
     (paper.hasPapers && !paper.isOnline
-      ? "Disconnected. Nothing can be printed until the connection is back."
+      ? t("Disconnected. Nothing can be printed until the connection is back.")
       : null);
 
   return (
@@ -52,7 +53,7 @@ export function TicketActions({
           papers={["nota"]}
           aria-describedby={BLOCKED_REASON_ID}
         >
-          Print nota
+          {t("Print nota")}
         </PaperButton>
         {ticket.collection ? null : (
           <PaperButton
@@ -60,7 +61,7 @@ export function TicketActions({
             papers={["bag"]}
             aria-describedby={BLOCKED_REASON_ID}
           >
-            Print bag paper
+            {t("Print bag paper")}
           </PaperButton>
         )}
         {canAdd ? (
@@ -75,7 +76,7 @@ export function TicketActions({
               holdWork.setOpenForm(NEW_HOLD);
             })}
           >
-            {openHolds.length > 0 ? "Add another hold" : "Put on hold"}
+            {openHolds.length > 0 ? t("Add another hold") : t("Put on hold")}
           </Button>
         ) : null}
         {orderActions.map(({ form, label }) => (
@@ -91,7 +92,7 @@ export function TicketActions({
               orderWork.open(form);
             })}
           >
-            {label}
+            {label()}
           </Button>
         ))}
       </div>

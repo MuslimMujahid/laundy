@@ -3,6 +3,7 @@ import { useId, useState, type ReactNode } from "react";
 import { describeMethod } from "@/components/payments/payment-labels";
 import { PaymentPhoto } from "@/components/payments/payment-photo";
 import { Button } from "@/components/ui/button";
+import { rich, t } from "@/lib/i18n";
 import type {
   Correction,
   Payment,
@@ -16,7 +17,7 @@ import {
 } from "@/lib/utils/shop-time";
 import { HOLD_LABELS, PROOF_LABELS } from "./hold-labels";
 import { CHECK_LABELS } from "./check-labels";
-import { CHANGE_LABELS } from "./progress-labels";
+import { describeChange } from "./progress-labels";
 
 /** Says what a payment has instead of a photo, or that this person can't see it. */
 function toPaymentDetails(
@@ -24,10 +25,10 @@ function toPaymentDetails(
   canSeePhoto: boolean,
 ): string[] {
   if (missingPhotoReason !== null) {
-    return [`No photo: ${missingPhotoReason}`];
+    return [t("No photo: {reason}", { reason: missingPhotoReason })];
   }
 
-  return hasPhoto && !canSeePhoto ? ["With a photo"] : [];
+  return hasPhoto && !canSeePhoto ? [t("With a photo")] : [];
 }
 
 type HistoryEntry = {
@@ -45,10 +46,14 @@ function toCorrectionDetails(
   { lines, timeZone }: Ticket,
 ): string[] {
   const values = [
-    ["Customer name", before.customerName, after.customerName],
-    ["Phone", before.customerPhone ?? "none", after.customerPhone ?? "none"],
+    [t("Customer name"), before.customerName, after.customerName],
     [
-      "Promised for",
+      t("Phone"),
+      before.customerPhone ?? t("none"),
+      after.customerPhone ?? t("none"),
+    ],
+    [
+      t("Promised for"),
       formatShopTime(before.promisedAt, timeZone),
       formatShopTime(after.promisedAt, timeZone),
     ],
@@ -62,14 +67,16 @@ function toCorrectionDetails(
         formatQuantity(correction.after.quantity, unit),
       ];
     }),
-    ["Total", formatRupiah(before.totalIdr), formatRupiah(after.totalIdr)],
+    [t("Total"), formatRupiah(before.totalIdr), formatRupiah(after.totalIdr)],
   ];
 
   return [
-    `Reason: ${reason}`,
+    t("Reason: {reason}", { reason }),
     ...values
       .filter(([, from, to]) => from !== to)
-      .map(([name, from, to]) => `${name}: from ${from} to ${to}`),
+      .map(([name = "", from = "", to = ""]) =>
+        t("{name}: from {from} to {to}", { name, from, to }),
+      ),
   ];
 }
 
@@ -86,8 +93,10 @@ function toHistory(ticket: Ticket, canSeePhoto: boolean): HistoryEntry[] {
   const entries = changes.map(
     ({ actionId, lineId, kind, reason, staffName, changedAt }) => ({
       actionId,
-      title: `${CHANGE_LABELS[kind]} ${lines.find(({ id }) => id === lineId)?.label}`,
-      details: reason === null ? [] : [`Reason: ${reason}`],
+      title: describeChange[kind](
+        lines.find(({ id }) => id === lineId)?.label ?? "",
+      ),
+      details: reason === null ? [] : [t("Reason: {reason}", { reason })],
       staffName,
       at: changedAt,
     }),
@@ -96,7 +105,10 @@ function toHistory(ticket: Ticket, canSeePhoto: boolean): HistoryEntry[] {
   if (payment && !isFromCheck(payment)) {
     entries.push({
       actionId: payment.actionId,
-      title: `Paid ${formatRupiah(payment.amountIdr)}${describeMethod(payment.method)}`,
+      title: t("Paid {amount}{how}", {
+        amount: formatRupiah(payment.amountIdr),
+        how: describeMethod(payment.method),
+      }),
       details: toPaymentDetails(payment, canSeePhoto),
       staffName: payment.staffName,
       at: payment.recordedAt,
@@ -106,7 +118,7 @@ function toHistory(ticket: Ticket, canSeePhoto: boolean): HistoryEntry[] {
   if (collection && !isFromCheck(collection)) {
     entries.push({
       actionId: collection.actionId,
-      title: "Collected by the customer",
+      title: t("Collected by the customer"),
       details: [],
       staffName: collection.staffName,
       at: collection.collectedAt,
@@ -116,9 +128,13 @@ function toHistory(ticket: Ticket, canSeePhoto: boolean): HistoryEntry[] {
   for (const { actionId, result, recordsUntil, ...check } of checks) {
     entries.push({
       actionId,
-      title: `Checked after the backup: ${CHECK_LABELS[result]}`,
+      title: t("Checked after the backup: {result}", {
+        result: CHECK_LABELS[result](),
+      }),
       details: [
-        `The records from after ${formatShopTime(recordsUntil, ticket.timeZone)} were lost`,
+        t("The records from after {time} were lost", {
+          time: formatShopTime(recordsUntil, ticket.timeZone),
+        }),
       ],
       staffName: check.staffName,
       at: check.checkedAt,
@@ -128,7 +144,7 @@ function toHistory(ticket: Ticket, canSeePhoto: boolean): HistoryEntry[] {
   for (const correction of ticket.corrections) {
     entries.push({
       actionId: correction.actionId,
-      title: "Corrected",
+      title: t("Corrected"),
       details: toCorrectionDetails(correction, ticket),
       staffName: correction.staffName,
       at: correction.correctedAt,
@@ -138,12 +154,15 @@ function toHistory(ticket: Ticket, canSeePhoto: boolean): HistoryEntry[] {
   if (cancellation) {
     entries.push({
       actionId: cancellation.actionId,
-      title: "Cancelled",
+      title: t("Cancelled"),
       details: [
-        `Reason: ${cancellation.reason}`,
+        t("Reason: {reason}", { reason: cancellation.reason }),
         ...(payment && cancellation.refundMethod
           ? [
-              `Gave back ${formatRupiah(payment.amountIdr)}${describeMethod(cancellation.refundMethod)}`,
+              t("Gave back {amount}{how}", {
+                amount: formatRupiah(payment.amountIdr),
+                how: describeMethod(cancellation.refundMethod),
+              }),
             ]
           : []),
       ],
@@ -155,8 +174,8 @@ function toHistory(ticket: Ticket, canSeePhoto: boolean): HistoryEntry[] {
   for (const { kind, resolution, ...hold } of holds) {
     entries.push({
       actionId: hold.actionId,
-      title: `Put on hold: ${HOLD_LABELS[kind]}`,
-      details: [`Reason: ${hold.reason}`],
+      title: t("Put on hold: {kind}", { kind: HOLD_LABELS[kind]() }),
+      details: [t("Reason: {reason}", { reason: hold.reason })],
       staffName: hold.staffName,
       at: hold.openedAt,
     });
@@ -166,10 +185,12 @@ function toHistory(ticket: Ticket, canSeePhoto: boolean): HistoryEntry[] {
 
       entries.push({
         actionId,
-        title: `Hold settled: ${HOLD_LABELS[kind]}`,
+        title: t("Hold settled: {kind}", { kind: HOLD_LABELS[kind]() }),
         details: [
-          ...(proof ? [`Proof: ${PROOF_LABELS[proof]}`] : []),
-          `Note: ${note}`,
+          ...(proof
+            ? [t("Proof: {proof}", { proof: PROOF_LABELS[proof]() })]
+            : []),
+          t("Note: {note}", { note }),
         ],
         staffName,
         at: resolvedAt,
@@ -206,7 +227,7 @@ export function TicketHistory({
 
   return (
     <section
-      aria-label="History"
+      aria-label={t("History")}
       className="@container flex flex-col gap-4 @2xl:gap-5"
     >
       <div className="flex flex-col gap-3 @2xl:flex-row @2xl:flex-wrap @2xl:items-center @2xl:gap-x-6">
@@ -220,25 +241,28 @@ export function TicketHistory({
             onClick={() => setIsOpen((open) => !open)}
           >
             <span>
-              History{" "}
+              {t("History")}{" "}
               <span className="ml-1 font-normal text-muted-foreground">
                 {last ? (
                   <>
                     {history.length === 1
-                      ? "1 entry"
-                      : `${history.length} entries`}
+                      ? t("1 entry")
+                      : t("{count} entries", { count: history.length })}
                     {isOpen ? null : (
                       <>
-                        , last{" "}
-                        <span className="hidden @2xl:inline">
-                          by {last.staffName}{" "}
-                        </span>
-                        {describePast(last.at, timeZone, now)}
+                        {rich(", last {by}{time}", {
+                          by: (
+                            <span className="hidden @2xl:inline">
+                              {t("by {name}", { name: last.staffName })}{" "}
+                            </span>
+                          ),
+                          time: describePast(last.at, timeZone, now),
+                        })}
                       </>
                     )}
                   </>
                 ) : (
-                  "Nothing since intake"
+                  t("Nothing since intake")
                 )}
               </span>
             </span>
@@ -281,7 +305,7 @@ export function TicketHistory({
             </li>
           ))}
           <li className="flex flex-col gap-1 py-3 @2xl:flex-row @2xl:items-baseline @2xl:justify-between @2xl:gap-6">
-            <p className="font-semibold">Taken in</p>
+            <p className="font-semibold">{t("Taken in")}</p>
             <p className="text-muted-foreground">
               {formatShopTime(intakeAt, timeZone)}
             </p>

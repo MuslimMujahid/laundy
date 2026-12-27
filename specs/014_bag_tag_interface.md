@@ -19,7 +19,7 @@ Names of endpoints and fields below are **proposed**.
   - The same pages on a phone or in a narrow window.
 - Out of scope:
   - Rules for payment, pickup, holds, corrections, access and sessions. They stay as they are.
-  - Another language. Choosing the promise times in the app. Printing tags.
+  - Another language, which [022](022_app_language.md) added later. Choosing the promise times in the app. Printing tags.
 
 ## Data model
 

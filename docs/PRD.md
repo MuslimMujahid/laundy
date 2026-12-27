@@ -196,6 +196,12 @@ Every order has a nota in Indonesian to print or save as a PDF: the shop's name,
 
 **Open.** What the shop's terms should say. The owner writes them, and Laundy suggests nothing, because consumer law limits what a business can exclude.
 
+### LANG-01 · Use the app in English or Indonesian · P1 · Confirmed
+
+Each person chooses the language of the app on the sign-in page or beside their own name, and keeps it on every computer. Until then it is the language of the browser. Customers always get Indonesian: the nota, the bag paper and the WhatsApp messages. See [spec 022](../specs/022_app_language.md).
+
+**Acceptance.** Changing the language keeps what was typed. It never changes an amount, a time, a status or what someone may do.
+
 ### PAY-01 · Record full payment · P0 · Confirmed
 
 Accept full payment at drop-off or collection. Authorised counter staff record Paid through the current authority (§3) after receiving payment outside Laundy. Record Paid or Unpaid. For Paid retain staff identity, device or browser session and time. No deposits, partial balances or gateway integration.

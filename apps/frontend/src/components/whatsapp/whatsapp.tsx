@@ -9,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
+import { t } from "@/lib/i18n";
 import { isRefused, toApiError } from "@/lib/services/api/api";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import type { WhatsappStatus } from "@/lib/services/api/whatsapp/whatsapp.api";
@@ -39,11 +40,11 @@ export function Whatsapp({ session: { membershipId, shop } }: WhatsappProps) {
   const status = isRefused(query.error) ? undefined : query.data?.data;
   const hasFailed = !status && query.errorUpdateCount > 0;
 
-  const busyReason = change.isPending ? "Saving…" : null;
+  const busyReason = change.isPending ? t("Saving…") : null;
 
   const blockedReason = isOnline
     ? busyReason
-    : "Disconnected. Nothing can be changed until the connection is back.";
+    : t("Disconnected. Nothing can be changed until the connection is back.");
 
   const switchTo = (to: "on" | "off") => {
     setOpenPart(null);
@@ -80,7 +81,7 @@ export function Whatsapp({ session: { membershipId, shop } }: WhatsappProps) {
     >
       <Page>
         <h1 id="whatsapp-title" className="text-2xl font-bold lg:text-3xl">
-          WhatsApp messages
+          {t("WhatsApp messages")}
         </h1>
 
         {status && (!isOnline || query.isError) ? (
@@ -92,10 +93,10 @@ export function Whatsapp({ session: { membershipId, shop } }: WhatsappProps) {
 
         {change.isError ? (
           <Alert variant="destructive">
-            <AlertTitle>That didn&apos;t work completely</AlertTitle>
+            <AlertTitle>{t("That didn't work completely")}</AlertTitle>
             <AlertDescription>
-              {toApiError(change.error, "Please try again").message}. Below is
-              how things are now.
+              {toApiError(change.error, t("Please try again")).message}.{" "}
+              {t("Below is how things are now.")}
             </AlertDescription>
           </Alert>
         ) : null}
@@ -106,15 +107,15 @@ export function Whatsapp({ session: { membershipId, shop } }: WhatsappProps) {
 
             {openPart === "stop" ? (
               <ConfirmPanel
-                title="Stop sending messages?"
-                confirmLabel="Yes, stop"
+                title={t("Stop sending messages?")}
+                confirmLabel={t("Yes, stop")}
                 blockedReason={blockedReason}
                 onCancel={() => setOpenPart(null)}
                 onConfirm={() => switchTo("off")}
               >
-                Customers get no more messages, also about orders that are here
-                now. The shop&apos;s number is disconnected, and connecting it
-                again takes a new code.
+                {t(
+                  "Customers get no more messages, also about orders that are here now. The shop's number is disconnected, and connecting it again takes a new code.",
+                )}
               </ConfirmPanel>
             ) : null}
 
@@ -131,23 +132,22 @@ export function Whatsapp({ session: { membershipId, shop } }: WhatsappProps) {
                   <>
                     <div className="flex max-w-prose flex-col gap-3">
                       <p>
-                        Customers who agree get a message when their order is
-                        taken in, one when they have paid, and one when
-                        everything is ready. Messages come from the shop&apos;s
-                        own number.
+                        {t(
+                          "Customers who agree get a message when their order is taken in, one when they have paid, and one when everything is ready. Messages come from the shop's own number.",
+                        )}
                       </p>
                       <p>
-                        <strong>Use a separate number for this.</strong>{" "}
-                        WhatsApp doesn&apos;t support this kind of connection,
-                        and can block a number that uses it. Don&apos;t use the
-                        number that your customers know.
+                        <strong>{t("Use a separate number for this.")}</strong>{" "}
+                        {t(
+                          "WhatsApp doesn't support this kind of connection, and can block a number that uses it. Don't use the number that your customers know.",
+                        )}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-3">
-                      {button("Connect the number", () =>
+                      {button(t("Connect the number"), () =>
                         setOpenPart("connect"),
                       )}
-                      {status.isOn ? askToStop("Stop messages") : null}
+                      {status.isOn ? askToStop(t("Stop messages")) : null}
                     </div>
                   </>
                 ) : null}
@@ -156,16 +156,20 @@ export function Whatsapp({ session: { membershipId, shop } }: WhatsappProps) {
                   <div className="flex flex-wrap gap-3">
                     {status.isOn
                       ? null
-                      : button("Start sending messages", () => switchTo("on"))}
+                      : button(t("Start sending messages"), () =>
+                          switchTo("on"),
+                        )}
                     {askToStop(
-                      status.isOn ? "Stop messages" : "Disconnect the number",
+                      status.isOn
+                        ? t("Stop messages")
+                        : t("Disconnect the number"),
                     )}
                   </div>
                 ) : null}
 
                 {(linkState === "unavailable" || linkState === "not_set_up") &&
                 status.isOn ? (
-                  <div>{askToStop("Stop messages")}</div>
+                  <div>{askToStop(t("Stop messages"))}</div>
                 ) : null}
 
                 {openPart === "connect" && linkState === "unlinked" ? null : (
@@ -186,7 +190,7 @@ export function Whatsapp({ session: { membershipId, shop } }: WhatsappProps) {
 
         {hasFailed || (!status && !isOnline) ? (
           <LoadFailure
-            title="Couldn't load this page"
+            title={t("Couldn't load this page")}
             error={query.error}
             isRetrying={query.isFetching}
             onRetry={() => void query.refetch()}
@@ -194,7 +198,7 @@ export function Whatsapp({ session: { membershipId, shop } }: WhatsappProps) {
         ) : null}
 
         {!status && !hasFailed && isOnline ? (
-          <Loading>Asking WhatsApp…</Loading>
+          <Loading>{t("Asking WhatsApp…")}</Loading>
         ) : null}
       </Page>
     </section>
@@ -205,21 +209,26 @@ export function Whatsapp({ session: { membershipId, shop } }: WhatsappProps) {
 function StatusNotice({ status: { isOn, link } }: { status: WhatsappStatus }) {
   switch (link.state) {
     case "linked": {
-      const number = link.phone ? `+${link.phone}` : "the shop's number";
+      const number = link.phone ? `+${link.phone}` : t("the shop's number");
 
       return isOn ? (
         <Alert role="status" variant="success">
-          <AlertTitle>Customers get messages from {number}</AlertTitle>
+          <AlertTitle>
+            {t("Customers get messages from {number}", { number })}
+          </AlertTitle>
           <AlertDescription>
-            Counter staff ask each customer, and tick a box on the new ticket.
+            {t(
+              "Counter staff ask each customer, and tick a box on the new ticket.",
+            )}
           </AlertDescription>
         </Alert>
       ) : (
         <Alert role="status">
-          <AlertTitle>{number} is connected</AlertTitle>
+          <AlertTitle>{t("{number} is connected", { number })}</AlertTitle>
           <AlertDescription>
-            Nobody gets a message until you start. Check that this is the right
-            number first.
+            {t(
+              "Nobody gets a message until you start. Check that this is the right number first.",
+            )}
           </AlertDescription>
         </Alert>
       );
@@ -228,27 +237,32 @@ function StatusNotice({ status: { isOn, link } }: { status: WhatsappStatus }) {
     case "unlinked":
       return isOn ? (
         <Alert variant="destructive">
-          <AlertTitle>The shop&apos;s number isn&apos;t connected</AlertTitle>
+          <AlertTitle>{t("The shop's number isn't connected")}</AlertTitle>
           <AlertDescription>
-            Messages wait for some hours. Connect the number again to send them.
-            Tickets show which customers weren&apos;t told.
+            {t(
+              "Messages wait for some hours. Connect the number again to send them. Tickets show which customers weren't told.",
+            )}
           </AlertDescription>
         </Alert>
       ) : (
         <Alert role="status">
-          <AlertTitle>Customers get no messages</AlertTitle>
-          <AlertDescription>No number is connected yet.</AlertDescription>
+          <AlertTitle>{t("Customers get no messages")}</AlertTitle>
+          <AlertDescription>
+            {t("No number is connected yet.")}
+          </AlertDescription>
         </Alert>
       );
 
     case "unavailable":
       return (
         <Alert variant="destructive">
-          <AlertTitle>WhatsApp can&apos;t be reached right now</AlertTitle>
+          <AlertTitle>{t("WhatsApp can't be reached right now")}</AlertTitle>
           <AlertDescription>
             {isOn
-              ? "Messages wait for some hours, and are sent once it is back. Tickets show which customers weren't told."
-              : "This page checks again every minute."}
+              ? t(
+                  "Messages wait for some hours, and are sent once it is back. Tickets show which customers weren't told.",
+                )
+              : t("This page checks again every minute.")}
           </AlertDescription>
         </Alert>
       );
@@ -256,10 +270,11 @@ function StatusNotice({ status: { isOn, link } }: { status: WhatsappStatus }) {
     case "not_set_up":
       return (
         <Alert role="status">
-          <AlertTitle>WhatsApp isn&apos;t set up on this server</AlertTitle>
+          <AlertTitle>{t("WhatsApp isn't set up on this server")}</AlertTitle>
           <AlertDescription>
-            Ask whoever runs the server to add it. The README of Laundy says
-            how.
+            {t(
+              "Ask whoever runs the server to add it. The README of Laundy says how.",
+            )}
           </AlertDescription>
         </Alert>
       );
@@ -277,13 +292,13 @@ const withBold = (text: string) =>
 function Examples({ examples }: Pick<WhatsappStatus, "examples">) {
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="text-xl font-bold">What customers read</h2>
+      <h2 className="text-xl font-bold">{t("What customers read")}</h2>
       <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         {(
           [
-            ["When an order is taken in", examples.received],
-            ["When everything is ready", examples.ready],
-            ["When they have paid", examples.paid],
+            [t("When an order is taken in"), examples.received],
+            [t("When everything is ready"), examples.ready],
+            [t("When they have paid"), examples.paid],
           ] as const
         ).map(([title, text]) => (
           <figure key={title} className="soft-card p-4 sm:p-6">

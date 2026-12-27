@@ -1,5 +1,6 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 import { singlePress } from "./single-press";
 
@@ -46,7 +47,7 @@ export function ConfirmPanel({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex flex-col-reverse gap-3 sm:flex-row">
           <Button autoFocus variant="outline" onClick={onCancel}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             variant={confirmVariant}

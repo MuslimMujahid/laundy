@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { t } from "@/lib/i18n";
 import { toApiError } from "@/lib/services/api/api";
 import { whatsappQrQueryOptions } from "@/lib/services/api/whatsapp/whatsapp.queries";
 import { useNow } from "@/lib/hooks/use-now";
@@ -29,7 +30,7 @@ export function ConnectNumber({ membershipId, onStop }: ConnectNumberProps) {
       disabled={query.isFetching}
       onClick={() => void query.refetch()}
     >
-      {query.isFetching ? "Getting a code…" : "Show a new code"}
+      {query.isFetching ? t("Getting a code…") : t("Show a new code")}
     </Button>
   );
 
@@ -39,19 +40,19 @@ export function ConnectNumber({ membershipId, onStop }: ConnectNumberProps) {
         {qr && !isLast && !query.isError ? (
           <img
             src={`data:image/png;base64,${qr.png}`}
-            alt="Code to scan with the shop's phone"
+            alt={t("Code to scan with the shop's phone")}
             className="size-full"
           />
         ) : null}
         {query.isPending ? (
-          <p aria-busy="true">Getting a code from WhatsApp…</p>
+          <p aria-busy="true">{t("Getting a code from WhatsApp…")}</p>
         ) : null}
         {query.data && !qr ? (
-          <p role="status">The number is connected. One moment…</p>
+          <p role="status">{t("The number is connected. One moment…")}</p>
         ) : null}
         {isLast && !query.isError ? (
           <>
-            <p role="status">This code has expired.</p>
+            <p role="status">{t("This code has expired.")}</p>
             {newCode}
           </>
         ) : null}
@@ -61,23 +62,24 @@ export function ConnectNumber({ membershipId, onStop }: ConnectNumberProps) {
       <div className="flex flex-col items-start gap-4">
         {query.isError ? (
           <Alert variant="destructive">
-            <AlertTitle>No code</AlertTitle>
+            <AlertTitle>{t("No code")}</AlertTitle>
             <AlertDescription>
-              {toApiError(query.error, "Please try again").message}
+              {toApiError(query.error, t("Please try again")).message}
             </AlertDescription>
           </Alert>
         ) : null}
         <ol className="flex list-decimal flex-col gap-2 pl-5">
-          <li>Open WhatsApp on the phone with the shop&apos;s number.</li>
-          <li>Go to Linked devices, and tap Link a device.</li>
-          <li>Point the phone at this code.</li>
+          <li>{t("Open WhatsApp on the phone with the shop's number.")}</li>
+          <li>{t("Go to Linked devices, and tap Link a device.")}</li>
+          <li>{t("Point the phone at this code.")}</li>
         </ol>
         <p className="text-muted-foreground">
-          Whoever scans the code connects their own number, so only do this with
-          the shop&apos;s phone. The code changes by itself.
+          {t(
+            "Whoever scans the code connects their own number, so only do this with the shop's phone. The code changes by itself.",
+          )}
         </p>
         <Button variant="outline" onClick={onStop}>
-          Cancel
+          {t("Cancel")}
         </Button>
       </div>
     </div>

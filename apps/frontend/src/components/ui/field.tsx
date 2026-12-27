@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { TriangleAlertIcon } from "lucide-react";
+import { translateMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 
 import { Label } from "@/components/ui/label";
@@ -173,7 +173,7 @@ function FieldError({
 }: React.ComponentProps<"div"> & {
   errors?: Array<{ message?: string } | undefined>;
 }) {
-  const content = useMemo(() => {
+  const getContent = () => {
     if (children) {
       return children;
     }
@@ -187,18 +187,22 @@ function FieldError({
     ];
 
     if (uniqueErrors?.length == 1) {
-      return uniqueErrors[0]?.message;
+      return translateMessage(uniqueErrors[0]?.message ?? "");
     }
 
     return (
       <ul className="ml-4 flex list-disc flex-col gap-1">
         {uniqueErrors.map(
           (error, index) =>
-            error?.message && <li key={index}>{error.message}</li>,
+            error?.message && (
+              <li key={index}>{translateMessage(error.message)}</li>
+            ),
         )}
       </ul>
     );
-  }, [children, errors]);
+  };
+
+  const content = getContent();
 
   if (!content) {
     return null;

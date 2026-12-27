@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { IntakeNotice as Notice } from "@/lib/hooks/use-intake";
+import { rich, t } from "@/lib/i18n";
 
 type IntakeNoticeProps = {
   notice: Notice;
@@ -14,20 +15,22 @@ export function IntakeNotice({ notice, onStartNewTicket }: IntakeNoticeProps) {
     case "not-found":
       return (
         <Alert>
-          <AlertTitle>No save was found</AlertTitle>
+          <AlertTitle>{t("No save was found")}</AlertTitle>
           <AlertDescription>
-            Check the details, then save again. If the first save still arrives,
-            you won&apos;t get a second ticket or a second payment.
+            {t(
+              "Check the details, then save again. If the first save still arrives, you won't get a second ticket or a second payment.",
+            )}
           </AlertDescription>
         </Alert>
       );
     case "rates-changed":
       return (
         <Alert>
-          <AlertTitle>The rates have changed</AlertTitle>
+          <AlertTitle>{t("The rates have changed")}</AlertTitle>
           <AlertDescription>
-            Nothing was saved, not even a payment. Agree the new total with the
-            customer, then confirm it.
+            {t(
+              "Nothing was saved, not even a payment. Agree the new total with the customer, then confirm it.",
+            )}
           </AlertDescription>
         </Alert>
       );
@@ -35,21 +38,25 @@ export function IntakeNotice({ notice, onStartNewTicket }: IntakeNoticeProps) {
       return (
         <Alert variant="destructive">
           <AlertTitle>
-            An earlier save went through as{" "}
-            <Link
-              to="/tickets/$reference"
-              params={{ reference: notice.reference }}
-            >
-              {notice.reference}
-            </Link>
+            {rich("An earlier save went through as {link}", {
+              link: (
+                <Link
+                  to="/tickets/$reference"
+                  params={{ reference: notice.reference }}
+                >
+                  {notice.reference}
+                </Link>
+              ),
+            })}
           </AlertTitle>
           <AlertDescription className="flex flex-col items-start gap-3">
             <p>
-              What you just entered is different and was not saved. Open that
-              ticket to compare. Only continue if this is another order.
+              {t(
+                "What you just entered is different and was not saved. Open that ticket to compare. Only continue if this is another order.",
+              )}
             </p>
             <Button variant="outline" onClick={onStartNewTicket}>
-              This is another order
+              {t("This is another order")}
             </Button>
           </AlertDescription>
         </Alert>
@@ -57,7 +64,7 @@ export function IntakeNotice({ notice, onStartNewTicket }: IntakeNoticeProps) {
     case "refused":
       return (
         <Alert variant="destructive">
-          <AlertTitle>The ticket was not saved</AlertTitle>
+          <AlertTitle>{t("The ticket was not saved")}</AlertTitle>
           <AlertDescription>{notice.message}</AlertDescription>
         </Alert>
       );

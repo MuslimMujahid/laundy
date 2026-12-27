@@ -12,6 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
+import { t } from "@/lib/i18n";
 import { isRefused } from "@/lib/services/api/api";
 import type { DailyPayments } from "@/lib/services/api/payments/payments.api";
 import { dailyPaymentsQueryOptions } from "@/lib/services/api/payments/payments.queries";
@@ -53,11 +54,13 @@ export function Payments({
       <Page className="max-w-360 gap-4 lg:gap-6 lg:py-9">
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
           <h1 id="payments-title" className="text-2xl font-bold lg:text-3xl">
-            Payments
+            {t("Payments")}
           </h1>
           {daily ? (
             <p className="text-muted-foreground">
-              Checked {formatShopTime(daily.takenAt, timeZone)}
+              {t("Checked {time}", {
+                time: formatShopTime(daily.takenAt, timeZone),
+              })}
             </p>
           ) : null}
         </div>
@@ -75,10 +78,11 @@ export function Payments({
 
         {shop.operatingMode === "web" ? null : (
           <Alert role="note">
-            <AlertTitle>Payments on phones may be missing</AlertTitle>
+            <AlertTitle>{t("Payments on phones may be missing")}</AlertTitle>
             <AlertDescription>
-              Phones in the shop can work without the internet. What they
-              haven&apos;t sent yet isn&apos;t in these totals.
+              {t(
+                "Phones in the shop can work without the internet. What they haven't sent yet isn't in these totals.",
+              )}
             </AlertDescription>
           </Alert>
         )}
@@ -94,7 +98,7 @@ export function Payments({
 
         {!daily && (query.isError || !isOnline) ? (
           <LoadFailure
-            title="Couldn't load the payments"
+            title={t("Couldn't load the payments")}
             error={query.error}
             isRetrying={query.isFetching}
             onRetry={() => void query.refetch()}
@@ -102,7 +106,7 @@ export function Payments({
         ) : null}
 
         {!daily && !query.isError && isOnline ? (
-          <Loading>Loading the payments…</Loading>
+          <Loading>{t("Loading the payments…")}</Loading>
         ) : null}
       </Page>
     </section>
@@ -123,7 +127,7 @@ function DayLinks({ shownDay, today }: DayLinksProps) {
 
   return (
     <nav
-      aria-label="Day"
+      aria-label={t("Day")}
       className="flex min-h-11 flex-wrap items-center gap-3"
     >
       <div className="flex max-w-full items-center gap-3">
@@ -131,7 +135,7 @@ function DayLinks({ shownDay, today }: DayLinksProps) {
           <Link
             to="/payments"
             search={{ day: previous.date }}
-            aria-label="Previous day"
+            aria-label={t("Previous day")}
             className={linkClass}
           >
             <ChevronLeftIcon aria-hidden="true" />
@@ -139,7 +143,7 @@ function DayLinks({ shownDay, today }: DayLinksProps) {
         ) : null}
         {shown ? (
           <p aria-live="polite" className="min-w-0 text-lg font-bold">
-            {shown.date === today ? "Today, " : null}
+            {shown.date === today ? `${t("Today")}, ` : null}
             {shown.name}
           </p>
         ) : null}
@@ -148,7 +152,7 @@ function DayLinks({ shownDay, today }: DayLinksProps) {
           <Link
             to="/payments"
             search={{ day: next.date === today ? undefined : next.date }}
-            aria-label="Next day"
+            aria-label={t("Next day")}
             className={linkClass}
           >
             <ChevronRightIcon aria-hidden="true" />
@@ -161,7 +165,7 @@ function DayLinks({ shownDay, today }: DayLinksProps) {
           search={{}}
           className={cn(buttonVariants({ variant: "outline" }))}
         >
-          Today
+          {t("Today")}
         </Link>
       ) : null}
     </nav>
@@ -186,11 +190,11 @@ function Day({
       <PaymentTotals {...totals} />
       {payments.some(({ isFromCheck }) => isFromCheck) ? (
         <Alert role="note">
-          <AlertTitle>Some of this may be from another day</AlertTitle>
+          <AlertTitle>{t("Some of this may be from another day")}</AlertTitle>
           <AlertDescription>
-            An owner found out about these payments while checking orders after
-            a backup. They count on the day of the check, but the money may have
-            come in earlier.
+            {t(
+              "An owner found out about these payments while checking orders after a backup. They count on the day of the check, but the money may have come in earlier.",
+            )}
           </AlertDescription>
         </Alert>
       ) : null}

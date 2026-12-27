@@ -1,5 +1,6 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { t } from "@/lib/i18n";
 import {
   getApiError,
   getErrorStatus,
@@ -193,7 +194,7 @@ export function useTicketChange<Change extends object>({
           ? await reloadTicket()
           : ticket;
 
-      const { message } = toApiError(error, "The change was not saved");
+      const { message } = toApiError(error, t("The change was not saved"));
 
       setState({
         step: "stopped",

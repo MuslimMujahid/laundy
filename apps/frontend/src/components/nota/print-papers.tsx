@@ -11,6 +11,7 @@ import { flushSync } from "react-dom";
 import { singlePress } from "@/components/forms/single-press";
 import { Button } from "@/components/ui/button";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
+import { t } from "@/lib/i18n";
 import { shopDetailsQueryOptions } from "@/lib/services/api/shop-details/shop-details.queries";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { ticketQueryOptions } from "@/lib/services/api/tickets/tickets.queries";
@@ -82,7 +83,9 @@ export function usePaperPrint({ ticket, shopName }: PaperPrintOptions) {
       setIsPreparing(false);
 
       setFailure(
-        "Nothing was printed, because the server didn't confirm that it is up to date. Try again.",
+        t(
+          "Nothing was printed, because the server didn't confirm that it is up to date. Try again.",
+        ),
       );
 
       return;
@@ -97,7 +100,7 @@ export function usePaperPrint({ ticket, shopName }: PaperPrintOptions) {
 
     if (reasonForNone !== null) {
       setIsPreparing(false);
-      setFailure(`Nothing was printed. ${reasonForNone}`);
+      setFailure(`${t("Nothing was printed.")} ${reasonForNone}`);
 
       return;
     }

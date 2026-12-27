@@ -1,4 +1,5 @@
 import { SoapBubbles } from "@/components/brand/soap-bubbles";
+import { t } from "@/lib/i18n";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { hasLongNumber } from "./long-number";
 import { cn } from "@/lib/utils/cn";
@@ -34,7 +35,7 @@ export function BagTag({ ticket, now }: BagTagProps) {
               : "text-[length:min(var(--text-4xl),18cqw)] @3xl:text-[length:min(var(--text-5xl),8.5cqw)]",
           )}
         >
-          <span className="sr-only">Ticket</span> {reference}
+          <span className="sr-only">{t("Ticket")}</span> {reference}
         </h1>
         <div className="mt-1 min-w-0 @3xl:mt-0 @3xl:flex-1 @3xl:border-l-2 @3xl:border-tag-line @3xl:py-4 @3xl:pl-6">
           <p className="text-lg font-bold break-words @3xl:text-2xl">
@@ -45,10 +46,12 @@ export function BagTag({ ticket, now }: BagTagProps) {
           ) : null}
         </div>
         <p className="@3xl:hidden">
-          Promised for {describeDayAndTime(promisedAt, timeZone, now)}
+          {t("Promised for {time}", {
+            time: describeDayAndTime(promisedAt, timeZone, now),
+          })}
         </p>
         <p className="hidden shrink-0 @3xl:block">
-          <span className="block text-sm">Promised for</span>{" "}
+          <span className="block text-sm">{t("Promised for")}</span>{" "}
           <span className="my-1 block text-xl font-bold">
             {describeShopDay(promisedAt, timeZone, now)},{" "}
             {formatShopClock(promisedAt, timeZone)}

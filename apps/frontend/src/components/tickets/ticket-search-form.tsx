@@ -6,6 +6,7 @@ import { FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useAppForm } from "@/lib/hooks/forms";
 import { useTicketSearch } from "@/lib/hooks/use-ticket-search";
+import { t, textKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils/cn";
 
 /** For moving the focus here from anywhere on the page. */
@@ -15,8 +16,8 @@ const ticketSearchSchema = z.object({
   query: z
     .string()
     .trim()
-    .min(2, "Type at least 2 characters")
-    .max(100, "Type at most 100 characters"),
+    .min(2, textKey("Type at least 2 characters"))
+    .max(100, textKey("Type at most 100 characters")),
 });
 
 type TicketSearchInput = z.infer<typeof ticketSearchSchema>;
@@ -71,7 +72,7 @@ export function TicketSearchForm({
   return (
     <form
       role="search"
-      aria-label="Tickets"
+      aria-label={t("Tickets")}
       noValidate
       className={cn("relative", className)}
       onSubmit={(event) => {
@@ -92,11 +93,11 @@ export function TicketSearchForm({
           return (
             <>
               <FieldLabel htmlFor={SEARCH_FIELD_ID} className="sr-only">
-                Find a ticket
+                {t("Find a ticket")}
               </FieldLabel>
               <button
                 type="submit"
-                aria-label="Search"
+                aria-label={t("Search")}
                 className="absolute inset-y-0 left-0 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <SearchIcon aria-hidden="true" className="size-4.5" />
@@ -105,7 +106,7 @@ export function TicketSearchForm({
                 id={SEARCH_FIELD_ID}
                 // Not type="search", which has its own button to clear it.
                 className="h-11 pl-11 text-base lg:border-border lg:bg-accent"
-                placeholder="Ticket number, name or phone"
+                placeholder={t("Ticket number, name or phone")}
                 autoComplete="off"
                 value={field.state.value}
                 aria-invalid={hasError}
@@ -118,8 +119,9 @@ export function TicketSearchForm({
                 onChange={(event) => field.handleChange(event.target.value)}
               />
               <p id="ticket-search-hint" className="sr-only">
-                Part of a name, at least 4 digits of a phone number, or a whole
-                ticket number
+                {t(
+                  "Part of a name, at least 4 digits of a phone number, or a whole ticket number",
+                )}
               </p>
               <FieldError
                 id="ticket-search-error"

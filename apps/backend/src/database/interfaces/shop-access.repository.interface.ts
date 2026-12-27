@@ -1,5 +1,6 @@
 import {
   AccessRefusal,
+  Language,
   NoticedRecovery,
   ShopAccess,
   ShopScope,
@@ -23,6 +24,9 @@ export interface IShopAccessRepository {
     scope: ShopScope,
     startedAfter: Date,
   ): Promise<NoticedRecovery[]>;
+
+  /** What this person reads Laundy in from now on. */
+  setLanguage(access: ShopAccess, language: Language): Promise<void>;
 
   moveSessionEnd(sessionId: string, expiresAt: Date): Promise<void>;
 }

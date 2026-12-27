@@ -1,6 +1,6 @@
 import type { ServiceUnit } from "@/lib/services/api/shop/shop.api";
 
-/** How a customer reads it. Everything for staff is formatted in English. */
+/** For customers, who read Indonesian whatever language the staff chose. */
 const number = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
 
 /** For example "Rp54.000". */

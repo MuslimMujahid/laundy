@@ -44,6 +44,15 @@ Browser code can only read `import.meta.env.VITE_*`. These values are public and
 - Every input needs a label. Link its errors with `aria-describedby` and set `aria-invalid`. Announce errors with `role="alert"`.
 - Handle the loading and error states of every request.
 
+## Texts
+
+The app is in English and Indonesian. What customers read (`nota.tsx`, `bag-paper.tsx`, WhatsApp) is always Indonesian.
+
+- Show every text with `t("Save")` from `@/lib/i18n`, and add its Indonesian text to `src/lib/i18n/indonesian.ts`. Use `t("{count} services", { count })` for parts, and `rich` for a sentence with elements in it.
+- Call `t` while rendering, never in a constant at module level. For a text that is kept for later, such as a Zod message, use `textKey` and translate it where it is shown.
+- Format amounts, quantities and times with `src/lib/utils/pricing.ts` and `shop-time.ts`, which follow the language. Never compare a shown text to decide something.
+- A new message of the backend needs an Indonesian text in `src/lib/i18n/server-messages.ts`. Without one, people see the fallback of the page.
+
 ## Builds and tests
 
 - `bun run build` writes a self-contained server to `.output` with Nitro, and `bun run start` runs it. Run `scripts/smoke-frontend.sh <url>` from the repository root to check that a running build serves its assets.
