@@ -1,6 +1,7 @@
 import { SoapBubbles } from "@/components/brand/soap-bubbles";
 import type { ServiceUnit } from "@/lib/services/api/shop/shop.api";
 import { formatQuantity, formatRupiah } from "@/lib/utils/pricing";
+import type { Adjustment } from "./priced-order";
 
 export type SummaryLine = {
   id: string;
@@ -10,8 +11,10 @@ export type SummaryLine = {
   amountIdr: number;
 };
 
+type SummaryLinesProps = { lines: SummaryLine[]; adjustments: Adjustment[] };
+
 /** What is ordered and what it costs, line by line. */
-export function SummaryLines({ lines }: { lines: SummaryLine[] }) {
+export function SummaryLines({ lines, adjustments }: SummaryLinesProps) {
   return (
     <ul className="flex flex-col gap-3 lg:gap-4">
       {lines.map(({ id, label, quantity, unit, amountIdr }) => (
@@ -24,26 +27,34 @@ export function SummaryLines({ lines }: { lines: SummaryLine[] }) {
           </span>
         </li>
       ))}
+      {adjustments.map(({ id, label, amountIdr }) => (
+        <li key={id} className="flex items-baseline justify-between gap-4">
+          <span className="min-w-0 break-words">{label}</span>
+          <span className="font-semibold whitespace-nowrap tabular-nums">
+            {formatRupiah(amountIdr)}
+          </span>
+        </li>
+      ))}
     </ul>
   );
 }
 
-type OrderSummaryProps = {
+type OrderSummaryProps = SummaryLinesProps & {
   customerName: string;
   /** Such as "tomorrow, 17:00", or null while there is none. */
   promise: string | null;
-  lines: SummaryLine[];
   totalIdr: number;
 };
 
 /**
- * The order so far, as it will be on the bag tag. In a narrow window only the
- * promise and the total, because the form is right above it.
+ * The order so far, as it will be on the bag tag. In a narrow window only what
+ * the form right above it doesn't say.
  */
 export function OrderSummary({
   customerName,
   promise,
   lines,
+  adjustments,
   totalIdr,
 }: OrderSummaryProps) {
   return (
@@ -55,9 +66,15 @@ export function OrderSummary({
       <p className="order-last lg:order-none lg:text-lg">
         {promise === null ? "No promise yet" : `Promised for ${promise}`}
       </p>
+      {adjustments.map(({ id, label, amountIdr }) => (
+        <p key={id} className="order-last flex justify-between gap-4 lg:hidden">
+          <span className="min-w-0 break-words">{label}</span>
+          <span className="whitespace-nowrap">{formatRupiah(amountIdr)}</span>
+        </p>
+      ))}
       <div className="my-6 hidden border-y border-tag-line py-4 lg:block">
         {lines.length > 0 ? (
-          <SummaryLines lines={lines} />
+          <SummaryLines lines={lines} adjustments={adjustments} />
         ) : (
           <p className="flex justify-between">
             No services yet

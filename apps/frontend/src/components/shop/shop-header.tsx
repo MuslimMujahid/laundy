@@ -201,7 +201,7 @@ function PageLink({ to, children }: PageLinkProps) {
   return (
     <Link
       to={to}
-      activeOptions={{ exact: true }}
+      activeOptions={{ exact: to === "/" }}
       className={cn(MENU_ITEM, CURRENT_PAGE)}
     >
       {children}

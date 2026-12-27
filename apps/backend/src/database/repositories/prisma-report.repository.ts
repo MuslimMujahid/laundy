@@ -8,6 +8,7 @@ import type {
   MoneyTotal,
   OrderTotal,
   PaymentMethod,
+  PromoTotal,
   ReportNote,
   ServiceTotal,
   ShopReport,
@@ -157,6 +158,27 @@ function findServices(
     GROUP BY 1, 2, 3
     ORDER BY "amountIdr" DESC, line."label", line."serviceId"
   `;
+}
+
+async function findDiscounts(
+  db: Db,
+  { providerId, shopId }: ShopScope,
+  { start, end }: Bounds,
+): Promise<ShopReport['orders']['discounts']> {
+  const promos = await db.$queryRaw<PromoTotal[]>`
+    SELECT promo."id" AS "promoId", promo."name",
+      count(*)::int AS "count", sum(ticket."discountIdr")::float8 AS "amountIdr"
+    FROM "ticket" ticket
+    JOIN "promo" promo ON promo."id" = ticket."promoId"
+    WHERE ticket."providerId" = ${providerId}::uuid
+      AND ticket."shopId" = ${shopId}::uuid
+      AND ticket."cancelledAt" IS NULL AND ticket."discountIdr" > 0
+      AND ticket."intakeAt" >= ${start} AND ticket."intakeAt" < ${end}
+    GROUP BY 1, 2
+    ORDER BY "amountIdr" DESC, promo."name", promo."id"
+  `;
+
+  return { ...promos.reduce(add, NO_MONEY), promos };
 }
 
 type UnpaidRow = OrderTotal & {
@@ -319,6 +341,13 @@ async function findNotes(
         "amountIdr", NULL
       FROM "payment"
       WHERE "missingPhotoReason" IS NOT NULL
+      UNION ALL
+      SELECT intake."shopId", intake."actionId", 'discount', NULL,
+        discounted."discountIdr", NULL
+      FROM "action" intake
+      JOIN "ticket" discounted ON discounted."id" = intake."ticketId"
+      WHERE intake."kind" = 'ticket.create' AND discounted."discountIdr" > 0
+        AND discounted."cancelledAt" IS NULL
     ) noted
     JOIN "action" action USING ("shopId", "actionId")
     JOIN "ticket" ticket ON ticket."id" = action."ticketId"
@@ -335,7 +364,10 @@ async function findNotes(
       coalesce(sum("amountIdr") FILTER (WHERE "kind" = 'cancellation'),
         0)::float8 AS "refundedIdr",
       count(*) FILTER (WHERE "kind" = 'correction')::int AS "corrections",
-      count(*) FILTER (WHERE "kind" = 'missing_photo')::int AS "missingPhotos"
+      count(*) FILTER (WHERE "kind" = 'missing_photo')::int AS "missingPhotos",
+      count(*) FILTER (WHERE "kind" = 'discount')::int AS "discounts",
+      coalesce(sum("amountIdr") FILTER (WHERE "kind" = 'discount'),
+        0)::float8 AS "discountIdr"
     FROM (${notes}) notes
     GROUP BY 1, 2
     ORDER BY "staffName", "membershipId"
@@ -345,14 +377,14 @@ async function findNotes(
     SELECT "actionId", "kind", "reference", "membershipId", "staffName",
       "notedAt", "reason", "amountIdr", "beforeIdr"
     FROM (${notes}) notes
-    ORDER BY "notedAt" DESC, "actionId"
+    ORDER BY "notedAt" DESC, "actionId", "kind"
     LIMIT ${limit}
   `;
 
   return {
     count: staff.reduce(
-      (sum, { cancellations, corrections, missingPhotos }) =>
-        sum + cancellations + corrections + missingPhotos,
+      (sum, { cancellations, corrections, missingPhotos, discounts }) =>
+        sum + cancellations + corrections + missingPhotos + discounts,
       0,
     ),
     staff,
@@ -394,6 +426,7 @@ export class PrismaReportRepository implements IReportRepository {
             previous: (await findOrders(db, scope, previousBounds)).kept,
             cancelled: orders.cancelled,
             services: await findServices(db, scope, bounds),
+            discounts: await findDiscounts(db, scope, bounds),
           },
           unpaid: await findUnpaid(db, scope, query),
           promises: await findPromises(db, scope, bounds, query),

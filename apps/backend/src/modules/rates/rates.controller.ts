@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import type { CurrentRates, ServiceRate } from '../../database/entities';
+import { ListPromosService } from '../promos/services';
 import { AuthorizeShopService } from '../shop-session/services';
 import { SetRatesDto } from './dto';
 import { GetCurrentRatesService, SetRatesService } from './services';
@@ -27,6 +28,7 @@ export class RatesController {
     private readonly authorizeShop: AuthorizeShopService,
     private readonly getCurrentRates: GetCurrentRatesService,
     private readonly setRates: SetRatesService,
+    private readonly listPromos: ListPromosService,
   ) {}
 
   @Get()
@@ -41,11 +43,16 @@ export class RatesController {
     return toPriceList(await this.setRates.set(session, body));
   }
 
+  /** Everything that staff quote a new order with. */
   @Get('current')
   async current(@Session() session: UserSession) {
     const access = await this.authorizeShop.atShop(session, ['counter']);
     const { version, rates } = await this.getCurrentRates.forShop(access);
 
-    return { version, services: toServices(rates) };
+    return {
+      version,
+      services: toServices(rates),
+      promos: await this.listPromos.valid(access),
+    };
   }
 }

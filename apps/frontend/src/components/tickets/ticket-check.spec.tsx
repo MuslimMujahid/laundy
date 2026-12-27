@@ -66,6 +66,7 @@ const RESTORED: Ticket = {
   holds: [],
   revision: 1,
   corrections: [],
+  discount: null,
   cancellation: null,
   recovery: {
     recordsUntil: "2026-12-25T16:00:00.000Z",

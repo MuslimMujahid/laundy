@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils/cn";
 import { formatRupiah } from "@/lib/utils/pricing";
 import { getBlockedReason } from "./blocked-reason";
 import { LineProgress, SERVICE_COLUMNS } from "./line-progress";
+import { listAdjustments } from "./priced-order";
 import { CHANGE_LABELS } from "./progress-labels";
 import { ReopenForm } from "./reopen-form";
 import { WorkPart } from "./work-card";
@@ -176,22 +177,21 @@ export function TicketServices({
           />
         ))}
       </ul>
-      <p
-        className={cn(
-          "grid min-h-16 items-center gap-x-4 py-3",
-          SERVICE_COLUMNS[canChange ? "withButton" : "plain"],
-        )}
-      >
-        <span className="text-lg font-bold @2xl:col-span-3">Total</span>
-        <span
-          className={cn(
-            "justify-self-end text-xl font-bold tabular-nums",
-            canChange && "@xs:col-span-2 @2xl:col-span-1",
-          )}
-        >
-          {formatRupiah(totalIdr)}
-        </span>
-      </p>
+      {listAdjustments(ticket).map(({ id, label, amountIdr }) => (
+        <AmountRow
+          key={id}
+          label={label}
+          amountIdr={amountIdr}
+          canChange={canChange}
+          className="border-b font-semibold"
+        />
+      ))}
+      <AmountRow
+        label="Total"
+        amountIdr={totalIdr}
+        canChange={canChange}
+        className="text-lg font-bold *:last:text-xl"
+      />
       {canChange ? (
         <p
           id={BLOCKED_REASON_ID}
@@ -202,6 +202,37 @@ export function TicketServices({
         </p>
       ) : null}
     </section>
+  );
+}
+
+type AmountRowProps = {
+  label: string;
+  amountIdr: number;
+  /** Whether the services above it have a button. */
+  canChange: boolean;
+  className: string;
+};
+
+/** An amount below those of the services. */
+function AmountRow({ label, amountIdr, canChange, className }: AmountRowProps) {
+  return (
+    <p
+      className={cn(
+        "grid min-h-16 items-center gap-x-4 py-3",
+        SERVICE_COLUMNS[canChange ? "withButton" : "plain"],
+        className,
+      )}
+    >
+      <span className="min-w-0 break-words @2xl:col-span-3">{label}</span>
+      <span
+        className={cn(
+          "justify-self-end whitespace-nowrap tabular-nums",
+          canChange && "@xs:col-span-2 @2xl:col-span-1",
+        )}
+      >
+        {formatRupiah(amountIdr)}
+      </span>
+    </p>
   );
 }
 

@@ -1,5 +1,6 @@
 import { api } from "@/lib/services/api/api";
 import type { ApiResponse } from "@/lib/services/api/api.types";
+import type { Promo } from "@/lib/services/api/promos/promos.api";
 
 export type StaffRole = "counter" | "processing" | "owner";
 
@@ -54,10 +55,12 @@ export type ServiceRate = {
 export type CurrentRates = {
   version: number;
   services: ServiceRate[];
+  /** What can be given on a new order today. */
+  promos: Promo[];
 };
 
 /** The prices as the owner sees them. */
-export type PriceList = CurrentRates & {
+export type PriceList = Omit<CurrentRates, "promos"> & {
   /** Null for a shop without prices. Its version is 0. */
   setAt: string | null;
   /** Null for the prices that were made when the shop was set up. */

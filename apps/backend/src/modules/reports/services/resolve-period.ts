@@ -37,12 +37,6 @@ function weekOf(day: string): DayRange {
   return { from, to: shiftDays(from, 6) };
 }
 
-/** What `now` is on the shop's calendar. */
-export function dayAt(now: Date, timeZone: string): string {
-  // Sweden writes a day as 2026-12-26.
-  return new Intl.DateTimeFormat('sv-SE', { timeZone }).format(now);
-}
-
 function findRange(request: PeriodRequest, today: string): DayRange {
   if (request.period === 'custom') {
     const range = { from: request.from, to: request.to };

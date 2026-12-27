@@ -12,6 +12,7 @@ import { PrismaModule } from './infra/prisma';
 import { StorageModule } from './infra/storage';
 import { WhatsappModule } from './infra/whatsapp';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { PromosModule } from './modules/promos/promos.module';
 import { RatesModule } from './modules/rates/rates.module';
 import { RecoveryModule } from './modules/recovery/recovery.module';
 import { ReportsModule } from './modules/reports/reports.module';
@@ -154,6 +155,7 @@ function preventCaching(
     ShopDetailsModule,
     SecondFactorModule,
     PaymentsModule,
+    PromosModule,
     RatesModule,
     RecoveryModule,
     ReportsModule,

@@ -4,7 +4,8 @@ import {
   REPORT_REPOSITORY,
   type IReportRepository,
 } from '../../../database/interfaces';
-import { dayAt, resolvePeriod, type PeriodRequest } from './resolve-period';
+import { dayAt } from '../../../shared/calendar';
+import { resolvePeriod, type PeriodRequest } from './resolve-period';
 
 /** For each list. An owner who has to look into more has a bigger problem. */
 const MOST_LISTED = 100;

@@ -8,7 +8,14 @@ const later = (minutes: number) =>
 
 function correctionAt(correctedAt: Date): Correction {
   const { customerName, customerPhone, promisedAt, totalIdr } = startedTicket;
-  const details = { customerName, customerPhone, promisedAt, totalIdr };
+
+  const details = {
+    customerName,
+    customerPhone,
+    promisedAt,
+    totalIdr,
+    discountIdr: 0,
+  };
 
   return {
     actionId: 'correction',

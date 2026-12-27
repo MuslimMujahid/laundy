@@ -232,6 +232,7 @@ describe('Corrections and cancellation (e2e)', () => {
         customerName: 'Ibu Sari',
         customerPhone: null,
         promisedAt: ticket.promisedAt,
+        discountIdr: 0,
       };
 
       expect(corrected).toEqual({
@@ -918,6 +919,7 @@ describe('Corrections and cancellation (e2e)', () => {
         customerPhone,
         promisedAt: new Date(ticket.promisedAt),
         totalIdr,
+        discountIdr: 0,
       };
 
       const attempt = context.app

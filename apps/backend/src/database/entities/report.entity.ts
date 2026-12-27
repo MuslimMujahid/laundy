@@ -20,6 +20,9 @@ export type ServiceTotal = Pick<TicketLine, 'serviceId' | 'label' | 'unit'> & {
   amountIdr: number;
 };
 
+/** What one promo took off. */
+export type PromoTotal = MoneyTotal & { promoId: string; name: string };
+
 export type UnpaidTicket = {
   reference: string;
   totalIdr: number;
@@ -38,7 +41,8 @@ export type LateTicket = {
   readyAt: Date | null;
 };
 
-export type ReportNoteKind = 'cancellation' | 'correction' | 'missing_photo';
+export type ReportNoteKind =
+  'cancellation' | 'correction' | 'missing_photo' | 'discount';
 
 /** Something that an owner may want to ask about. */
 export type ReportNote = {
@@ -48,11 +52,11 @@ export type ReportNote = {
   membershipId: string;
   staffName: string;
   notedAt: Date;
-  /** Free text, which may name the customer. */
-  reason: string;
+  /** Free text, which may name the customer. A discount needs none. */
+  reason: string | null;
   /**
-   * What was given back, the total after a correction, or what was paid
-   * without a photo. Null if nothing was given back.
+   * What was given back, the total after a correction, what was paid without a
+   * photo, or the discount. Null if nothing was given back.
    */
   amountIdr: number | null;
   /** The total before a correction. */
@@ -66,6 +70,8 @@ export type StaffNotes = {
   refundedIdr: number;
   corrections: number;
   missingPhotos: number;
+  discounts: number;
+  discountIdr: number;
 };
 
 /** All of it from one moment. */
@@ -80,8 +86,13 @@ export type ShopReport = {
     previous: OrderTotal;
     /** Taken in during the period and cancelled since, so not in the value. */
     cancelled: OrderTotal;
-    /** The highest amount first. */
+    /** Before discounts, the highest amount first. */
     services: ServiceTotal[];
+    /** The services without these are the value. */
+    discounts: MoneyTotal & {
+      /** The highest amount first. */
+      promos: PromoTotal[];
+    };
   };
   unpaid: {
     total: OrderTotal;

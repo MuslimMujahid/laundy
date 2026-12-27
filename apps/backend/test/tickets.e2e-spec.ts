@@ -56,6 +56,7 @@ describe('Ticket intake (e2e)', () => {
         customerPhone: null,
         promisedAt: '2099-12-28T07:00:00.000Z',
         timeZone: 'Asia/Jakarta',
+        discount: null,
         totalIdr: 54_000,
         lines: [
           { label: 'Cuci Setrika', amountIdr: 21_000 },
@@ -514,6 +515,8 @@ describe('Ticket intake (e2e)', () => {
         intakeAt: new Date(),
         promisedAt: new Date('2099-12-28T07:00:00Z'),
         timeZone: 'Asia/Jakarta',
+        promoId: null,
+        discountIdr: 0,
         totalIdr: 25_000,
         lines: [
           {

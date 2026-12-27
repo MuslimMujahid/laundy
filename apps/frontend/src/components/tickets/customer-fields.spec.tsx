@@ -44,6 +44,7 @@ beforeEach(() => {
   api.on = {
     "GET /rates/current": ok({
       version: 1,
+      promos: [],
       services: [
         {
           serviceId: "bed",

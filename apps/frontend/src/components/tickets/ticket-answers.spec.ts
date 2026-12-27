@@ -69,6 +69,7 @@ const ticketOf = (changes: Partial<Ticket> = {}): Ticket => ({
   holds: [],
   revision: 1,
   corrections: [],
+  discount: null,
   cancellation: null,
   recovery: null,
   checks: [],

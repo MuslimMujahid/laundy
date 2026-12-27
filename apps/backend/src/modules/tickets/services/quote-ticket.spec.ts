@@ -1,4 +1,5 @@
-import type { ServiceRate } from '../../../database/entities';
+import type { Promo, ServiceRate } from '../../../database/entities';
+import { calculateDiscount } from './discount';
 import { quoteTicket } from './quote-ticket';
 
 function rate(
@@ -12,6 +13,18 @@ function rate(
 const washing = rate('washing', 'kg', 7000);
 const ironing = rate('ironing', 'kg', 4000);
 const bedCover = rate('bed-cover', 'piece', 25_000);
+
+const promo = (terms: Partial<Promo>): Promo => ({
+  id: 'promo',
+  name: 'Promo Januari',
+  percent: null,
+  amountIdr: null,
+  minimumIdr: null,
+  services: [],
+  firstDay: null,
+  lastDay: null,
+  ...terms,
+});
 
 function amounts(...args: Parameters<typeof quoteTicket>): number[] {
   return quoteTicket(...args).lines.map(({ amountIdr }) => amountIdr);
@@ -80,5 +93,74 @@ describe('quoteTicket', () => {
     expect(() =>
       quoteTicket([{ serviceId: 'unknown', quantity: 1 }], [washing]),
     ).toThrow(refusal('A line uses a service without a current rate'));
+  });
+
+  it('023 A1: takes 10% off the PRD example', () => {
+    const lines = [
+      { serviceId: 'washing', quantity: 300 },
+      { serviceId: 'bed-cover', quantity: 1 },
+      { serviceId: 'ironing', quantity: 200 },
+    ];
+
+    expect(
+      quoteTicket(lines, [washing, bedCover, ironing], promo({ percent: 10 })),
+    ).toMatchObject({
+      promoId: 'promo',
+      discountIdr: 5400,
+      totalIdr: 48_600,
+    });
+  });
+
+  it("refuses a promo that doesn't fit", () => {
+    expect(() =>
+      quoteTicket(
+        [{ serviceId: 'bed-cover', quantity: 1 }],
+        [bedCover],
+        promo({ percent: 10, minimumIdr: 25_001 }),
+      ),
+    ).toThrow(refusal("This promo doesn't fit the order"));
+  });
+});
+
+// The page has the same cases in `promo.spec.ts`.
+describe('023 A5: calculateDiscount', () => {
+  const LINES = [
+    { serviceId: 'washing', amountIdr: 21_050 },
+    { serviceId: 'bed-cover', amountIdr: 25_000 },
+    { serviceId: 'ironing', amountIdr: 8000 },
+  ];
+
+  const ONLY_IRONING = [{ serviceId: 'ironing', label: 'Ironing' }];
+  const ONLY_WASHING = [{ serviceId: 'washing', label: 'Washing' }];
+
+  it.each<[string, Partial<Promo>, number]>([
+    // 1% of Rp21,050 is Rp210.50, and of Rp54,050 it is Rp540.50.
+    ['a half up', { percent: 1, services: ONLY_WASHING }, 211],
+    ['the sum once', { percent: 1 }, 541],
+    ['below a half down', { percent: 3, services: ONLY_WASHING }, 632],
+    ['an amount', { amountIdr: 10_000 }, 10_000],
+    [
+      'no more than its services',
+      { amountIdr: 9000, services: ONLY_IRONING },
+      8000,
+    ],
+    ['all of one service', { percent: 100, services: ONLY_IRONING }, 8000],
+    ['at the minimum', { amountIdr: 1000, minimumIdr: 54_050 }, 1000],
+    ['a rupiah below the minimum', { amountIdr: 1000, minimumIdr: 54_051 }, 0],
+    [
+      'the minimum of its services',
+      { percent: 10, minimumIdr: 8001, services: ONLY_IRONING },
+      0,
+    ],
+    [
+      'a service that is not there',
+      { percent: 10, services: [{ serviceId: 'shoes', label: 'Shoes' }] },
+      0,
+    ],
+    ['never the whole order', { percent: 100 }, 0],
+    ['an amount above the order', { amountIdr: 54_050 }, 0],
+    ['all but one rupiah', { amountIdr: 54_049 }, 54_049],
+  ])('takes off %s', (_, terms, discountIdr) => {
+    expect(calculateDiscount(promo(terms), LINES)).toBe(discountIdr);
   });
 });

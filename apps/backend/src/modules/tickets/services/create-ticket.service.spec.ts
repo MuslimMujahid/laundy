@@ -5,6 +5,7 @@ import {
   fakeTicketRepository,
   userSession,
 } from '../../../../test/service-fixtures';
+import type { Promo } from '../../../database/entities';
 import type {
   CreateTicketData,
   IIntakeTransaction,
@@ -14,12 +15,28 @@ import { CreateTicketService } from './create-ticket.service';
 
 const NOW = new Date('2026-12-25T07:00:00.000Z');
 
+const PROMO: Promo = {
+  id: 'promo',
+  name: 'Promo Natal',
+  percent: 10,
+  amountIdr: null,
+  minimumIdr: null,
+  services: [],
+  firstDay: '2026-12-25',
+  lastDay: '2026-12-25',
+};
+
+type SaveOptions = { promoId?: string; timeZone?: string };
+
 /** Saves with a promise at this time and returns what would be stored. */
-async function saveWithPromise(promisedAt: Date) {
+async function saveWithPromise(
+  promisedAt: Date,
+  { promoId, timeZone = 'Asia/Jakarta' }: SaveOptions = {},
+) {
   const created: CreateTicketData[] = [];
 
   const intake: IIntakeTransaction = {
-    findAccess: () => Promise.resolve(accessAs('counter')),
+    findAccess: () => Promise.resolve({ ...accessAs('counter'), timeZone }),
     lockShop: () => Promise.resolve(),
     findAction: () => Promise.resolve(null),
     findCurrentRates: () =>
@@ -37,6 +54,8 @@ async function saveWithPromise(promisedAt: Date) {
           },
         ],
       }),
+    findValidPromos: (_, day) =>
+      Promise.resolve(day === PROMO.firstDay ? [PROMO] : []),
     queueMessage: () => Promise.reject(new Error('not used')),
     createTicket: (_, data) => {
       created.push(data);
@@ -47,6 +66,7 @@ async function saveWithPromise(promisedAt: Date) {
         reference: 'W-0001',
         readyAt: null,
         lines: [],
+        discount: null,
         holds: [],
         changes: [],
         payment: null,
@@ -78,6 +98,7 @@ async function saveWithPromise(promisedAt: Date) {
     customerName: 'Ibu Sari',
     promisedAt,
     lines: [{ serviceId: 'bed-cover', quantity: 1 }],
+    promoId,
   });
 
   return created;
@@ -117,5 +138,31 @@ describe('CreateTicketService', () => {
     expect(created?.action.fingerprint).toBe(
       '21fac6f8956b91e34ee2d93b57af528aa993d4bfc0368494ea283274e7b48d01',
     );
+  });
+
+  describe("023 A6: a promo's days", () => {
+    const LATER = new Date('2026-12-28T07:00:00.000Z');
+
+    it.each([
+      ['Asia/Jakarta', '2026-12-24T16:59:59.999Z', false],
+      ['Asia/Jakarta', '2026-12-24T17:00:00.000Z', true],
+      ['Asia/Jakarta', '2026-12-25T16:59:59.999Z', true],
+      ['Asia/Jakarta', '2026-12-25T17:00:00.000Z', false],
+      ['Asia/Jayapura', '2026-12-24T15:00:00.000Z', true],
+      ['Asia/Jayapura', '2026-12-25T15:00:00.000Z', false],
+    ])('in %s at %s: %s', async (timeZone, now, isValid) => {
+      jest.setSystemTime(new Date(now));
+      const saving = saveWithPromise(LATER, { promoId: 'promo', timeZone });
+
+      if (isValid) {
+        await expect(saving).resolves.toMatchObject([
+          { promoId: 'promo', discountIdr: 2500, totalIdr: 22_500 },
+        ]);
+      } else {
+        await expect(saving).rejects.toMatchObject({
+          response: { error: { code: 'PROMO_NOT_VALID' } },
+        });
+      }
+    });
   });
 });

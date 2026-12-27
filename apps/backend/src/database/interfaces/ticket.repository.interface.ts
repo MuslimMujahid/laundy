@@ -12,6 +12,7 @@ import {
   Payment,
   PaymentMethod,
   PhotoRecord,
+  Promo,
   ShopScope,
   Ticket,
   TicketAction,
@@ -40,6 +41,10 @@ export type CreateTicketData = Pick<
   /** The phone number as search needs it. */
   customerPhoneDigits: string | null;
   lines: NewTicketLine[];
+  /** Null for the full price. */
+  promoId: string | null;
+  /** Already off the total. */
+  discountIdr: number;
   /** Null if the customer pays later. It counts from the intake. */
   payment: NewPayment | null;
   action: ActionData;
@@ -135,6 +140,9 @@ interface IActionTransaction extends IShopTransaction {
 
 export interface IIntakeTransaction extends IActionTransaction {
   findCurrentRates(scope: ShopScope): Promise<CurrentRates | null>;
+
+  /** The promos that staff may give on this day of the shop's calendar. */
+  findValidPromos(scope: ShopScope, day: string): Promise<Promo[]>;
 
   /**
    * Takes the shop's next reference and saves the ticket, its lines, the

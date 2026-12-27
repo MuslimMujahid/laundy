@@ -5,7 +5,7 @@ const number = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
 
 /** For example "Rp54.000". */
 export const formatNotaRupiah = (amountIdr: number): string =>
-  `Rp${number.format(amountIdr)}`;
+  `${amountIdr < 0 ? "-" : ""}Rp${number.format(Math.abs(amountIdr))}`;
 
 /** For example "3,5 kg" or "2 pcs". */
 export const formatNotaQuantity = (

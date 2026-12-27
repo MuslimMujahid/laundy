@@ -83,6 +83,7 @@ const TICKET = {
       holds: [],
       revision: 1,
       corrections: [],
+      discount: null,
       cancellation: null,
       recoveries: [],
       checks: [],

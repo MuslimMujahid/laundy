@@ -2,6 +2,7 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 import type {
   PhotoRecord,
+  Promo,
   StaffRole,
   Ticket,
 } from '../../../database/entities';
@@ -10,7 +11,13 @@ import {
   type ITicketRepository,
 } from '../../../database/interfaces';
 import { fingerprintOf } from '../../../shared/actions';
-import { ApiException, ErrorCodes, badRequest } from '../../../shared/errors';
+import { dayAt } from '../../../shared/calendar';
+import {
+  ApiException,
+  ErrorCodes,
+  badRequest,
+  conflict,
+} from '../../../shared/errors';
 import {
   newMessages,
   toQueued,
@@ -40,6 +47,7 @@ type TicketRequest = {
   whatsappUpdates?: boolean;
   promisedAt: Date;
   lines: { serviceId: string; quantity: number }[];
+  promoId?: string;
 };
 
 export type CreateTicketInput = TicketRequest & {
@@ -73,6 +81,7 @@ function fingerprint(input: TicketRequest, payment: PaidNow | null): string {
       quantity,
     ]),
     ...(input.whatsappUpdates ? ['whatsapp'] : []),
+    ...(input.promoId ? ['promo', input.promoId.toLowerCase()] : []),
     ...(payment
       ? [
           'paid',
@@ -83,6 +92,20 @@ function fingerprint(input: TicketRequest, payment: PaidNow | null): string {
         ]
       : []),
   ]);
+}
+
+/** Refuses a promo that ended while staff filled in the order, or any other. */
+function requireValidPromo(valid: Promo[], promoId: string): Promo {
+  const promo = valid.find(({ id }) => id === promoId.toLowerCase());
+
+  if (!promo) {
+    throw conflict(
+      ErrorCodes.PROMO_NOT_VALID,
+      "This promo can't be given to an order that comes in now",
+    );
+  }
+
+  return promo;
 }
 
 @Injectable()
@@ -183,7 +206,19 @@ export class CreateTicketService {
         throw badRequest('WhatsApp messages need a mobile number');
       }
 
-      const quote = quoteTicket(input.lines, current.rates);
+      const quote = quoteTicket(
+        input.lines,
+        current.rates,
+        input.promoId
+          ? requireValidPromo(
+              await intake.findValidPromos(
+                access,
+                dayAt(intakeAt, access.timeZone),
+              ),
+              input.promoId,
+            )
+          : null,
+      );
 
       if (payment && payment.amountIdr !== quote.totalIdr) {
         throw badRequest("The payment isn't the ticket's total");

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
+import { listAdjustments } from "@/components/tickets/priced-order";
+import type { Discount, Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { formatNotaQuantity, formatNotaRupiah } from "@/lib/utils/nota-format";
 
 type PaperProps = { label: string; children: ReactNode };
@@ -28,6 +29,10 @@ export type PricedOrder = Pick<Ticket, "totalIdr"> & {
     Ticket["lines"][number],
     "id" | "label" | "unit" | "quantity" | "unitPriceIdr" | "amountIdr"
   >[];
+  discount: {
+    amountIdr: number;
+    promo: Pick<Discount["promo"], "name">;
+  } | null;
 };
 
 export function PaperPrices({ order }: { order: PricedOrder }) {
@@ -54,6 +59,20 @@ export function PaperPrices({ order }: { order: PricedOrder }) {
           ),
         )}
       </ul>
+
+      {listAdjustments(order).map(({ id, label, amountIdr }) => (
+        <p
+          key={id}
+          className="flex flex-wrap justify-between gap-x-[2mm] border-t border-dashed border-black pt-[2mm]"
+        >
+          <span className="min-w-0 font-semibold break-words">
+            Diskon {label}
+          </span>
+          <span className="ml-auto tabular-nums">
+            {formatNotaRupiah(amountIdr)}
+          </span>
+        </p>
+      ))}
 
       <p className="flex flex-wrap items-baseline justify-between gap-x-[2mm] border-t border-black pt-[2mm] text-[1.35em] font-bold">
         <span>Total</span>

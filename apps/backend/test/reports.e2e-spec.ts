@@ -35,6 +35,7 @@ type ReportBody = {
       quantity: number;
       amountIdr: number;
     }[];
+    discounts: Money & { promos: (Money & { name: string })[] };
   };
   unpaid: {
     total: Orders;
@@ -483,6 +484,8 @@ describe('Owner reports (e2e)', () => {
           refundedIdr: PRICE,
           corrections: 0,
           missingPhotos: 0,
+          discounts: 0,
+          discountIdr: 0,
         },
         {
           membershipId: colleague.membership.id,
@@ -491,6 +494,8 @@ describe('Owner reports (e2e)', () => {
           refundedIdr: 0,
           corrections: 0,
           missingPhotos: 1,
+          discounts: 0,
+          discountIdr: 0,
         },
       ]),
     );
@@ -547,6 +552,90 @@ describe('Owner reports (e2e)', () => {
 
     await ask(neighbour, { membershipId: randomUUID() }).expect(409);
     await context.openBrowser().get('/reports').expect(401);
+  });
+
+  it('023 A11: keeps discounts apart, for each promo and staff member', async () => {
+    const opened = await openShop();
+    const { shop, staff } = opened;
+    const owner = await signInStaff(shop, ['owner']);
+    const colleague = await signInStaff(shop);
+
+    const createPromo = async (name: string, amountIdr: number) => {
+      const { id } = await context.prisma.promo.create({
+        data: {
+          providerId: shop.shop.providerId,
+          shopId: shop.shop.id,
+          name,
+          amountIdr,
+          actionId: randomUUID(),
+          createdById: owner.membership.id,
+          createdSessionId: 'test',
+          fingerprint: 'test',
+        },
+      });
+
+      return id;
+    };
+
+    const january = await createPromo('Promo Januari', 5400);
+    const opening = await createPromo('Opening', 10_000);
+
+    const order = (promoId?: string) => ({ ...exampleOrder(shop), promoId });
+
+    const first = await save(staff, order(january));
+
+    await save(staff, order());
+    await save(colleague, order(january));
+    await save(colleague, order(opening));
+    await cancel(staff, await save(staff, order(opening)));
+
+    const { orders, notes } = await openReport(owner);
+
+    expect(orders).toMatchObject({
+      count: 4,
+      valueIdr: 4 * PRICE - 20_800,
+      cancelled: { count: 1, valueIdr: PRICE - 10_000 },
+      discounts: {
+        count: 3,
+        amountIdr: 20_800,
+        promos: [
+          { name: 'Promo Januari', count: 2, amountIdr: 10_800 },
+          { name: 'Opening', count: 1, amountIdr: 10_000 },
+        ],
+      },
+    });
+
+    expect(
+      orders.services.reduce((sum, { amountIdr }) => sum + amountIdr, 0) -
+        orders.discounts.amountIdr,
+    ).toBe(orders.valueIdr);
+
+    expect(notes.count).toBe(4);
+
+    expect(notes.items.filter(({ kind }) => kind === 'discount')).toMatchObject(
+      [
+        { amountIdr: 10_000, reason: null },
+        { amountIdr: 5400, reason: null },
+        { amountIdr: 5400, reference: first.reference },
+      ],
+    );
+
+    expect(notes.staff).toHaveLength(2);
+
+    expect(notes.staff).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          membershipId: staff.membership.id,
+          discounts: 1,
+          discountIdr: 5400,
+        }),
+        expect.objectContaining({
+          membershipId: colleague.membership.id,
+          discounts: 2,
+          discountIdr: 15_400,
+        }),
+      ]),
+    );
   });
 
   it.each([

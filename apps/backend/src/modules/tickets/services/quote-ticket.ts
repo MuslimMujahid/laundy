@@ -1,10 +1,17 @@
-import type { ServiceRate, TicketLine } from '../../../database/entities';
+import type {
+  Promo,
+  ServiceRate,
+  TicketLine,
+} from '../../../database/entities';
 import type { NewTicketLine } from '../../../database/interfaces';
 import { badRequest } from '../../../shared/errors';
 import { MAX_INTEGER } from '../../../shared/validation';
+import { calculateDiscount } from './discount';
 
 export type Quote = {
   lines: NewTicketLine[];
+  promoId: string | null;
+  discountIdr: number;
   totalIdr: number;
 };
 
@@ -42,14 +49,18 @@ export function priceLines<TLine extends PricedLine>(
   };
 }
 
-/** Prices each line with the shop's own rates. */
+/**
+ * Prices each line with the shop's own rates, then takes off the promo. Refuses
+ * one that doesn't fit, so nobody promises a discount that isn't there.
+ */
 export function quoteTicket(
   lines: { serviceId: string; quantity: number }[],
   rates: ServiceRate[],
+  promo: Promo | null = null,
 ): Quote {
   const ratesByService = new Map(rates.map((rate) => [rate.serviceId, rate]));
 
-  return priceLines(
+  const priced = priceLines(
     lines.map(({ serviceId, quantity }) => {
       const rate = ratesByService.get(serviceId.toLowerCase());
 
@@ -67,4 +78,17 @@ export function quoteTicket(
       };
     }),
   );
+
+  const discountIdr = promo ? calculateDiscount(promo, priced.lines) : 0;
+
+  if (promo && discountIdr === 0) {
+    throw badRequest("This promo doesn't fit the order");
+  }
+
+  return {
+    lines: priced.lines,
+    promoId: promo?.id ?? null,
+    discountIdr,
+    totalIdr: priced.totalIdr - discountIdr,
+  };
 }

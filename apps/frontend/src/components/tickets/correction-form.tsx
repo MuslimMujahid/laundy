@@ -17,6 +17,7 @@ import {
   previewAmount,
   toQuantityText,
 } from "@/lib/utils/pricing";
+import { previewDiscount, whyNoDiscount } from "@/lib/utils/promo";
 import { instantToShopTime, shopTimeToInstant } from "@/lib/utils/shop-time";
 import { FormFrame, type FormFrameProps } from "@/components/forms/form-frame";
 import { addPromiseIssue, addQuantityIssue } from "./intake-schema";
@@ -113,23 +114,40 @@ function isUnchanged(values: CorrectionValues, ticket: Ticket): boolean {
   );
 }
 
-/** Null while a quantity can't be read. */
-function toTotal(
-  { lines }: Ticket,
+/** What the order costs then. Null while a quantity can't be read. */
+function toCosts(
+  { lines, discount }: Ticket,
   quantities: CorrectionInput["quantities"],
-): number | null {
-  const amounts = lines.map(({ id, unit, unitPriceIdr }) => {
+) {
+  const priced = lines.flatMap(({ id, serviceId, unit, unitPriceIdr }) => {
     const quantity = parseQuantity(quantities[id] ?? "", unit);
 
-    return (
-      quantity && previewAmount(quantity, { unit, amountIdr: unitPriceIdr })
-    );
+    return quantity === null
+      ? []
+      : [
+          {
+            serviceId,
+            amountIdr: previewAmount(quantity, {
+              unit,
+              amountIdr: unitPriceIdr,
+            }),
+          },
+        ];
   });
 
-  return amounts.reduce<number | null>(
-    (sum, amount) => (sum === null || amount === null ? null : sum + amount),
-    0,
-  );
+  if (priced.length < lines.length) {
+    return null;
+  }
+
+  const discountIdr = discount ? previewDiscount(discount.promo, priced) : 0;
+
+  return {
+    discountIdr,
+    /** Why the promo from intake takes nothing off, if there is one. */
+    whyNoDiscount: discount && whyNoDiscount(discount.promo, priced),
+    totalIdr:
+      priced.reduce((sum, { amountIdr }) => sum + amountIdr, 0) - discountIdr,
+  };
 }
 
 type CorrectionFormProps = FormFrameProps & {
@@ -272,24 +290,36 @@ export function CorrectionForm({
         </FieldSet>
         <form.Subscribe selector={({ values }) => values}>
           {(values) => {
-            const total = toTotal(ticket, values.quantities);
+            const costs = toCosts(ticket, values.quantities);
 
             const isStillSame =
               hasSentNothing && isUnchanged(toValues(values, ticket), ticket);
 
             return (
               <>
+                {ticket.discount && costs ? (
+                  <p className="flex flex-wrap justify-between gap-x-4 border-t pt-5">
+                    <span className="min-w-0 break-words">
+                      {ticket.discount.promo.name}
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {costs.whyNoDiscount
+                        ? `No discount. ${costs.whyNoDiscount}`
+                        : formatRupiah(-costs.discountIdr)}
+                    </span>
+                  </p>
+                ) : null}
                 <div className="flex flex-wrap items-center justify-between gap-x-4 border-t pt-5">
                   <span className="text-lg font-semibold">New total</span>
                   <span className="flex flex-wrap items-center gap-x-4">
-                    {total === ticket.totalIdr ? null : (
+                    {costs?.totalIdr === ticket.totalIdr ? null : (
                       <del className="text-lg text-muted-foreground tabular-nums">
                         <span className="sr-only">Was </span>
                         {formatRupiah(ticket.totalIdr)}
                       </del>
                     )}
                     <output className="text-2xl font-bold tabular-nums">
-                      {total === null ? "–" : formatRupiah(total)}
+                      {costs ? formatRupiah(costs.totalIdr) : "–"}
                     </output>
                   </span>
                 </div>

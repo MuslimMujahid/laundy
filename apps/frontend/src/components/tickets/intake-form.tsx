@@ -15,11 +15,7 @@ import type {
   ShopSession,
 } from "@/lib/services/api/shop/shop.api";
 import type { CreateTicketVariables } from "@/lib/services/api/tickets/tickets.api";
-import {
-  formatRupiah,
-  parseQuantity,
-  previewAmount,
-} from "@/lib/utils/pricing";
+import { formatRupiah } from "@/lib/utils/pricing";
 import { describeDayAndTime, shopTimeToInstant } from "@/lib/utils/shop-time";
 import { toWhatsappNumber } from "@/lib/utils/whatsapp-number";
 import { createIntakeSchema, type IntakeInput } from "./intake-schema";
@@ -27,7 +23,9 @@ import { CustomerField } from "./customer-field";
 import { QuantityField } from "./order-fields";
 import { OrderSummary } from "./order-summary";
 import { NO_PAYMENT, PaymentTime } from "./payment-time";
+import { listAdjustments, priceOrder } from "./priced-order";
 import { PromiseField } from "./promise-field";
+import { PromoField } from "./promo-field";
 import { WhatsappField } from "./whatsapp-field";
 
 const GROUP_ERROR_ID = "quantities-error";
@@ -58,27 +56,9 @@ const defaultValues: IntakeInput = {
   whatsappUpdates: false,
   promisedAt: "",
   quantities: {},
+  promoId: "",
   payment: NO_PAYMENT,
 };
-
-const sumUp = (lines: { amountIdr: number }[]) =>
-  lines.reduce((sum, { amountIdr }) => sum + amountIdr, 0);
-
-function toLines(
-  quantities: IntakeInput["quantities"],
-  { services }: CurrentRates,
-) {
-  return services.flatMap((service) => {
-    const quantity = parseQuantity(
-      quantities[service.serviceId] ?? "",
-      service.unit,
-    );
-
-    return quantity === null
-      ? []
-      : [{ service, quantity, amountIdr: previewAmount(quantity, service) }];
-  });
-}
 
 /** Whoever presses this says that the money is there, so it has the amount. */
 function toSaveLabel(
@@ -106,7 +86,7 @@ export function IntakeForm({
   const takesPayments = shop.operatingMode === "web";
 
   const schema = createIntakeSchema({
-    services: rates.services,
+    rates,
     timeZone,
     takesPayments,
   });
@@ -124,12 +104,12 @@ export function IntakeForm({
         customerName,
         customerPhone,
         promisedAt,
-        quantities,
         whatsappUpdates,
         payment,
+        ...input
       } = schema.parse(value);
 
-      const lines = toLines(quantities, rates);
+      const { lines, discount, totalIdr } = priceOrder(input, rates);
 
       const evidence =
         takesPayments && payment.when === "now"
@@ -152,34 +132,30 @@ export function IntakeForm({
           // The owner may have turned messages off while this was open.
           whatsappUpdates: whatsappUpdates && shop.sendsWhatsapp,
           promisedAt: instant.toISOString(),
-          lines: lines.map(({ service, quantity }) => ({
-            serviceId: service.serviceId,
+          lines: lines.map(({ serviceId, quantity }) => ({
+            serviceId,
             quantity,
           })),
-          payment: evidence
-            ? { amountIdr: sumUp(lines), ...evidence }
-            : undefined,
+          promoId: discount?.promo.id,
+          payment: evidence ? { amountIdr: totalIdr, ...evidence } : undefined,
         },
         meta.printsPapers,
       );
     },
   });
 
-  // Typing in a field clears that field's error, but this one belongs to the
-  // whole group. Left in place, it would block every later save.
-  function clearMissingQuantityError() {
-    form.setFieldMeta("quantities", (meta) => ({
-      ...meta,
-      errorMap: { ...meta.errorMap, onSubmit: undefined },
-    }));
-  }
-
-  // Unticking the messages is the other way to put this right.
-  function clearPhoneError() {
-    form.setFieldMeta("customerPhone", (meta) => ({
-      ...meta,
-      errorMap: { ...meta.errorMap, onSubmit: undefined },
-    }));
+  /**
+   * Typing in a field clears that field's error, but not one that it puts right
+   * elsewhere. Left in place, it would block every later save.
+   */
+  function clearError(name: "quantities" | "customerPhone" | "promoId") {
+    // Not every shop has every field.
+    if (form.getFieldMeta(name)) {
+      form.setFieldMeta(name, (meta) => ({
+        ...meta,
+        errorMap: { ...meta.errorMap, onSubmit: undefined },
+      }));
+    }
   }
 
   const customerSearch = {
@@ -258,7 +234,7 @@ export function IntakeForm({
           {shop.sendsWhatsapp ? (
             <form.Field
               name="whatsappUpdates"
-              listeners={{ onChange: clearPhoneError }}
+              listeners={{ onChange: () => clearError("customerPhone") }}
             >
               {(field) => (
                 <WhatsappField
@@ -285,7 +261,12 @@ export function IntakeForm({
                       <form.Field
                         key={serviceId}
                         name={`quantities.${serviceId}`}
-                        listeners={{ onChange: clearMissingQuantityError }}
+                        listeners={{
+                          onChange: () => {
+                            clearError("quantities");
+                            clearError("promoId");
+                          },
+                        }}
                       >
                         {(field) => (
                           <QuantityField
@@ -312,6 +293,25 @@ export function IntakeForm({
           </form.Field>
         </FieldSet>
 
+        {rates.promos.length > 0 ? (
+          <form.Field name="promoId">
+            {(field) => (
+              <form.Subscribe selector={({ values }) => values}>
+                {(values) => (
+                  <PromoField
+                    id="promo"
+                    promos={rates.promos}
+                    lines={priceOrder(values, rates).lines}
+                    value={field.state.value}
+                    errors={field.state.meta.errors}
+                    onChange={field.handleChange}
+                  />
+                )}
+              </form.Subscribe>
+            )}
+          </form.Field>
+        ) : null}
+
         <form.Field name="promisedAt">
           {(field) => (
             <PromiseField
@@ -329,12 +329,8 @@ export function IntakeForm({
       <form.Subscribe
         selector={(state) => [state.values, state.isSubmitting] as const}
       >
-        {([
-          { customerName, promisedAt, quantities, payment },
-          isSubmitting,
-        ]) => {
-          const lines = toLines(quantities, rates);
-          const totalIdr = sumUp(lines);
+        {([{ customerName, promisedAt, payment, ...input }, isSubmitting]) => {
+          const { lines, discount, totalIdr } = priceOrder(input, rates);
           const isBlocked = isSubmitting || blockedReason !== null;
 
           const describedBy =
@@ -350,12 +346,11 @@ export function IntakeForm({
                   promise &&
                   describeDayAndTime(promise.getTime(), timeZone, now)
                 }
-                lines={lines.map(({ service, ...line }) => ({
+                lines={lines.map(({ serviceId, ...line }) => ({
                   ...line,
-                  id: service.serviceId,
-                  label: service.label,
-                  unit: service.unit,
+                  id: serviceId,
                 }))}
+                adjustments={listAdjustments({ discount })}
                 totalIdr={totalIdr}
               />
 

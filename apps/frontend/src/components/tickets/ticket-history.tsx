@@ -62,6 +62,11 @@ function toCorrectionDetails(
         formatQuantity(correction.after.quantity, unit),
       ];
     }),
+    [
+      "Discount",
+      formatRupiah(before.discountIdr),
+      formatRupiah(after.discountIdr),
+    ],
     ["Total", formatRupiah(before.totalIdr), formatRupiah(after.totalIdr)],
   ];
 

@@ -85,6 +85,7 @@ export const startedTicket: Ticket = {
       changedAt: LAST_CHANGE,
     },
   ],
+  discount: null,
   payment: null,
   collection: null,
   holds: [],

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShopDetails } from "@/lib/services/api/shop-details/shop-details.api";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import { createFakeApi, ok } from "@/lib/testing/fake-api";
+import { promoOf } from "@/lib/testing/promos";
 import { button, press, renderPage } from "@/lib/testing/render-page";
 import { settle } from "@/lib/testing/settle";
 import { stopClock } from "@/lib/testing/ticket-page";
@@ -79,6 +80,7 @@ const ticket: Ticket = {
   collection: null,
   holds: [],
   corrections: [],
+  discount: null,
   cancellation: null,
   recovery: null,
   checks: [],
@@ -198,6 +200,19 @@ describe("a nota", () => {
 
     expect(lines()).toContain("Diambil | 25 Des 2026 14.25");
     expect(text()).not.toContain("Mohon bawa");
+  });
+
+  it("023 A14: has the discount between the services and the total", async () => {
+    await printNota({
+      totalIdr: 44_550,
+      discount: { amountIdr: 4950, promo: promoOf({ percent: 10 }) },
+    });
+
+    expect(lines().filter(Boolean).slice(-3)).toEqual([
+      "1 pcs × Rp25.000 | Rp25.000",
+      "Diskon Promo Januari | -Rp4.950",
+      "Total | Rp44.550",
+    ]);
   });
 
   it("018 A5: keeps what others shouldn't read to itself", async () => {

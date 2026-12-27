@@ -8,6 +8,7 @@ export const exampleTicket: NotaTicket = {
   promisedAt: "2027-01-04T07:00:00.000Z",
   timeZone: "Asia/Jakarta",
   totalIdr: 54_000,
+  discount: null,
   lines: [
     {
       id: "wash",

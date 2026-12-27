@@ -66,6 +66,7 @@ const UNPAID: Ticket = {
   holds: [],
   revision: 1,
   corrections: [],
+  discount: null,
   cancellation: null,
   recovery: null,
   checks: [],
@@ -115,8 +116,8 @@ const CORRECTED: Ticket = {
       actionId: "correction",
       revision: 2,
       reason: "Weighed again",
-      before: { ...UNPAID, totalIdr: 54_000 },
-      after: { ...UNPAID, totalIdr: 61_000 },
+      before: { ...UNPAID, totalIdr: 54_000, discountIdr: 0 },
+      after: { ...UNPAID, totalIdr: 61_000, discountIdr: 0 },
       lines: [],
       staffName: "Ibu Rina",
       correctedAt: "2026-12-25T07:20:00.000Z",
@@ -254,7 +255,10 @@ class FakeBackend {
     }
 
     if (method === "get" && url === "/rates/current") {
-      return { ...reply, data: { data: { version: 1, services: [] } } };
+      return {
+        ...reply,
+        data: { data: { version: 1, services: [], promos: [] } },
+      };
     }
 
     throw new Error(`Unexpected request: ${method} ${url}`);

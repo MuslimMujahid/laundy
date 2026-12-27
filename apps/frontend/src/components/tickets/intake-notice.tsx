@@ -31,6 +31,16 @@ export function IntakeNotice({ notice, onStartNewTicket }: IntakeNoticeProps) {
           </AlertDescription>
         </Alert>
       );
+    case "promo-over":
+      return (
+        <Alert>
+          <AlertTitle>The promo can&apos;t be given any more</AlertTitle>
+          <AlertDescription>
+            Nothing was saved, not even a payment. Agree the total without it
+            with the customer, then confirm it.
+          </AlertDescription>
+        </Alert>
+      );
     case "different-ticket":
       return (
         <Alert variant="destructive">

@@ -1,14 +1,16 @@
 import { z } from "zod";
 import type {
-  ServiceRate,
+  CurrentRates,
   ServiceUnit,
 } from "@/lib/services/api/shop/shop.api";
 import { readEvidence } from "@/components/payments/payment-evidence";
 import { PAYMENT_METHODS } from "@/lib/services/api/tickets/tickets.api";
 import { parseQuantity } from "@/lib/utils/pricing";
+import { whyNoDiscount } from "@/lib/utils/promo";
 import { shopTimeToInstant } from "@/lib/utils/shop-time";
 import { toWhatsappNumber } from "@/lib/utils/whatsapp-number";
 import type { PaymentDraft } from "./payment-time";
+import { priceOrder } from "./priced-order";
 
 export type IntakeInput = {
   customerName: string;
@@ -19,6 +21,8 @@ export type IntakeInput = {
   promisedAt: string;
   /** What staff typed for each service ID. Blank means not ordered. */
   quantities: Record<string, string>;
+  /** Empty for no promo. One that can't be given any more counts as none. */
+  promoId: string;
   payment: PaymentDraft;
 };
 
@@ -77,14 +81,14 @@ function addPaymentIssue(context: Issues, payment: PaymentDraft): void {
 }
 
 type IntakeSchemaOptions = {
-  services: ServiceRate[];
+  rates: CurrentRates;
   timeZone: string;
   /** Whether this app records payments at this shop. */
   takesPayments: boolean;
 };
 
 export function createIntakeSchema({
-  services,
+  rates,
   timeZone,
   takesPayments,
 }: IntakeSchemaOptions) {
@@ -95,6 +99,7 @@ export function createIntakeSchema({
       whatsappUpdates: z.boolean(),
       promisedAt: z.string(),
       quantities: z.record(z.string(), z.string()),
+      promoId: z.string(),
       payment: z.object({
         when: z.enum(["now", "later"]).nullable(),
         method: z.enum(PAYMENT_METHODS).nullable(),
@@ -102,7 +107,9 @@ export function createIntakeSchema({
         missingPhotoReason: z.string().nullable(),
       }),
     })
-    .superRefine(({ promisedAt, quantities, payment, ...rest }, context) => {
+    .superRefine((input, context) => {
+      const { promisedAt, quantities, payment, ...rest } = input;
+
       if (rest.whatsappUpdates && !toWhatsappNumber(rest.customerPhone)) {
         context.addIssue({
           code: "custom",
@@ -114,7 +121,7 @@ export function createIntakeSchema({
 
       addPromiseIssue(context, promisedAt, timeZone);
 
-      const ordered = services.filter(({ serviceId }) =>
+      const ordered = rates.services.filter(({ serviceId }) =>
         quantities[serviceId]?.trim(),
       );
 
@@ -128,6 +135,18 @@ export function createIntakeSchema({
 
       for (const { serviceId, unit } of ordered) {
         addQuantityIssue(context, serviceId, quantities[serviceId], unit);
+      }
+
+      const { lines, discount } = priceOrder(input, rates);
+      const reason = discount && whyNoDiscount(discount.promo, lines);
+
+      // Without services, the error above says what to do.
+      if (reason && lines.length > 0) {
+        context.addIssue({
+          code: "custom",
+          path: ["promoId"],
+          message: `${discount.promo.name} doesn't fit this order. Choose another one, or no promo`,
+        });
       }
 
       if (takesPayments) {

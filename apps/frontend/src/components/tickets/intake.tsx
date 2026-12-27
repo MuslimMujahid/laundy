@@ -132,7 +132,9 @@ export function Intake({ shop, membershipId }: IntakeProps) {
             ratesQuery.isFetching,
           )}
           mustConfirmTotal={
-            state.step === "editing" && state.notice?.kind === "rates-changed"
+            state.step === "editing" &&
+            (state.notice?.kind === "rates-changed" ||
+              state.notice?.kind === "promo-over")
           }
           onSubmit={async (variables, prints) => {
             setHasDraft(true);

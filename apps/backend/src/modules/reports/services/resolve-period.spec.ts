@@ -1,4 +1,4 @@
-import { dayAt, resolvePeriod } from './resolve-period';
+import { resolvePeriod } from './resolve-period';
 
 describe('resolvePeriod', () => {
   it('compares a month that is over with the whole month before', () => {
@@ -76,14 +76,5 @@ describe('resolvePeriod', () => {
     expect(choose('2026-01-01', '2027-01-01')).not.toThrow();
     expect(choose('2026-01-01', '2027-01-02')).toThrow('Choose 1 to 366 days');
     expect(choose('2026-12-02', '2026-12-01')).toThrow('Choose 1 to 366 days');
-  });
-});
-
-describe('dayAt', () => {
-  it("uses the shop's calendar", () => {
-    const now = new Date('2026-12-26T16:30:00.000Z');
-
-    expect(dayAt(now, 'Asia/Jakarta')).toBe('2026-12-26');
-    expect(dayAt(now, 'Asia/Jayapura')).toBe('2026-12-27');
   });
 });

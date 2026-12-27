@@ -22,6 +22,7 @@ import {
 export type IntakeNotice =
   | { kind: "not-found" }
   | { kind: "rates-changed" }
+  | { kind: "promo-over" }
   | { kind: "different-ticket"; reference: string }
   | { kind: "refused"; message: string };
 
@@ -39,6 +40,10 @@ function toNotice(error: unknown): IntakeNotice {
 
   if (apiError?.code === "RATES_CHANGED") {
     return { kind: "rates-changed" };
+  }
+
+  if (apiError?.code === "PROMO_NOT_VALID") {
+    return { kind: "promo-over" };
   }
 
   if (
@@ -164,8 +169,8 @@ export function useIntake(shopId: string, membershipId: string) {
       } else {
         const notice = toNotice(error);
 
-        // Load the new rates before asking staff to confirm the new total.
-        if (notice.kind === "rates-changed") {
+        // Load what counts now before asking staff to confirm the new total.
+        if (notice.kind === "rates-changed" || notice.kind === "promo-over") {
           await refreshRates();
         }
 

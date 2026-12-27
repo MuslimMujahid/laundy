@@ -55,6 +55,7 @@ export type TicketBody = {
     revision: number;
     completedAt: string | null;
   }[];
+  discount: { amountIdr: number; promo: PromoBody } | null;
   changes: {
     actionId: string;
     lineId: string;
@@ -136,6 +137,18 @@ type TicketDetailsBody = {
   customerPhone: string | null;
   promisedAt: string;
   totalIdr: number;
+  discountIdr: number;
+};
+
+export type PromoBody = {
+  id: string;
+  name: string;
+  percent: number | null;
+  amountIdr: number | null;
+  minimumIdr: number | null;
+  services: { serviceId: string; label: string }[];
+  firstDay: string | null;
+  lastDay: string | null;
 };
 
 /** Only the first two have access to the shop. */

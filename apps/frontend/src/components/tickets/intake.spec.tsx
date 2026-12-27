@@ -52,6 +52,7 @@ const TICKET = {
   holds: [],
   revision: 1,
   corrections: [],
+  discount: null,
   cancellation: null,
   recovery: null,
   checks: [],
@@ -66,6 +67,7 @@ function rates(version: number, washing: number): Reply {
     data: {
       data: {
         version,
+        promos: [],
         services: [
           {
             serviceId: "bed",

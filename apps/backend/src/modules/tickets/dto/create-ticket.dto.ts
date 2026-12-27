@@ -74,6 +74,11 @@ export class CreateTicketDto {
   @Type(() => CreateTicketLineDto)
   lines!: CreateTicketLineDto[];
 
+  /** A promo that is valid now. The server works out what it takes off. */
+  @IsOptional()
+  @IsUUID()
+  promoId?: string;
+
   /** Left out if the customer pays on collection. */
   @IsOptional()
   @IsObject()

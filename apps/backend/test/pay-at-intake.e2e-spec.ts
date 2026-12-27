@@ -314,6 +314,8 @@ describe('Paying when the order is taken in (e2e)', () => {
             intakeAt: new Date(),
             promisedAt: new Date('2099-12-28T07:00:00Z'),
             timeZone: 'Asia/Jakarta',
+            promoId: null,
+            discountIdr: 0,
             totalIdr: 25_000,
             lines: [
               {

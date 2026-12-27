@@ -3,6 +3,7 @@ import type {
   ApiListResponse,
   ApiResponse,
 } from "@/lib/services/api/api.types";
+import type { Promo } from "@/lib/services/api/promos/promos.api";
 import type { Recovery, ServiceUnit } from "@/lib/services/api/shop/shop.api";
 
 export type LineProgress = "received" | "in_progress" | "ready";
@@ -93,7 +94,9 @@ export type TicketValues = {
   customerName: string;
   customerPhone: string | null;
   promisedAt: string;
+  /** What the customer pays, so after the discount. */
   totalIdr: number;
+  discountIdr: number;
 };
 
 type LineValues = Pick<TicketLine, "quantity" | "amountIdr">;
@@ -148,6 +151,12 @@ export type TicketMessage = {
   | { state: "failed"; reason: "not_on_whatsapp" | "refused" | "too_late" }
 );
 
+/**
+ * The promo that staff chose at intake, with its terms from then. The amount is
+ * 0 after a correction that makes the order too small for it.
+ */
+export type Discount = { amountIdr: number; promo: Promo };
+
 export type Ticket = {
   id: string;
   reference: string;
@@ -156,7 +165,9 @@ export type Ticket = {
   intakeAt: string;
   promisedAt: string;
   timeZone: string;
+  /** What the customer pays: the services minus the discount. */
   totalIdr: number;
+  discount: Discount | null;
   status: TicketStatus;
   /** Goes up with every correction. */
   revision: number;
@@ -236,6 +247,7 @@ export type CreateTicketVariables = {
   whatsappUpdates: boolean;
   promisedAt: string;
   lines: { serviceId: string; quantity: number }[];
+  promoId?: string;
   /** Left out if the customer pays on collection. */
   payment?: { amountIdr: number } & PaymentEvidence;
 };

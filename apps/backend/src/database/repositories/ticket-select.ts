@@ -1,4 +1,5 @@
 import type { Prisma } from '../../generated/prisma/client';
+import { promoSelect } from './prisma-promo.repository';
 
 /** Who took an action, and when. */
 const actionSelect = {
@@ -29,6 +30,8 @@ export const ticketSelect = {
   promisedAt: true,
   timeZone: true,
   totalIdr: true,
+  discountIdr: true,
+  promo: { select: promoSelect },
   readyAt: true,
   revision: true,
   lines: {
@@ -94,6 +97,8 @@ export const ticketSelect = {
       promisedAtAfter: true,
       totalIdrBefore: true,
       totalIdrAfter: true,
+      discountIdrBefore: true,
+      discountIdrAfter: true,
       lines: {
         select: {
           lineId: true,

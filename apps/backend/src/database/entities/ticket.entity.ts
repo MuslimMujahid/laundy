@@ -11,6 +11,7 @@ import type {
   TicketLine as PrismaTicketLine,
 } from '../../generated/prisma/client';
 import type { TicketMessage } from './message.entity';
+import type { Discount } from './promo.entity';
 import type { Recovery } from './recovery.entity';
 
 export type TicketLine = Pick<
@@ -76,7 +77,7 @@ export type Hold = Pick<PrismaHold, 'actionId' | 'kind' | 'reason'> & {
 /** What a correction can change, apart from the quantities. */
 export type TicketDetails = Pick<
   PrismaTicket,
-  'customerName' | 'customerPhone' | 'promisedAt' | 'totalIdr'
+  'customerName' | 'customerPhone' | 'promisedAt' | 'totalIdr' | 'discountIdr'
 >;
 
 /** A service whose quantity was corrected. */
@@ -129,6 +130,8 @@ export type Ticket = Pick<
   | 'revision'
 > & {
   lines: TicketLine[];
+  /** Already off the total. Null if staff chose no promo. */
+  discount: Discount | null;
   /** Newest first. */
   changes: LineChange[];
   /** Null until the customer has paid in full. */

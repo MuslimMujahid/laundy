@@ -13,6 +13,8 @@ function describeStaff({
   refundedIdr,
   corrections,
   missingPhotos,
+  discounts,
+  discountIdr,
 }: StaffNotes): string {
   return [
     cancellations > 0 &&
@@ -22,6 +24,8 @@ function describeStaff({
     corrections > 0 && `${corrections} corrected`,
     missingPhotos > 0 &&
       `${missingPhotos} ${missingPhotos === 1 ? "payment" : "payments"} without a photo`,
+    discounts > 0 &&
+      `${discounts} with a discount (${formatRupiah(discountIdr)})`,
   ]
     .filter(Boolean)
     .join(", ");
@@ -39,6 +43,8 @@ function describeNote({ kind, amountIdr, beforeIdr }: ReportNote): string {
         : `Corrected from ${formatRupiah(beforeIdr)} to ${amount}`;
     case "missing_photo":
       return `Paid ${amount} without a photo`;
+    case "discount":
+      return `Taken in with ${amount} off`;
   }
 }
 
@@ -57,7 +63,7 @@ export function ReportNotes({
   return (
     <ReportCard
       title="To look into"
-      description="Cancelled and corrected orders, and payments without a photo."
+      description="Cancelled and corrected orders, payments without a photo, and discounts."
     >
       {count === 0 ? (
         <p>Nothing on these days</p>
@@ -77,7 +83,10 @@ export function ReportNotes({
             <Listed shown={items.length} total={count} order="newest" />
             <ul aria-label="Everything to look into" className="divide-y">
               {items.map((note) => (
-                <li key={note.actionId} className="py-2.5 break-words">
+                <li
+                  key={`${note.kind} ${note.actionId}`}
+                  className="py-2.5 break-words"
+                >
                   <p>
                     <TicketNumber
                       reference={note.reference}

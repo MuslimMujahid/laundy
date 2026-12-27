@@ -71,6 +71,7 @@ const DECEMBER: ShopReport = {
         amountIdr: 150_000,
       },
     ],
+    discounts: { count: 0, amountIdr: 0, promos: [] },
   },
   unpaid: {
     total: { count: 120, valueIdr: 900_000 },
@@ -116,6 +117,8 @@ const DECEMBER: ShopReport = {
         refundedIdr: 20_000,
         corrections: 0,
         missingPhotos: 0,
+        discounts: 0,
+        discountIdr: 0,
       },
     ],
     items: [
@@ -327,6 +330,71 @@ it("keeps reasons and orders at the shop", async () => {
   expect(text("To look into")).toContain("only shown at the shop");
   expect(text("To look into")).not.toContain("Reason:");
   expect(href("W-0003")).toBeUndefined();
+});
+
+describe("023 A11: discounts", () => {
+  it("are apart from the services, for each promo and staff member", async () => {
+    const { orders, notes } = DECEMBER;
+
+    api.on[REPORT] = ok({
+      ...DECEMBER,
+      orders: {
+        ...orders,
+        discounts: {
+          count: 3,
+          amountIdr: 15_000,
+          promos: [
+            { promoId: "bed", name: "Bed week", count: 1, amountIdr: 9000 },
+            {
+              promoId: "jan",
+              name: "Promo Januari",
+              count: 2,
+              amountIdr: 6000,
+            },
+          ],
+        },
+      },
+      notes: {
+        count: 2,
+        staff: notes.staff.map((person) => ({
+          ...person,
+          discounts: 1,
+          discountIdr: 9000,
+        })),
+        items: notes.items.flatMap((note) => [
+          note,
+          {
+            ...note,
+            kind: "discount",
+            reason: null,
+            amountIdr: 9000,
+          },
+        ]),
+      },
+    });
+
+    await open();
+
+    const discounts = within(screen.getByRole("list", { name: "Discounts" }));
+
+    expect(
+      discounts.getAllByRole("listitem").map(({ textContent }) => textContent),
+    ).toEqual([
+      "Bed week Discount on 1 order −Rp9,000",
+      "Promo Januari Discount on 2 orders −Rp6,000",
+    ]);
+
+    expect(text("To look into")).toContain(
+      "1 cancelled (Rp20,000 given back), 1 with a discount (Rp9,000)",
+    );
+
+    expect(text("To look into")).toContain("Taken in with Rp9,000 off");
+  });
+
+  it("aren't mentioned without any", async () => {
+    await open();
+    expect(screen.queryByRole("list", { name: "Discounts" })).toBeNull();
+  });
 });
 
 describe("022 A12: without an answer", () => {

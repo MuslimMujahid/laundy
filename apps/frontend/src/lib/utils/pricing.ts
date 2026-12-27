@@ -5,8 +5,9 @@ import type {
 
 const rupiah = new Intl.NumberFormat("en-US");
 
+/** Something that is taken off gets a minus in front, such as "−Rp5,400". */
 export function formatRupiah(amountIdr: number): string {
-  return `Rp${rupiah.format(amountIdr)}`;
+  return `${amountIdr < 0 ? "−" : ""}Rp${rupiah.format(Math.abs(amountIdr))}`;
 }
 
 /** A saved quantity as staff would type it. `parseQuantity` reads it back. */

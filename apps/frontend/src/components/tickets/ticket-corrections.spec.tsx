@@ -13,6 +13,7 @@ import type {
   RefundMethod,
   Ticket,
 } from "@/lib/services/api/tickets/tickets.api";
+import { promoOf } from "@/lib/testing/promos";
 import { settle } from "@/lib/testing/settle";
 import {
   answerTo,
@@ -67,6 +68,7 @@ const UNPAID: Ticket = {
   collection: null,
   holds: [],
   corrections: [],
+  discount: null,
   cancellation: null,
   recovery: null,
   checks: [],
@@ -133,7 +135,14 @@ function correct(ticket: Ticket, request: Sent): Ticket {
 
   const totalIdr = lines.reduce((sum, { amountIdr }) => sum + amountIdr, 0);
   const revision = ticket.revision + 1;
-  const after = { customerName, customerPhone, promisedAt, totalIdr };
+
+  const after = {
+    customerName,
+    customerPhone,
+    promisedAt,
+    totalIdr,
+    discountIdr: 0,
+  };
 
   return {
     ...ticket,
@@ -150,6 +159,7 @@ function correct(ticket: Ticket, request: Sent): Ticket {
           customerPhone: ticket.customerPhone,
           promisedAt: ticket.promisedAt,
           totalIdr: ticket.totalIdr,
+          discountIdr: ticket.discount?.amountIdr ?? 0,
         },
         after,
         lines: lines.flatMap((line, index) => {
@@ -418,6 +428,49 @@ describe("correcting a ticket", () => {
     ).toBe(
       "CorrectedReason: Weighed againCuci Setrika: from 3 kg to 4 kgTotal: from Rp46,000 to Rp53,000Ibu Rina, today 15:02",
     );
+  });
+
+  it("023 A7: works the discount out again, with the terms from intake", async () => {
+    const promo = promoOf({ percent: 10, minimumIdr: 40_000 });
+    const discounted = { ...UNPAID, totalIdr: 41_400 };
+
+    backend.ticket = {
+      ...discounted,
+      discount: { amountIdr: 4600, promo },
+      corrections: [
+        {
+          actionId: "earlier",
+          revision: 1,
+          reason: "Weighed again",
+          before: { ...discounted, totalIdr: 32_000, discountIdr: 0 },
+          after: { ...discounted, discountIdr: 4600 },
+          lines: [],
+          staffName: "Ibu Rina",
+          correctedAt: "2026-12-25T07:20:00.000Z",
+        },
+      ],
+    };
+
+    await openTicket();
+
+    expect(region("Services").textContent).toContain(
+      "Promo Januari−Rp4,600TotalRp41,400",
+    );
+
+    openHistory();
+    screen.getByText("Discount: from Rp0 to Rp4,600");
+    press(CORRECT);
+    type(WEIGHT, "4");
+    expect(section().textContent).toContain("Promo Januari−Rp5,300");
+    screen.getByText("Rp47,700", { selector: "output" });
+
+    type(WEIGHT, "1");
+
+    expect(section().textContent).toContain(
+      "Promo JanuariNo discount. Rp8,000 short of Rp40,000",
+    );
+
+    screen.getByText("Rp32,000", { selector: "output" });
   });
 
   it("shows the customer and promise from before in the history", async () => {

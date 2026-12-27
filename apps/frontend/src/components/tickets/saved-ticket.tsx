@@ -29,6 +29,7 @@ import {
 import { cn } from "@/lib/utils/cn";
 import { hasLongNumber } from "./long-number";
 import { SummaryLines } from "./order-summary";
+import { listAdjustments } from "./priced-order";
 import { TicketMessages } from "./ticket-messages";
 
 const BLOCKED_REASON_ID = "saved-ticket-blocked-reason";
@@ -121,7 +122,10 @@ export function SavedTicket({
             <CheckIcon className="size-7 stroke-3 text-success" />
             Ticket saved
           </p>
-          <SummaryLines lines={ticket.lines} />
+          <SummaryLines
+            lines={ticket.lines}
+            adjustments={listAdjustments(ticket)}
+          />
           <p className="flex items-center justify-between gap-4 border-t pt-4">
             <span className="text-lg font-semibold">Total</span>
             <span className="text-2xl font-bold tabular-nums">

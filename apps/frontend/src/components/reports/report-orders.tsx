@@ -5,7 +5,8 @@ import { describeChange } from "./report-period";
 
 /** What was taken in, by the day of intake. */
 export function ReportOrders({ report }: { report: ShopReport }) {
-  const { count, valueIdr, previous, cancelled, services } = report.orders;
+  const { count, valueIdr, previous, cancelled, services, discounts } =
+    report.orders;
 
   return (
     <ReportCard
@@ -24,6 +25,18 @@ export function ReportOrders({ report }: { report: ShopReport }) {
               label={service.label}
               detail={`${formatQuantity(service.quantity, service.unit)} in ${countOrders(service.count)}`}
               value={formatRupiah(service.amountIdr)}
+            />
+          ))}
+        </ul>
+      ) : null}
+      {discounts.count > 0 ? (
+        <ul aria-label="Discounts" className="divide-y border-t">
+          {discounts.promos.map(({ promoId, name, ...promo }) => (
+            <Row
+              key={promoId}
+              label={name}
+              detail={`Discount on ${countOrders(promo.count)}`}
+              value={formatRupiah(-promo.amountIdr)}
             />
           ))}
         </ul>

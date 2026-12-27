@@ -34,6 +34,7 @@ import type {
   TicketSearchQuery,
 } from '../interfaces';
 import { queueMessage } from './prisma-message.repository';
+import { findValidPromos, toPromo } from './prisma-promo.repository';
 import { findCurrentRates } from './prisma-rate.repository';
 import { PrismaShopTransaction } from './prisma-shop-transaction';
 import { summarySelect, ticketSelect } from './ticket-select';
@@ -83,12 +84,14 @@ function toCorrection({
       customerPhone: values.customerPhoneBefore,
       promisedAt: values.promisedAtBefore,
       totalIdr: values.totalIdrBefore,
+      discountIdr: values.discountIdrBefore,
     },
     after: {
       customerName: values.customerNameAfter,
       customerPhone: values.customerPhoneAfter,
       promisedAt: values.promisedAtAfter,
       totalIdr: values.totalIdrAfter,
+      discountIdr: values.discountIdrAfter,
     },
     lines: lines.map((line) => ({
       lineId: line.lineId,
@@ -111,10 +114,13 @@ function toTicket({
   corrections,
   cancellation,
   checks,
+  promo,
+  discountIdr,
   ...ticket
 }: TicketRow): Ticket {
   return {
     ...ticket,
+    discount: promo && { amountIdr: discountIdr, promo: toPromo(promo) },
     changes: lineChanges.map(({ action, ...change }) => ({
       ...change,
       staffName: action.membership.user.name,
@@ -191,6 +197,10 @@ class PrismaTicketTransaction
 
   findCurrentRates(scope: ShopScope) {
     return findCurrentRates(this.tx, scope);
+  }
+
+  findValidPromos(scope: ShopScope, day: string) {
+    return findValidPromos(this.tx, scope, day);
   }
 
   async createTicket(
@@ -408,6 +418,8 @@ class PrismaTicketTransaction
         promisedAtAfter: after.promisedAt,
         totalIdrBefore: before.totalIdr,
         totalIdrAfter: after.totalIdr,
+        discountIdrBefore: before.discountIdr,
+        discountIdrAfter: after.discountIdr,
       },
     });
 

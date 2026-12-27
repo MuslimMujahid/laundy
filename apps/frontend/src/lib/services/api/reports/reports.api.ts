@@ -22,6 +22,9 @@ export type ServiceTotal = {
   amountIdr: number;
 };
 
+/** What one promo took off. */
+export type PromoTotal = PaymentTotal & { promoId: string; name: string };
+
 export type UnpaidTicket = {
   reference: string;
   totalIdr: number;
@@ -42,14 +45,14 @@ export type LateTicket = {
 
 export type ReportNote = {
   actionId: string;
-  kind: "cancellation" | "correction" | "missing_photo";
+  kind: "cancellation" | "correction" | "missing_photo" | "discount";
   reference: string;
   membershipId: string;
   staffName: string;
   notedAt: string;
-  /** Null outside the shop, because it may name the customer. */
+  /** Null for a discount, and outside the shop, where it may name a customer. */
   reason: string | null;
-  /** What was given back, the total after a correction, or what was paid. */
+  /** What was given back or paid, the total after a correction, or the discount. */
   amountIdr: number | null;
   /** The total before a correction. */
   beforeIdr: number | null;
@@ -62,6 +65,8 @@ export type StaffNotes = {
   refundedIdr: number;
   corrections: number;
   missingPhotos: number;
+  discounts: number;
+  discountIdr: number;
 };
 
 /** How the shop did. Has no customers, who stay at the shop. */
@@ -80,8 +85,13 @@ export type ShopReport = DayRange & {
     previous: OrderTotal;
     /** Taken in during the period and cancelled since, so not in the value. */
     cancelled: OrderTotal;
-    /** The highest amount first. */
+    /** Before discounts, the highest amount first. */
     services: ServiceTotal[];
+    /** The services without these are the value. */
+    discounts: PaymentTotal & {
+      /** The highest amount first. */
+      promos: PromoTotal[];
+    };
   };
   /** As it is now, whatever the period. */
   unpaid: {

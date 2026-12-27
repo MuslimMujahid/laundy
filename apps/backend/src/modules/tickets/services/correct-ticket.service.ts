@@ -8,6 +8,7 @@ import type {
 import { ErrorCodes, badRequest, conflict } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
 import { ChangeTicketService } from './change-ticket.service';
+import { calculateDiscount } from './discount';
 import { nextChangeTime } from './next-change-time';
 import { toPhoneDigits } from './phone-digits';
 import { priceLines } from './quote-ticket';
@@ -77,9 +78,9 @@ export class CorrectTicketService {
 
         requireLatest(ticket, expectedRevision);
 
-        const { lines, totalIdr } = correctLines(ticket, quantities);
+        const { lines, ...amounts } = correctLines(ticket, quantities);
         const before = detailsOf(ticket);
-        const after = { customerName, customerPhone, promisedAt, totalIdr };
+        const after = { customerName, customerPhone, promisedAt, ...amounts };
         const correctedAt = nextChangeTime(ticket);
 
         const isPromiseMoved =
@@ -128,8 +129,15 @@ function detailsOf({
   customerPhone,
   promisedAt,
   totalIdr,
+  discount,
 }: Ticket): TicketDetails {
-  return { customerName, customerPhone, promisedAt, totalIdr };
+  return {
+    customerName,
+    customerPhone,
+    promisedAt,
+    totalIdr,
+    discountIdr: discount?.amountIdr ?? 0,
+  };
 }
 
 function isLost({ holds }: Ticket): boolean {
@@ -138,11 +146,14 @@ function isLost({ holds }: Ticket): boolean {
   );
 }
 
-/** The new amounts at the rates from intake, for the lines that change. */
+/**
+ * The new amounts at the rates from intake, for the lines that change. The
+ * discount is worked out again with the terms from intake.
+ */
 function correctLines(
   ticket: Ticket,
   corrected: CorrectedLine[],
-): { lines: LineCorrection[]; totalIdr: number } {
+): { lines: LineCorrection[]; totalIdr: number; discountIdr: number } {
   const quantities = new Map(
     corrected.map(({ lineId, quantity }) => [lineId, quantity]),
   );
@@ -174,5 +185,9 @@ function correctLines(
         };
   });
 
-  return { lines, totalIdr: priced.totalIdr };
+  const discountIdr = ticket.discount
+    ? calculateDiscount(ticket.discount.promo, priced.lines)
+    : 0;
+
+  return { lines, discountIdr, totalIdr: priced.totalIdr - discountIdr };
 }

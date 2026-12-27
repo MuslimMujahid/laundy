@@ -81,6 +81,7 @@ const READY: Ticket = {
   holds: [],
   revision: 1,
   corrections: [],
+  discount: null,
   cancellation: null,
   recovery: null,
   checks: [],

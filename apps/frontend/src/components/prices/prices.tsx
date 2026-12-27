@@ -14,6 +14,7 @@ import type { PriceList } from "@/lib/services/api/shop/shop.api";
 import { priceListQueryOptions } from "@/lib/services/api/shop/shop.queries";
 import { formatShopTime } from "@/lib/utils/shop-time";
 import { PriceForm } from "./price-form";
+import { PricesNav } from "./prices-nav";
 
 type PricesProps = {
   membershipId: string;
@@ -44,6 +45,8 @@ export function Prices({ membershipId, timeZone }: PricesProps) {
       {...focusHandlers}
     >
       <Page className="max-w-360">
+        <h1 className="text-2xl font-bold lg:text-3xl">Prices</h1>
+        <PricesNav current="/prices" />
         {isStale ? (
           <StaleNotice
             confirmedAt={priceQuery.dataUpdatedAt}
@@ -54,7 +57,7 @@ export function Prices({ membershipId, timeZone }: PricesProps) {
         {list ? (
           <PriceForm
             list={list}
-            header={<PricesTitle list={list} timeZone={timeZone} />}
+            header={<SetBy list={list} timeZone={timeZone} />}
             status={<SaveOutcome state={state} onCheckAgain={checkAgain} />}
             blockedReason={getBlockedReason(state, isOnline)}
             isLocked={state.step === "saving" || state.step === "unknown"}
@@ -62,21 +65,20 @@ export function Prices({ membershipId, timeZone }: PricesProps) {
             onEdit={clear}
             onSubmit={save}
           />
-        ) : (
-          <>
-            <h1 className="text-2xl font-bold lg:text-3xl">Prices</h1>
-            {hasFailed || !isOnline ? (
-              <LoadFailure
-                title="Couldn't load the prices"
-                error={priceQuery.error}
-                isRetrying={priceQuery.isFetching}
-                onRetry={() => void priceQuery.refetch()}
-              />
-            ) : (
-              <Loading>Loading prices…</Loading>
-            )}
-          </>
-        )}
+        ) : null}
+
+        {!list && (hasFailed || !isOnline) ? (
+          <LoadFailure
+            title="Couldn't load the prices"
+            error={priceQuery.error}
+            isRetrying={priceQuery.isFetching}
+            onRetry={() => void priceQuery.refetch()}
+          />
+        ) : null}
+
+        {!list && !hasFailed && isOnline ? (
+          <Loading>Loading prices…</Loading>
+        ) : null}
       </Page>
     </section>
   );
@@ -99,24 +101,19 @@ function getBlockedReason(
     : "Disconnected. Nothing can be saved until the connection is back.";
 }
 
-function PricesTitle({
+function SetBy({
   list: { setAt, staffName },
   timeZone,
 }: {
   list: PriceList;
   timeZone: string;
 }) {
-  return (
-    <div>
-      <h1 className="text-2xl font-bold lg:text-3xl">Prices</h1>
-      {setAt ? (
-        <p className="mt-1 text-muted-foreground">
-          Set{staffName ? ` by ${staffName}` : " when the shop was set up"},{" "}
-          {formatShopTime(setAt, timeZone)}.
-        </p>
-      ) : null}
-    </div>
-  );
+  return setAt ? (
+    <p className="text-muted-foreground">
+      Set{staffName ? ` by ${staffName}` : " when the shop was set up"},{" "}
+      {formatShopTime(setAt, timeZone)}.
+    </p>
+  ) : null;
 }
 
 function SaveOutcome({
