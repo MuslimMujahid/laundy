@@ -256,9 +256,6 @@ model Membership {
   /// Goes up with every change of roles or activity, so a change based on an
   /// old page is refused.
   revision            Int                @default(1)
-  /// Not used any more: the shop has one language for everyone. It keeps what
-  /// people chose before.
-  language            Language?
   createdAt           DateTime           @default(now()) @db.Timestamptz(3)
   roles               MembershipRole[]
   sessionContexts     SessionContext[]

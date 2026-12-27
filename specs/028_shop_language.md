@@ -13,12 +13,12 @@ Context: LANG-01 in [the PRD](../docs/PRD.md). Replaces the choice of each perso
 
 ## Data model
 
-| Field or state           | Type and allowed values      | Default, owner, and lifetime                                                                         |
-| ------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `shop.language`          | `en` or `id`                 | `id`, also for every shop that exists. Only an owner writes it, at the shop or elsewhere             |
-| Cookie `laundy_language` | `en` or `id`                 | The language of the shop that this browser showed last, for the pages before signing in              |
-| `PUT /shop-language`     | `{ membershipId, language }` | Saves it. Saying the same again changes nothing. `GET /shop-session` returns it as `shop.language`   |
-| `membership.language`    | `en`, `id` or empty          | Not used any more. It stays in the database with what people chose, until someone decides to drop it |
+| Field or state           | Type and allowed values      | Default, owner, and lifetime                                                                           |
+| ------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `shop.language`          | `en` or `id`                 | `id`, also for every shop that exists. Only an owner writes it, at the shop or elsewhere               |
+| Cookie `laundy_language` | `en` or `id`                 | The language of the shop that this browser showed last, for the pages before signing in                |
+| `PUT /shop-language`     | `{ membershipId, language }` | Saves it. Saying the same again changes nothing. `GET /shop-session` returns it as `shop.language`     |
+| `membership.language`    | Dropped                      | It had what each person chose before. The owner of the product agreed to delete it on 27 December 2026 |
 
 `PUT /shop-session/language` and `language` of the session are gone. Every shop starts in Indonesian, so customers keep getting what they got.
 
@@ -62,6 +62,6 @@ Context: LANG-01 in [the PRD](../docs/PRD.md). Replaces the choice of each perso
 ## Verification and changes
 
 - Repository instructions and test runner: [AGENTS.md](../AGENTS.md).
-- Migration: adds one column with a default.
+- Migrations: `20261228000000_add_shop_language` adds one column with a default. `20261228010000_drop_membership_language` drops the column that nothing uses any more. A backend from before the second one reads that column, so replace the backend first and then run it.
 - Evidence for review, 27 December 2026: A1 to A4 and A12 **pass** in the backend end-to-end tests, A11 in its unit test, and A5 to A10 and A13 in the frontend tests. A4 also **passes** on a copy of the trial data, where the migration gave both shops Indonesian. In the browser: the language was changed with an unsaved address on the page, then without a connection, and again with one. The nota, the bag paper and the slip of the courier were printed for one order in both languages. The English ones also fit paper of 58 mm. Not run: a real WhatsApp message in English, because no number is connected to the test server.
 - When expected behavior changes, update the affected criterion and its check in the same review.
