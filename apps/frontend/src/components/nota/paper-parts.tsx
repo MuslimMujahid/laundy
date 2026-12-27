@@ -37,11 +37,15 @@ export type PricedOrder = Pick<Ticket, "totalIdr"> & {
     promo: Pick<Discount["promo"], "name">;
   } | null;
   fee: { name: string; amountIdr: number } | null;
+  pickup: object | null;
+  delivery: object | null;
 };
 
 const ADJUSTMENT_NAMES: Record<Adjustment["kind"], string> = {
   discount: "Diskon",
-  fee: "Antar",
+  delivery: "Antar",
+  pickup: "Jemput",
+  both: "Antar jemput",
 };
 
 export function PaperPrices({ order }: { order: PricedOrder }) {

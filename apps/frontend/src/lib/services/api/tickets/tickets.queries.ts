@@ -28,6 +28,7 @@ import {
   type Ticket,
   type TicketSearchVariables,
 } from "./tickets.api";
+import { refreshPickups } from "@/lib/services/api/pickups/pickups.queries";
 import { shopSessionQueryOptions } from "@/lib/services/api/shop/shop.queries";
 
 export const ticketQueryKeys = {
@@ -207,7 +208,18 @@ export const actionQueryOptions = (actionId: string) =>
 const SEND_ONCE = { networkMode: "always", retry: false } as const;
 
 export function useCreateTicket() {
-  return useMutation({ mutationFn: createTicket, ...SEND_ONCE });
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: createTicket,
+    ...SEND_ONCE,
+    // Also after a refusal, which can mean that a colleague was first.
+    onSettled: (_, __, { pickup }) => {
+      if (pickup) {
+        void refreshPickups(queryClient);
+      }
+    },
+  });
 }
 
 export function useChangeLineProgress() {

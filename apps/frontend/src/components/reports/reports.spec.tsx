@@ -458,9 +458,9 @@ describe("025 D17: deliveries", () => {
         .getAllByRole("listitem")
         .map(({ textContent }) => textContent);
 
-    expect(rows("Delivery fees")).toEqual([
-      "Far Delivery fee on 2 orders Rp20,000",
-      "Near Delivery fee on 1 order Rp0",
+    expect(rows("Pickup and delivery fees")).toEqual([
+      "Far Fee on 2 orders Rp20,000",
+      "Near Fee on 1 order Rp0",
     ]);
 
     expect(text("Delivered when planned")).toContain("4 of 6");
@@ -480,7 +480,10 @@ describe("025 D17: deliveries", () => {
 
   it("aren't mentioned in a shop that never had any", async () => {
     await open();
-    expect(screen.queryByRole("list", { name: "Delivery fees" })).toBeNull();
+
+    expect(
+      screen.queryByRole("list", { name: "Pickup and delivery fees" }),
+    ).toBeNull();
 
     expect(
       screen.queryByRole("region", { name: "Delivered when planned" }),

@@ -120,6 +120,7 @@ describe('Home delivery (e2e)', () => {
       expect(none).toEqual({
         version: 0,
         offersDelivery: false,
+        offersPickup: false,
         fees: [],
         savedAt: null,
         staffName: null,

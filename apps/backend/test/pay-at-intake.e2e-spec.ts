@@ -318,6 +318,7 @@ describe('Paying when the order is taken in (e2e)', () => {
             discountIdr: 0,
             delivery: null,
             deliveryFeeId: null,
+            pickupId: null,
             totalIdr: 25_000,
             lines: [
               {

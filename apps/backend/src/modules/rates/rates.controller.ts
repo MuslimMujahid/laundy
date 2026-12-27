@@ -55,8 +55,7 @@ export class RatesController {
       version,
       services: toServices(rates),
       promos: await this.listPromos.valid(access),
-      /** Null if the shop doesn't deliver. */
-      deliveryFees: await this.deliverySettings.fees(access),
+      ...(await this.deliverySettings.fees(access)),
     };
   }
 }

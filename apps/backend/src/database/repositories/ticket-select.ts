@@ -37,6 +37,7 @@ export const ticketSelect = {
   deliveryAddress: true,
   deliveryNote: true,
   deliveryFee: { select: feeSelect },
+  pickup: { select: { number: true } },
   readyAt: true,
   outAt: true,
   revision: true,

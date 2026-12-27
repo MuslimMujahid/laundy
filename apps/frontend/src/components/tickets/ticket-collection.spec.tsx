@@ -84,6 +84,7 @@ const READY: Ticket = {
   discount: null,
   delivery: null,
   fee: null,
+  pickup: null,
   deliveryChanges: [],
   trips: [],
   outAt: null,

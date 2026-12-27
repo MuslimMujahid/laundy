@@ -370,6 +370,8 @@ describe('Ticket intake (e2e)', () => {
             operatingMode: 'web',
             sendsWhatsapp: false,
             offersDelivery: false,
+            offersPickup: false,
+            hasOpenPickups: false,
           },
           membershipId: membership.id,
           staffName: user.name,
@@ -521,6 +523,7 @@ describe('Ticket intake (e2e)', () => {
         discountIdr: 0,
         delivery: null,
         deliveryFeeId: null,
+        pickupId: null,
         totalIdr: 25_000,
         lines: [
           {

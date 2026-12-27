@@ -12,6 +12,7 @@ import {
 const toBody = (settings: DeliverySettings | null) => ({
   version: settings?.version ?? 0,
   offersDelivery: settings?.offersDelivery ?? false,
+  offersPickup: settings?.offersPickup ?? false,
   fees: settings?.fees ?? [],
   savedAt: settings?.savedAt ?? null,
   staffName: settings?.staffName ?? null,

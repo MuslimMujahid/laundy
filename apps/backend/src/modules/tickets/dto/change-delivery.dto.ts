@@ -35,6 +35,14 @@ export class ChangeDeliveryDto {
   @Type(() => DeliveryDto)
   delivery!: DeliveryDto | null;
 
+  /**
+   * Only for laundry that was fetched and that the customer collects. Left out
+   * if its fee stays.
+   */
+  @IsOptional()
+  @IsUUID()
+  pickupFeeId?: string;
+
   /** Only for a ticket without a phone number. */
   @Transform(trimToOptional)
   @IsOptional()

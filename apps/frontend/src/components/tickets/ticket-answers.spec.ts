@@ -72,6 +72,7 @@ const ticketOf = (changes: Partial<Ticket> = {}): Ticket => ({
   discount: null,
   delivery: null,
   fee: null,
+  pickup: null,
   deliveryChanges: [],
   trips: [],
   outAt: null,

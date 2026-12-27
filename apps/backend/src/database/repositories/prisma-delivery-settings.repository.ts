@@ -26,6 +26,7 @@ export async function findDeliverySettings(
     select: {
       version: true,
       offersDelivery: true,
+      offersPickup: true,
       createdAt: true,
       membership: { select: { user: { select: { name: true } } } },
       fees: { select: feeSelect, orderBy: { position: 'asc' } },

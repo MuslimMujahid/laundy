@@ -41,6 +41,7 @@ import type {
 } from '../interfaces';
 import { findDeliverySettings } from './prisma-delivery-settings.repository';
 import { queueMessage } from './prisma-message.repository';
+import { findPickup, formatPickupReference } from './prisma-pickup.repository';
 import { findValidPromos, toPromo } from './prisma-promo.repository';
 import { findCurrentRates } from './prisma-rate.repository';
 import { PrismaShopTransaction } from './prisma-shop-transaction';
@@ -194,6 +195,7 @@ function toTicket({
   deliveryAddress,
   deliveryNote,
   deliveryFee,
+  pickup,
   deliveryChanges,
   deliveryTrips,
   ...ticket
@@ -203,6 +205,7 @@ function toTicket({
     discount: promo && { amountIdr: discountIdr, promo: toPromo(promo) },
     delivery: toDelivery(deliveryAddress, deliveryNote, deliverAt),
     fee: deliveryFee,
+    pickup: pickup && { reference: formatPickupReference(pickup.number) },
     deliveryChanges: deliveryChanges.map(toDeliveryChange),
     trips: deliveryTrips.map(toTrip),
     changes: lineChanges.map(({ action, ...change }) => ({
@@ -255,7 +258,7 @@ const toDeliveryColumns = (delivery: Delivery | null) => ({
 });
 
 type CustomerRow = Omit<Customer, 'delivery'> & {
-  /** Null if nothing was delivered to them. */
+  /** Null if nothing was fetched from them or delivered to them. */
   address: string | null;
   note: string | null;
 };
@@ -301,6 +304,10 @@ class PrismaTicketTransaction
 
   findDeliverySettings(scope: ShopScope) {
     return findDeliverySettings(this.tx, scope);
+  }
+
+  findPickup(scope: ShopScope, pickupId: string) {
+    return findPickup(this.tx, scope, pickupId);
   }
 
   async createTicket(
@@ -350,6 +357,17 @@ class PrismaTicketTransaction
         { providerId, shopId, ticketId, actionId: action.actionId },
         payment,
       );
+    }
+
+    if (ticket.pickupId) {
+      await this.tx.pickup.update({
+        where: { id: ticket.pickupId, providerId, shopId, endedAt: null },
+        data: {
+          state: 'ordered',
+          endedAt: ticket.intakeAt,
+          revision: { increment: 1 },
+        },
+      });
     }
 
     return this.loadTicket(ticketId);
@@ -998,7 +1016,7 @@ export class PrismaTicketRepository implements ITicketRepository {
     const contains = (text: string) => `%${escapeLike(text)}%`;
 
     const rows = await this.prisma.$queryRaw<CustomerRow[]>`
-      SELECT customer.*, delivered.* FROM (
+      SELECT customer.*, visited.* FROM (
         SELECT DISTINCT ON (lower("customerName"), "customerPhoneDigits")
           "customerName" AS "name",
           "customerPhone" AS "phone",
@@ -1017,16 +1035,19 @@ export class PrismaTicketRepository implements ITicketRepository {
           "intakeAt" DESC, "id"
       ) customer
       LEFT JOIN LATERAL (
-        SELECT "deliveryAddress" AS "address", "deliveryNote" AS "note"
-        FROM "ticket"
-        WHERE "providerId" = ${providerId}::uuid
-          AND "shopId" = ${shopId}::uuid
-          AND lower("customerName") = lower(customer."name")
-          AND "customerPhoneDigits" = customer."customerPhoneDigits"
-          AND "deliveryAddress" IS NOT NULL
-        ORDER BY "intakeAt" DESC, "id"
+        SELECT coalesce(ticket."deliveryAddress", pickup."address") AS "address",
+          CASE WHEN ticket."deliveryAddress" IS NULL THEN pickup."note"
+            ELSE ticket."deliveryNote" END AS "note"
+        FROM "ticket" ticket
+        LEFT JOIN "pickup" pickup ON pickup."id" = ticket."pickupId"
+        WHERE ticket."providerId" = ${providerId}::uuid
+          AND ticket."shopId" = ${shopId}::uuid
+          AND lower(ticket."customerName") = lower(customer."name")
+          AND ticket."customerPhoneDigits" = customer."customerPhoneDigits"
+          AND (ticket."deliveryAddress" IS NOT NULL OR pickup."id" IS NOT NULL)
+        ORDER BY ticket."intakeAt" DESC, ticket."id"
         LIMIT 1
-      ) delivered ON true
+      ) visited ON true
       ORDER BY "lastOrderAt" DESC, "name", "phone"
       LIMIT ${limit}
     `;

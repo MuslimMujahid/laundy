@@ -32,6 +32,8 @@ export const shopSession = (
     operatingMode: "web",
     sendsWhatsapp: false,
     offersDelivery: false,
+    offersPickup: false,
+    hasOpenPickups: false,
   },
   membershipId: "ratna",
   staffName: "Ratna",

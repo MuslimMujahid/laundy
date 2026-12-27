@@ -12,6 +12,7 @@ import { ticketSteps } from './ticket-steps';
 export type SettingsBody = {
   version: number;
   offersDelivery: boolean;
+  offersPickup: boolean;
   fees: FeeBody[];
   savedAt: string | null;
   staffName: string | null;
@@ -41,6 +42,7 @@ export function deliverySteps(context: ReturnType<typeof useShopApp>) {
       membershipId: membership.id,
       expectedVersion,
       offersDelivery: true,
+      offersPickup: false,
       fees: [NEAR, FREE],
       ...settings,
     });

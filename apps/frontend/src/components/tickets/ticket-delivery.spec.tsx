@@ -75,6 +75,7 @@ const PAID: Ticket = {
     deliverAt: "2026-12-25T10:00:00.000Z",
   },
   fee: FAR,
+  pickup: null,
   deliveryChanges: [],
   trips: [],
   outAt: null,
@@ -91,6 +92,7 @@ const COLLECTS: Ticket = {
   totalIdr: 54_000,
   delivery: null,
   fee: null,
+  pickup: null,
 };
 
 const DISPUTE: Hold = {
@@ -644,6 +646,65 @@ describe("025 D9, D10, D18: changing how it gets there", () => {
     expect(total()).toBe("Rp54,000");
     await press("Save the change");
     expect(api.sent[0]).toMatchObject({ delivery: null });
+  });
+
+  describe("026 P8: an order that was fetched", () => {
+    const FETCHED: Ticket = { ...UNPAID, pickup: { reference: "J-0001" } };
+
+    beforeEach(() => {
+      api.on[RATES] = ok({
+        version: 1,
+        services: [],
+        promos: [],
+        deliveryFees: [NEAR, FAR],
+        pickupFees: [NEAR, FAR],
+      });
+    });
+
+    it("still has a fee when the customer collects it", async () => {
+      ticket = FETCHED;
+      await open();
+      await press("Change the delivery");
+      choose("Collects at the shop");
+      // The same as before, until staff choose another.
+      expect(total()).toBe("Rp64,000");
+      choose("Near, Rp0");
+      expect(total()).toBe("Rp54,000");
+      await press("Save the change");
+
+      expect(api.sent[0]).toMatchObject({
+        delivery: null,
+        pickupFeeId: "near",
+      });
+    });
+
+    it("pays one fee for both ways", async () => {
+      ticket = {
+        ...FETCHED,
+        totalIdr: 64_000,
+        delivery: null,
+      };
+
+      await open();
+      expect(shows("Pickup: Far")).toBe(true);
+      await press("Bring it to the customer");
+      type("Address", "Jl. Melati 5");
+      choose("Today 17:00");
+      choose("Far, Rp10,000");
+      tick(/^I called 0812 3333 4444/);
+      expect(total()).toBe("Rp64,000");
+      await press("Save the change");
+      expect(api.sent[0]).toMatchObject({ delivery: { feeId: "far" } });
+      expect(api.sent[0]).not.toHaveProperty("pickupFeeId");
+    });
+
+    it("says where it came from", async () => {
+      ticket = FETCHED;
+      await open();
+      expect(shows("Pickup and delivery: Far")).toBe(true);
+      openHistory();
+      expect(shows("Taken in, from home pickup J-0001")).toBe(true);
+    });
   });
 
   it("asks for a phone number if the order has none", async () => {

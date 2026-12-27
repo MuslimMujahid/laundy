@@ -61,6 +61,7 @@ export type TicketBody = {
   discount: { amountIdr: number; promo: PromoBody } | null;
   delivery: DeliveryBody | null;
   fee: FeeBody | null;
+  pickup: { reference: string } | null;
   deliveryChanges: {
     actionId: string;
     revision: number;

@@ -8,7 +8,7 @@ import type { IShopTransaction } from './shop-transaction.interface';
 
 export type SaveDeliverySettingsData = Pick<
   DeliverySettings,
-  'version' | 'offersDelivery'
+  'version' | 'offersDelivery' | 'offersPickup'
 > & {
   /** In the order in which staff see them. */
   fees: Omit<DeliveryFee, 'id'>[];

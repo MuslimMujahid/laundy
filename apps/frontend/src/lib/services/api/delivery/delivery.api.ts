@@ -1,7 +1,7 @@
 import { api } from "@/lib/services/api/api";
 import type { ApiResponse } from "@/lib/services/api/api.types";
 
-/** What an order pays to be brought. It never changes. */
+/** What an order pays to be fetched, brought or both. It never changes. */
 export type DeliveryFee = { id: string; name: string; amountIdr: number };
 
 /** What the shop offers besides the counter, as its owner sees it. */
@@ -9,6 +9,7 @@ export type DeliverySettings = {
   /** 0 for a shop that never saved any. */
   version: number;
   offersDelivery: boolean;
+  offersPickup: boolean;
   fees: DeliveryFee[];
   savedAt: string | null;
   staffName: string | null;
@@ -20,6 +21,7 @@ export type SaveDeliverySettingsVariables = {
   membershipId: string;
   expectedVersion: number;
   offersDelivery: boolean;
+  offersPickup: boolean;
   fees: Omit<DeliveryFee, "id">[];
 };
 

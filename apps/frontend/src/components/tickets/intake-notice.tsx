@@ -48,11 +48,27 @@ export function IntakeNotice({ notice, onStartNewTicket }: IntakeNoticeProps) {
     case "delivery-changed":
       return (
         <Alert>
-          <AlertTitle>{t("The delivery fees have changed")}</AlertTitle>
+          <AlertTitle>
+            {t("The fees for pickup and delivery have changed")}
+          </AlertTitle>
           <AlertDescription>
             {t(
-              "Nothing was saved, not even a payment. Look at how the customer gets it back, agree the new total, then confirm it.",
+              "Nothing was saved, not even a payment. Choose the fee again, agree the new total with the customer, then confirm it.",
             )}
+          </AlertDescription>
+        </Alert>
+      );
+    case "pickup-over":
+      return (
+        <Alert variant="destructive">
+          <AlertTitle>{t("Someone else was first")}</AlertTitle>
+          <AlertDescription>
+            <p>
+              {rich(
+                "Nothing was saved, not even a payment. A colleague made the order for this bag already, or cancelled the request. Look at the {link}.",
+                { link: <Link to="/pickups">{t("home pickups")}</Link> },
+              )}
+            </p>
           </AlertDescription>
         </Alert>
       );

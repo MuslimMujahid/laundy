@@ -74,6 +74,8 @@ const open = ({ sendsWhatsapp = false } = {}) =>
         operatingMode: "web",
         sendsWhatsapp,
         offersDelivery: false,
+        offersPickup: false,
+        hasOpenPickups: false,
       }}
       membershipId="ada"
     />

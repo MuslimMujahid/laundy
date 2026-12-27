@@ -11,7 +11,11 @@ import { whyNoDiscount } from "@/lib/utils/promo";
 import { shopTimeToInstant } from "@/lib/utils/shop-time";
 import { toWhatsappNumber } from "@/lib/utils/whatsapp-number";
 import type { PaymentDraft } from "./payment-time";
-import { addDeliveryIssues, type DeliveryDraft } from "./delivery-draft";
+import {
+  addDeliveryIssues,
+  isDelivered,
+  type DeliveryDraft,
+} from "./delivery-draft";
 import { priceOrder } from "./priced-order";
 
 export type IntakeInput = {
@@ -112,7 +116,7 @@ export function createIntakeSchema({
         how: z.enum(["collect", "deliver"]),
         address: z.string(),
         note: z.string(),
-        deliverAt: z.string(),
+        at: z.string(),
         feeId: z.string(),
       }),
       payment: z.object({
@@ -125,8 +129,7 @@ export function createIntakeSchema({
     .superRefine((input, context) => {
       const { promisedAt, quantities, payment, delivery, ...rest } = input;
 
-      const isDelivery =
-        delivery.how === "deliver" && rates.deliveryFees !== null;
+      const isDelivery = isDelivered(delivery, rates);
 
       if (rest.whatsappUpdates && !toWhatsappNumber(rest.customerPhone)) {
         context.addIssue({
@@ -146,13 +149,11 @@ export function createIntakeSchema({
 
       addPromiseIssue(context, promisedAt, timeZone);
 
-      if (isDelivery) {
-        addDeliveryIssues(context, delivery, {
-          fees: rates.deliveryFees,
-          timeZone,
-          finishedAt: shopTimeToInstant(promisedAt, timeZone),
-        });
-      }
+      addDeliveryIssues(context, delivery, {
+        fees: rates,
+        timeZone,
+        finishedAt: shopTimeToInstant(promisedAt, timeZone),
+      });
 
       const ordered = rates.services.filter(({ serviceId }) =>
         quantities[serviceId]?.trim(),

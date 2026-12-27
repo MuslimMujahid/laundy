@@ -206,7 +206,7 @@ describe("025 D3: a new order that is brought to the customer", () => {
     api.on[RATES] = rates([{ id: "new", name: "Far", amountIdr: 15_000 }]);
     await press("Save and print");
 
-    expect(shows("The delivery fees have changed")).toBe(true);
+    expect(shows("The fees for pickup and delivery have changed")).toBe(true);
     expect(total()).toBe("Rp36,000");
     expect(saves()).toHaveLength(1);
 

@@ -22,11 +22,34 @@ import {
   areSame,
   createFeeInput,
   MOST_FEES,
+  needsFees,
   settingsSchema,
   toInput,
   toValues,
   type SettingsValues,
 } from "./settings-schema";
+
+/** Each works without the other. */
+const SERVICES = [
+  {
+    name: "offersPickup",
+    id: "offers-pickup",
+    label: () => t("This shop fetches laundry from customers"),
+    hint: () =>
+      t(
+        "Counter staff can then save where to go and when. Requests that are still open stay when you turn this off.",
+      ),
+  },
+  {
+    name: "offersDelivery",
+    id: "offers-delivery",
+    label: () => t("This shop brings laundry to customers"),
+    hint: () =>
+      t(
+        "Staff can then choose it for an order. Orders that already have it keep it when you turn this off.",
+      ),
+  },
+] as const;
 
 type SettingsFormProps = {
   /** The settings as they are now. */
@@ -126,7 +149,7 @@ export function SettingsForm({
   return (
     <form
       noValidate
-      aria-label={t("Home delivery")}
+      aria-label={t("Pickup and delivery")}
       className="flex max-w-200 flex-col gap-5 lg:soft-card lg:p-10 lg:pt-9"
       onSubmit={(event) => {
         event.preventDefault();
@@ -137,51 +160,48 @@ export function SettingsForm({
     >
       {header}
       <FieldGroup>
-        <form.Field
-          name="offersDelivery"
-          listeners={{
-            onChange: ({ value }) => {
-              if (value && form.getFieldValue("fees").length === 0) {
-                form.pushFieldValue("fees", createFeeInput());
-              }
-            },
-          }}
-        >
-          {(field) => (
-            <Field orientation="horizontal">
-              <Checkbox
-                id="offers-delivery"
-                disabled={isLocked}
-                checked={field.state.value}
-                aria-describedby="offers-delivery-hint"
-                onBlur={field.handleBlur}
-                onCheckedChange={field.handleChange}
-              />
-              <FieldContent>
-                <FieldLabel htmlFor="offers-delivery">
-                  {t("This shop brings laundry to customers")}
-                </FieldLabel>
-                <FieldDescription id="offers-delivery-hint">
-                  {t(
-                    "Staff can then choose it for an order. Orders that already have it keep it when you turn this off.",
-                  )}
-                </FieldDescription>
-              </FieldContent>
-            </Field>
-          )}
-        </form.Field>
+        {SERVICES.map(({ name, id, label, hint }) => (
+          <form.Field
+            key={name}
+            name={name}
+            listeners={{
+              onChange: ({ value }) => {
+                if (value && form.getFieldValue("fees").length === 0) {
+                  form.pushFieldValue("fees", createFeeInput());
+                }
+              },
+            }}
+          >
+            {(field) => (
+              <Field orientation="horizontal">
+                <Checkbox
+                  id={id}
+                  disabled={isLocked}
+                  checked={field.state.value}
+                  aria-describedby={`${id}-hint`}
+                  onBlur={field.handleBlur}
+                  onCheckedChange={field.handleChange}
+                />
+                <FieldContent>
+                  <FieldLabel htmlFor={id}>{label()}</FieldLabel>
+                  <FieldDescription id={`${id}-hint`}>
+                    {hint()}
+                  </FieldDescription>
+                </FieldContent>
+              </Field>
+            )}
+          </form.Field>
+        ))}
 
-        {values.offersDelivery ? (
+        {needsFees(values) ? (
           <form.Field name="fees" mode="array">
             {(rows) => (
               <FieldSet disabled={isLocked} className="gap-4">
                 <div className="flex flex-col gap-1">
-                  <FieldLegend className="mb-0">
-                    {t("Delivery fees")}
-                  </FieldLegend>
+                  <FieldLegend className="mb-0">{t("Fees")}</FieldLegend>
                   <FieldDescription>
                     {t(
-                      "What the customer pays on top, such as for each distance. Staff choose one of these. Customers see the name on the nota.",
+                      "What the customer pays on top, such as for each distance. Staff choose one of these for each order, also if it is both fetched and brought back. Customers see the name on the nota.",
                     )}
                   </FieldDescription>
                 </div>

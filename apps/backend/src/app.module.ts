@@ -13,6 +13,7 @@ import { StorageModule } from './infra/storage';
 import { WhatsappModule } from './infra/whatsapp';
 import { DeliverySettingsModule } from './modules/delivery-settings/delivery-settings.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { PickupsModule } from './modules/pickups/pickups.module';
 import { PromosModule } from './modules/promos/promos.module';
 import { RatesModule } from './modules/rates/rates.module';
 import { RecoveryModule } from './modules/recovery/recovery.module';
@@ -157,6 +158,7 @@ function preventCaching(
     SecondFactorModule,
     DeliverySettingsModule,
     PaymentsModule,
+    PickupsModule,
     PromosModule,
     RatesModule,
     RecoveryModule,

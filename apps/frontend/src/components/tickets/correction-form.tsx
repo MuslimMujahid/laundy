@@ -24,6 +24,7 @@ import { FormFrame, type FormFrameProps } from "@/components/forms/form-frame";
 import { addPromiseIssue, addQuantityIssue } from "./intake-schema";
 import { TextField } from "@/components/forms/text-field";
 import { QuantityField } from "./order-fields";
+import { describeAdjustment, listAdjustments } from "./priced-order";
 import { PromiseField } from "./promise-field";
 import { ReasonField, reasonSchema } from "./reason-field";
 
@@ -328,16 +329,21 @@ export function CorrectionForm({
                     </span>
                   </p>
                 ) : null}
-                {ticket.fee ? (
-                  <p className="flex flex-wrap justify-between gap-x-4 border-t pt-5">
-                    <span className="min-w-0 break-words">
-                      {t("Delivery: {name}", { name: ticket.fee.name })}
-                    </span>
-                    <span className="font-semibold tabular-nums">
-                      {formatRupiah(ticket.fee.amountIdr)}
-                    </span>
-                  </p>
-                ) : null}
+                {listAdjustments({ ...ticket, discount: null }).map(
+                  (adjustment) => (
+                    <p
+                      key={adjustment.kind}
+                      className="flex flex-wrap justify-between gap-x-4 border-t pt-5"
+                    >
+                      <span className="min-w-0 break-words">
+                        {describeAdjustment(adjustment)}
+                      </span>
+                      <span className="font-semibold tabular-nums">
+                        {formatRupiah(adjustment.amountIdr)}
+                      </span>
+                    </p>
+                  ),
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-x-4 border-t pt-5">
                   <span className="text-lg font-semibold">
                     {t("New total")}

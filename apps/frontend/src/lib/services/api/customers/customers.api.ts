@@ -9,7 +9,7 @@ export type Customer = {
   phone: string | null;
   /** What they said about WhatsApp messages. */
   whatsappUpdates: boolean;
-  /** Where the last order that was brought to them went. */
+  /** Where their last order that was fetched or brought came from or went. */
   delivery: Pick<Delivery, "address" | "note"> | null;
   lastOrderAt: string;
 };

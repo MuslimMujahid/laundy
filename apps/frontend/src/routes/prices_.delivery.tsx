@@ -4,7 +4,7 @@ import { PricesForOwner } from "@/components/prices/prices-for-owner";
 import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/prices_/delivery")({
-  head: () => ({ meta: [{ title: `${t("Home delivery")} · Laundy` }] }),
+  head: () => ({ meta: [{ title: `${t("Pickup and delivery")} · Laundy` }] }),
   component: DeliveryPage,
 });
 

@@ -4,6 +4,7 @@ import { ChevronDownIcon, MenuIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import { LanguageChoice } from "@/components/brand/language-choice";
+import { hasPickups } from "@/components/pickups/has-pickups";
 import { TicketSearchForm } from "@/components/tickets/ticket-search-form";
 import { buttonVariants } from "@/components/ui/button";
 import { useTicketSearch } from "@/lib/hooks/use-ticket-search";
@@ -83,7 +84,7 @@ export function ShopHeader({
 
   return (
     <header
-      className="foam-edge relative z-20 flex bg-card lg:sticky lg:top-0 flex-wrap items-center gap-x-6 px-4 lg:gap-x-4 lg:min-h-18 xl:gap-x-6 lg:flex-nowrap lg:px-8"
+      className="foam-edge relative z-20 flex bg-card lg:sticky lg:top-0 flex-wrap items-center gap-x-6 px-4 lg:min-h-18 lg:flex-nowrap lg:gap-x-3 lg:px-6 xl:gap-x-6 xl:px-8"
       onKeyDown={(event) => {
         if (event.key === "Escape" && isMenuOpen) {
           setIsMenuOpen(false);
@@ -126,7 +127,7 @@ export function ShopHeader({
       {isAtShop ? (
         <div
           className={cn(
-            "-mx-4 basis-[calc(100%+2rem)] items-start gap-3 px-4 pt-1 pb-3 lg:mx-0 lg:ml-auto lg:flex lg:max-w-75 lg:min-w-40 lg:flex-1 lg:basis-auto lg:p-0",
+            "-mx-4 basis-[calc(100%+2rem)] items-start gap-3 px-4 pt-1 pb-3 lg:mx-0 lg:ml-auto lg:flex lg:max-w-75 lg:min-w-36 lg:flex-1 lg:basis-auto lg:p-0",
             hasSearchRow ? "flex" : "hidden",
           )}
         >
@@ -145,7 +146,7 @@ export function ShopHeader({
       <div
         id="shop-menu"
         className={cn(
-          "absolute inset-x-0 top-full z-10 bg-card min-h-[calc(100dvh-3.75rem)] flex-col px-4 pt-6 pb-8 lg:static lg:flex lg:min-h-0 lg:flex-row lg:items-center lg:gap-4 lg:p-0 xl:gap-6",
+          "absolute inset-x-0 top-full z-10 bg-card min-h-[calc(100dvh-3.75rem)] flex-col px-4 pt-6 pb-8 lg:static lg:flex lg:min-h-0 lg:flex-row lg:items-center lg:gap-3 lg:p-0 xl:gap-6",
           isMenuOpen ? "flex" : "hidden",
           !isAtShop && "lg:ml-auto",
         )}
@@ -155,11 +156,14 @@ export function ShopHeader({
             <MenuLabel>{session.shop.name}</MenuLabel>
             <nav
               aria-label={t("Pages")}
-              className="flex flex-col lg:flex-row lg:items-center lg:gap-4 xl:gap-6"
+              className="flex flex-col lg:flex-row lg:items-center lg:gap-3 xl:gap-6"
               onClick={() => setIsMenuOpen(false)}
             >
               {isAtShop ? (
                 <TicketsLink membershipId={session.membershipId} />
+              ) : null}
+              {isCounterStaff && hasPickups(session.shop) ? (
+                <PageLink to="/pickups">{t("Pickups")}</PageLink>
               ) : null}
               {session.context === "remote" ? (
                 <PageLink to="/">{t("Overview")}</PageLink>
@@ -177,7 +181,7 @@ export function ShopHeader({
                   to="/"
                   className={cn(
                     MENU_ITEM,
-                    "lg:h-11 lg:rounded-full lg:border-0 lg:bg-primary lg:px-5 lg:pt-0 lg:font-semibold lg:text-primary-foreground lg:hover:bg-primary-light",
+                    "lg:h-11 lg:rounded-full lg:border-0 lg:bg-primary lg:px-4 lg:pt-0 xl:px-5 lg:font-semibold lg:text-primary-foreground lg:hover:bg-primary-light",
                   )}
                 >
                   {t("New ticket")}
@@ -216,7 +220,7 @@ const CURRENT_PAGE =
   "data-[status=active]:font-semibold data-[status=active]:text-primary lg:data-[status=active]:border-primary lg:data-[status=active]:text-current";
 
 type PageLinkProps = {
-  to: "/" | "/payments" | "/reports" | "/prices" | "/staff";
+  to: "/" | "/pickups" | "/payments" | "/reports" | "/prices" | "/staff";
   children: ReactNode;
 };
 
@@ -302,7 +306,7 @@ function AccountMenu({ session, onChoose, children }: AccountMenuProps) {
         aria-controls="account-menu"
         className={cn(
           FOCUS,
-          "hidden h-11 max-w-32 xl:max-w-40 cursor-pointer items-center gap-1 rounded-sm font-semibold lg:flex",
+          "hidden h-11 max-w-24 xl:max-w-40 cursor-pointer items-center gap-1 rounded-sm font-semibold lg:flex",
         )}
         onClick={() => setIsOpen(!isOpen)}
       >

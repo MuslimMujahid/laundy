@@ -25,6 +25,8 @@ export type IntakeNotice =
   | { kind: "rates-changed" }
   | { kind: "promo-over" }
   | { kind: "delivery-changed" }
+  /** The request became another order, or was cancelled. */
+  | { kind: "pickup-over" }
   | { kind: "different-ticket"; reference: string }
   | { kind: "refused"; message: string };
 
@@ -56,6 +58,10 @@ function toNotice(error: unknown): IntakeNotice {
 
   if (apiError?.code === "DELIVERY_CHANGED") {
     return { kind: "delivery-changed" };
+  }
+
+  if (apiError?.code === "PICKUP_CHANGED") {
+    return { kind: "pickup-over" };
   }
 
   if (
@@ -180,6 +186,12 @@ export function useIntake(shopId: string, membershipId: string) {
         await lookUp(id);
       } else {
         const notice = toNotice(error);
+
+        // The request can never become an order of this page any more, so an
+        // order that staff take in next must not look for this one.
+        if (notice.kind === "pickup-over") {
+          clearPendingIntake(shopId);
+        }
 
         // Load what counts now before asking staff to confirm the new total.
         if (changesTotal(notice)) {

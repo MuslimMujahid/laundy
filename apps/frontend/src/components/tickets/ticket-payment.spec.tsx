@@ -69,6 +69,7 @@ const UNPAID: Ticket = {
   discount: null,
   delivery: null,
   fee: null,
+  pickup: null,
   deliveryChanges: [],
   trips: [],
   outAt: null,
@@ -577,6 +578,8 @@ function openIntake() {
         operatingMode: "web",
         sendsWhatsapp: false,
         offersDelivery: false,
+        offersPickup: false,
+        hasOpenPickups: false,
       }}
       membershipId="ada"
     />,

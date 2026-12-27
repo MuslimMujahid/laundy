@@ -12,3 +12,4 @@ export * from './shop-details.entity';
 export * from './report.entity';
 export * from './promo.entity';
 export * from './delivery.entity';
+export * from './pickup.entity';

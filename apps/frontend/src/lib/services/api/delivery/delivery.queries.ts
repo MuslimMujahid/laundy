@@ -40,7 +40,7 @@ export function useSaveDeliverySettings() {
         shown && shown.data.version > saved.data.version ? shown : saved,
       );
 
-      // It says whether the shop delivers.
+      // It says what the shop offers.
       void queryClient.invalidateQueries(shopSessionQueryOptions());
     },
     onError: (error, { membershipId }) => {

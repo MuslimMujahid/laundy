@@ -50,7 +50,7 @@ class PrismaRecoveryTransaction implements IRecoveryTransaction {
   async begin({
     recordsUntil,
     startedAt,
-    lowestTicketNumber,
+    lowestNumber,
   }: BeginRecoveryData): Promise<RecoveringShop[]> {
     await this.accounts.endEveryWayIn();
 
@@ -60,8 +60,13 @@ class PrismaRecoveryTransaction implements IRecoveryTransaction {
     });
 
     await this.tx.shop.updateMany({
-      where: { nextTicketNumber: { lt: lowestTicketNumber } },
-      data: { nextTicketNumber: lowestTicketNumber },
+      where: { nextTicketNumber: { lt: lowestNumber } },
+      data: { nextTicketNumber: lowestNumber },
+    });
+
+    await this.tx.shop.updateMany({
+      where: { nextPickupNumber: { lt: lowestNumber } },
+      data: { nextPickupNumber: lowestNumber },
     });
 
     const shops = await this.tx.shop.findMany({

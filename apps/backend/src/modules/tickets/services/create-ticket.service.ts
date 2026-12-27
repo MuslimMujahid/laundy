@@ -1,13 +1,16 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 import type {
+  DeliveryFee,
   PhotoRecord,
   Promo,
+  ShopScope,
   StaffRole,
   Ticket,
 } from '../../../database/entities';
 import {
   TICKET_REPOSITORY,
+  type IIntakeTransaction,
   type ITicketRepository,
 } from '../../../database/interfaces';
 import { fingerprintOf } from '../../../shared/actions';
@@ -17,12 +20,14 @@ import {
   ErrorCodes,
   badRequest,
   conflict,
+  notFound,
 } from '../../../shared/errors';
 import {
   newMessages,
   toQueued,
   toWhatsappNumber,
 } from '../../../shared/messages';
+import { requireOpenPickup } from '../../../shared/pickups';
 import { KeepPhotosService } from '../../payments/services';
 import { AuthorizeShopService } from '../../shop-session/services';
 import { toMessageBasis } from '../ticket-messages';
@@ -30,6 +35,7 @@ import type { ChangeResult } from './change-ticket.service';
 import {
   deliveryContent,
   requireFee,
+  requirePickupFee,
   toDelivery,
   type DeliveryInput,
 } from './delivery-terms';
@@ -56,6 +62,12 @@ type TicketRequest = {
   promoId?: string;
   /** Left out if the customer collects the order at the shop. */
   delivery?: DeliveryInput;
+  /** Only for laundry that was fetched from the customer. */
+  pickup?: {
+    pickupId: string;
+    /** Left out if a delivery has the fee for both. */
+    feeId?: string;
+  };
 };
 
 export type CreateTicketInput = TicketRequest & {
@@ -91,6 +103,13 @@ function fingerprint(input: TicketRequest, payment: PaidNow | null): string {
     ...(input.whatsappUpdates ? ['whatsapp'] : []),
     ...(input.promoId ? ['promo', input.promoId.toLowerCase()] : []),
     ...(input.delivery ? ['delivery', ...deliveryContent(input.delivery)] : []),
+    ...(input.pickup
+      ? [
+          'pickup',
+          input.pickup.pickupId.toLowerCase(),
+          input.pickup.feeId?.toLowerCase() ?? null,
+        ]
+      : []),
     ...(payment
       ? [
           'paid',
@@ -129,6 +148,42 @@ function requirePossible(
   if (deliverAt < promisedAt) {
     throw badRequest('The laundry is only finished at the promised time');
   }
+}
+
+/** Refuses a request that a colleague made an order from, or cancelled. */
+async function requireFetched(
+  intake: IIntakeTransaction,
+  scope: ShopScope,
+  pickupId: string,
+): Promise<void> {
+  const pickup = await intake.findPickup(scope, pickupId.toLowerCase());
+
+  if (!pickup) {
+    throw notFound('This request does not exist');
+  }
+
+  requireOpenPickup(pickup);
+}
+
+/** There is one fee, however often the laundry travels. */
+async function findFee(
+  intake: IIntakeTransaction,
+  scope: ShopScope,
+  { delivery, pickup }: TicketRequest,
+): Promise<DeliveryFee | null> {
+  if (delivery && pickup?.feeId) {
+    throw badRequest('The fee of the delivery is for the pickup too');
+  }
+
+  if (!delivery && !pickup) {
+    return null;
+  }
+
+  const settings = await intake.findDeliverySettings(scope);
+
+  return delivery
+    ? requireFee(settings, delivery.feeId)
+    : requirePickupFee(settings, pickup?.feeId);
 }
 
 @Injectable()
@@ -235,6 +290,10 @@ export class CreateTicketService {
         requirePossible(delivery, input);
       }
 
+      if (input.pickup) {
+        await requireFetched(intake, access, input.pickup.pickupId);
+      }
+
       const quote = quoteTicket(
         input.lines,
         current.rates,
@@ -247,12 +306,7 @@ export class CreateTicketService {
               input.promoId,
             )
           : null,
-        delivery
-          ? requireFee(
-              await intake.findDeliverySettings(access),
-              delivery.feeId,
-            )
-          : null,
+        await findFee(intake, access, input),
       );
 
       if (payment && payment.amountIdr !== quote.totalIdr) {
@@ -269,6 +323,7 @@ export class CreateTicketService {
         timeZone: access.timeZone,
         ...quote,
         delivery: delivery ? toDelivery(delivery) : null,
+        pickupId: input.pickup?.pickupId.toLowerCase() ?? null,
         payment,
         action: {
           actionId: input.actionId,

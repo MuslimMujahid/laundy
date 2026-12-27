@@ -79,6 +79,8 @@ class FakeBackend {
       operatingMode: "web",
       sendsWhatsapp: false,
       offersDelivery: false,
+      offersPickup: false,
+      hasOpenPickups: false,
     },
     membershipId: "ada",
     staffName: "Ada",

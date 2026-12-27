@@ -9,6 +9,9 @@ import { parseQuantity, previewAmount } from "@/lib/utils/pricing";
 import { previewDiscount } from "@/lib/utils/promo";
 import { findFee, type DeliveryDraft } from "./delivery-draft";
 
+/** Which ways an order went with the shop's courier. One fee pays for them. */
+export type Travel = "delivery" | "pickup" | "both";
+
 export type PricedLine = Omit<ServiceRate, "amountIdr"> & {
   /** Hundredths of a kilogram, or whole pieces. */
   quantity: number;
@@ -26,14 +29,33 @@ export type PricedOrder = {
 
 /** What makes the total something else than the services added up. */
 export type Adjustment = {
-  kind: "discount" | "fee";
+  kind: "discount" | Travel;
   /** What the owner called it. */
   name: string;
   amountIdr: number;
 };
 
-export const describeAdjustment = ({ kind, name }: Adjustment): string =>
-  kind === "fee" ? t("Delivery: {name}", { name }) : name;
+export function describeAdjustment({ kind, name }: Adjustment): string {
+  switch (kind) {
+    case "discount":
+      return name;
+    case "delivery":
+      return t("Delivery: {name}", { name });
+    case "pickup":
+      return t("Pickup: {name}", { name });
+    case "both":
+      return t("Pickup and delivery: {name}", { name });
+  }
+}
+
+/** A fee without either is that of a paid order that isn't delivered any more. */
+export function toTravel(isFetched: boolean, isDelivered: boolean): Travel {
+  if (!isFetched) {
+    return "delivery";
+  }
+
+  return isDelivered ? "both" : "pickup";
+}
 
 const sumUp = (amounts: { amountIdr: number }[]) =>
   amounts.reduce((sum, { amountIdr }) => sum + amountIdr, 0);
@@ -42,9 +64,15 @@ const sumUp = (amounts: { amountIdr: number }[]) =>
 export function listAdjustments({
   discount,
   fee,
+  pickup,
+  delivery,
 }: {
   discount: { amountIdr: number; promo: { name: string } } | null;
   fee: { name: string; amountIdr: number } | null;
+  /** Null if the laundry was brought to the shop. */
+  pickup: object | null;
+  /** Null if the customer collects it. */
+  delivery: object | null;
 }): Adjustment[] {
   const adjustments: Adjustment[] = [];
 
@@ -58,7 +86,7 @@ export function listAdjustments({
 
   if (fee) {
     adjustments.push({
-      kind: "fee",
+      kind: toTravel(pickup !== null, delivery !== null),
       name: fee.name,
       amountIdr: fee.amountIdr,
     });
@@ -77,7 +105,7 @@ type OrderInput = {
 /** What a new order costs. The backend works out what it saves. */
 export function priceOrder(
   { quantities, promoId, delivery }: OrderInput,
-  { services, promos, deliveryFees }: CurrentRates,
+  { services, promos, ...travelFees }: Omit<CurrentRates, "version">,
 ): PricedOrder {
   const lines = services.flatMap((service) => {
     const quantity = parseQuantity(
@@ -102,12 +130,12 @@ export function priceOrder(
     ? { amountIdr: previewDiscount(promo, lines), promo }
     : null;
 
-  const fee = findFee(delivery, deliveryFees);
+  const fee = findFee(delivery, travelFees);
 
   return {
     lines,
     discount,
     fee,
-    totalIdr: sumUp([...lines, ...listAdjustments({ discount, fee })]),
+    totalIdr: sumUp(lines) - (discount?.amountIdr ?? 0) + (fee?.amountIdr ?? 0),
   };
 }

@@ -16,6 +16,7 @@ import type {
   DeliveryFee,
   DeliveryTrip,
 } from './delivery.entity';
+import type { Pickup } from './pickup.entity';
 import type { TicketMessage } from './message.entity';
 import type { Discount } from './promo.entity';
 import type { Recovery } from './recovery.entity';
@@ -146,6 +147,8 @@ export type Ticket = Pick<
    * collects it after all.
    */
   fee: DeliveryFee | null;
+  /** The request that it was fetched for. Null if it was brought to the shop. */
+  pickup: Pick<Pickup, 'reference'> | null;
   /** Newest first. */
   deliveryChanges: DeliveryChange[];
   /** Newest first. */
@@ -177,7 +180,7 @@ export type Customer = {
   phone: string | null;
   /** What they said about WhatsApp messages. */
   whatsappUpdates: boolean;
-  /** Where the last order that was delivered to them went. */
+  /** Where their last order that was fetched or delivered came from or went. */
   delivery: Pick<Delivery, 'address' | 'note'> | null;
   lastOrderAt: Date;
 };

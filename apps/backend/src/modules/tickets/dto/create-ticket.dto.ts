@@ -15,13 +15,13 @@ import {
   ValidateNested,
 } from 'class-validator';
 import {
+  IsInstant,
   MAX_INTEGER,
   NUL,
   trim,
   trimToOptional,
 } from '../../../shared/validation';
 import { DeliveryDto } from './delivery.dto';
-import { IsInstant } from './iso-time';
 import { PaymentDto } from './payment.dto';
 
 export class CreateTicketLineDto {
@@ -33,6 +33,16 @@ export class CreateTicketLineDto {
   @Min(1)
   @Max(MAX_INTEGER)
   quantity!: number;
+}
+
+export class FetchedForDto {
+  @IsUUID()
+  pickupId!: string;
+
+  /** From `GET /rates/current`. Left out if a delivery has the fee for both. */
+  @IsOptional()
+  @IsUUID()
+  feeId?: string;
 }
 
 export class CreateTicketDto {
@@ -86,6 +96,13 @@ export class CreateTicketDto {
   @ValidateNested()
   @Type(() => DeliveryDto)
   delivery?: DeliveryDto;
+
+  /** Only for laundry that was fetched from the customer. This ends the request. */
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => FetchedForDto)
+  pickup?: FetchedForDto;
 
   /** Left out if the customer pays on collection. */
   @IsOptional()

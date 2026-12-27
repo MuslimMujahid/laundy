@@ -14,7 +14,7 @@ const sources = import.meta.glob<string>(
 
 /** Printed for customers, who get Indonesian whatever the staff chose. */
 const CUSTOMER_PAPERS =
-  /\/nota\/(nota|bag-paper|courier-slip|paper-parts)\.tsx$/;
+  /\/nota\/(nota|bag-paper|courier-slip|pickup-slip|address-slip|paper-parts)\.tsx$/;
 
 /** Attributes that someone sees, or hears from a screen reader. */
 const TEXT_ATTRIBUTES = new Set([

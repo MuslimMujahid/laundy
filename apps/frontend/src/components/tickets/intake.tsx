@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { Loading } from "@/components/brand/loading";
 import { OutcomeUnknown } from "@/components/shop/outcome-unknown";
@@ -7,13 +8,16 @@ import { Button } from "@/components/ui/button";
 import {
   changesTotal,
   useIntake,
+  type IntakeNotice as Notice,
   type IntakeState,
 } from "@/lib/hooks/use-intake";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { t } from "@/lib/i18n";
 import { toApiError } from "@/lib/services/api/api";
+import type { Pickup } from "@/lib/services/api/pickups/pickups.api";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { currentRatesQueryOptions } from "@/lib/services/api/shop/shop.queries";
+import { PickupOver } from "@/components/pickups/pickup-over";
 import { IntakeForm } from "./intake-form";
 import { IntakeNotice } from "./intake-notice";
 import { PendingActionsNotice } from "./pending-actions-notice";
@@ -23,6 +27,7 @@ function getBlockedReason(
   state: IntakeState,
   isOnline: boolean,
   isRefreshingRates: boolean,
+  isPickupOver: boolean,
 ): string | null {
   if (state.step === "saving") {
     return t("Saving…");
@@ -36,6 +41,10 @@ function getBlockedReason(
     return t("Compare this with the earlier ticket before saving.");
   }
 
+  if (isPickupOver) {
+    return t("This request is over, so it can't become an order here.");
+  }
+
   if (!isOnline) {
     return t(
       "Disconnected. Nothing can be saved until the connection is back.",
@@ -45,9 +54,12 @@ function getBlockedReason(
   return isRefreshingRates ? t("Loading the new rates…") : null;
 }
 
-type IntakeProps = Pick<ShopSession, "shop" | "membershipId">;
+type IntakeProps = Pick<ShopSession, "shop" | "membershipId"> & {
+  /** The request that the laundry was fetched for. */
+  pickup?: Pickup;
+};
 
-export function Intake({ shop, membershipId }: IntakeProps) {
+export function Intake({ shop, membershipId, pickup }: IntakeProps) {
   const { state, save, checkAgain, startNewTicket } = useIntake(
     shop.id,
     membershipId,
@@ -61,6 +73,21 @@ export function Intake({ shop, membershipId }: IntakeProps) {
   const [draftNumber, setDraftNumber] = useState(1);
   // Also after a lost reply. After a reload, nobody here has just asked for it.
   const [printsPapers, setPrintsPapers] = useState(false);
+  const navigate = useNavigate();
+
+  const isPickupOver =
+    state.step === "editing" &&
+    (state.notice?.kind === "pickup-over" ||
+      (pickup?.endedAt ?? null) !== null);
+
+  const notice: Notice | null = isPickupOver
+    ? { kind: "pickup-over" }
+    : state.step === "editing"
+      ? state.notice
+      : null;
+
+  // One that was over before anyone typed here needs no form.
+  const [wasOver] = useState(isPickupOver);
 
   if (state.step === "saved") {
     return (
@@ -71,12 +98,24 @@ export function Intake({ shop, membershipId }: IntakeProps) {
         printsAtOnce={printsPapers}
         onNewTicket={() => {
           startNewTicket();
+
+          // The next order has nothing to do with this request.
+          if (pickup) {
+            void navigate({ to: "/" });
+
+            return;
+          }
+
           setDraftNumber((number) => number + 1);
           setHasDraft(true);
           void ratesQuery.refetch();
         }}
       />
     );
+  }
+
+  if (pickup && isPickupOver && (wasOver || !hasDraft)) {
+    return <PickupOver pickup={pickup} />;
   }
 
   const showForm = hasDraft || state.step === "editing";
@@ -94,10 +133,8 @@ export function Intake({ shop, membershipId }: IntakeProps) {
         )}
       </OutcomeUnknown>
     );
-  } else if (state.step === "editing" && state.notice) {
-    status = (
-      <IntakeNotice notice={state.notice} onStartNewTicket={startNewTicket} />
-    );
+  } else if (notice) {
+    status = <IntakeNotice notice={notice} onStartNewTicket={startNewTicket} />;
   }
 
   const rates = showForm ? ratesQuery.data?.data : undefined;
@@ -130,6 +167,7 @@ export function Intake({ shop, membershipId }: IntakeProps) {
           rates={rates}
           shop={shop}
           membershipId={membershipId}
+          pickup={pickup ?? null}
           // Beside the Save button that staff just pressed. Shown at the top
           // of the page it would be out of view.
           status={hasDraft ? status : null}
@@ -137,6 +175,7 @@ export function Intake({ shop, membershipId }: IntakeProps) {
             state,
             isOnline,
             ratesQuery.isFetching,
+            isPickupOver,
           )}
           mustConfirmTotal={
             state.step === "editing" && changesTotal(state.notice)

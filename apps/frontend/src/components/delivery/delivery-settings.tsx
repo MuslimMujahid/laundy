@@ -15,13 +15,14 @@ import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
 import { useIsOnline } from "@/lib/hooks/use-is-online";
 import { t } from "@/lib/i18n";
 import { isRefused } from "@/lib/services/api/api";
+import type { DeliverySettings } from "@/lib/services/api/delivery/delivery.api";
 import { deliverySettingsQueryOptions } from "@/lib/services/api/delivery/delivery.queries";
 import { formatShopTime } from "@/lib/utils/shop-time";
 import { SettingsForm } from "./settings-form";
 
 type DeliverySettingsPageProps = { membershipId: string; timeZone: string };
 
-/** Where the owner says whether the shop delivers, and for how much. */
+/** Where the owner says whether the shop fetches and delivers, and for how much. */
 export function DeliverySettingsPage({
   membershipId,
   timeZone,
@@ -42,7 +43,7 @@ export function DeliverySettingsPage({
   return (
     <section
       ref={contentRef}
-      aria-label={t("Home delivery")}
+      aria-label={t("Pickup and delivery")}
       tabIndex={-1}
       className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       {...focusHandlers}
@@ -109,6 +110,23 @@ function getBlockedReason(
     : t("Disconnected. Nothing can be saved until the connection is back.");
 }
 
+function describeOffer({
+  offersDelivery,
+  offersPickup,
+}: DeliverySettings): string {
+  if (offersDelivery && offersPickup) {
+    return t("Staff can use home pickup and home delivery from now on.");
+  }
+
+  if (offersPickup) {
+    return t("Staff can save requests for home pickup from now on.");
+  }
+
+  return offersDelivery
+    ? t("Staff can choose home delivery for orders from now on.")
+    : t("Customers bring and collect new orders themselves from now on.");
+}
+
 function SaveOutcome({
   state,
   onCheckAgain,
@@ -141,11 +159,7 @@ function SaveOutcome({
       return (
         <Alert role="status" variant="success">
           <AlertTitle>{t("Settings saved")}</AlertTitle>
-          <AlertDescription>
-            {state.result.offersDelivery
-              ? t("Staff can choose home delivery for orders from now on.")
-              : t("New orders are collected at the shop from now on.")}
-          </AlertDescription>
+          <AlertDescription>{describeOffer(state.result)}</AlertDescription>
         </Alert>
       );
 

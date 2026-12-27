@@ -15,6 +15,7 @@ export type SaveDeliverySettingsInput = {
   actionId: string;
   expectedVersion: number;
   offersDelivery: boolean;
+  offersPickup: boolean;
   fees: Omit<DeliveryFee, 'id'>[];
 };
 
@@ -34,13 +35,15 @@ export class SaveDeliverySettingsService {
     session: UserSession,
     input: SaveDeliverySettingsInput,
   ): Promise<DeliverySettings> {
-    const { actionId, expectedVersion, offersDelivery, fees } = input;
+    const { actionId, expectedVersion, offersDelivery, offersPickup, fees } =
+      input;
 
     const fingerprint = fingerprintOf([
       'delivery-settings',
       expectedVersion,
       offersDelivery,
       fees.map(({ name, amountIdr }) => [name, amountIdr]),
+      offersPickup,
     ]);
 
     return this.settingsRepository.runChange(async (change) => {
@@ -66,11 +69,12 @@ export class SaveDeliverySettingsService {
         );
       }
 
-      requireValidFees(fees, offersDelivery);
+      requireValidFees(fees, offersDelivery || offersPickup);
 
       await change.saveSettings(access, {
         version: expectedVersion + 1,
         offersDelivery,
+        offersPickup,
         fees: fees.map(({ name, amountIdr }) => ({ name, amountIdr })),
         membershipId: access.membershipId,
         sessionId: session.session.id,
@@ -91,10 +95,10 @@ export class SaveDeliverySettingsService {
 
 function requireValidFees(
   fees: SaveDeliverySettingsInput['fees'],
-  offersDelivery: boolean,
+  isNeeded: boolean,
 ): void {
-  if (offersDelivery && fees.length === 0) {
-    throw badRequest('Home delivery needs at least one fee');
+  if (isNeeded && fees.length === 0) {
+    throw badRequest('Home delivery and home pickup need at least one fee');
   }
 
   const names = fees.map(({ name }) => name.toLowerCase());

@@ -14,12 +14,17 @@ export type FeeInput = {
   amount: string;
 };
 
-export type SettingsInput = { offersDelivery: boolean; fees: FeeInput[] };
+/** What the shop does besides the counter. Either needs a fee. */
+type Offers = Pick<DeliverySettings, "offersDelivery" | "offersPickup">;
 
-export type SettingsValues = {
-  offersDelivery: boolean;
+export type SettingsInput = Offers & { fees: FeeInput[] };
+
+export type SettingsValues = Offers & {
   fees: { name: string; amountIdr: number }[];
 };
+
+export const needsFees = ({ offersDelivery, offersPickup }: Offers): boolean =>
+  offersDelivery || offersPickup;
 
 export const createFeeInput = (): FeeInput => ({
   key: crypto.randomUUID(),
@@ -29,9 +34,11 @@ export const createFeeInput = (): FeeInput => ({
 
 export const toInput = ({
   offersDelivery,
+  offersPickup,
   fees,
 }: DeliverySettings): SettingsInput => ({
   offersDelivery,
+  offersPickup,
   fees: fees.map(({ id, name, amountIdr }) => ({
     key: id,
     name,
@@ -44,13 +51,14 @@ const nameKey = (name: string) => name.trim().toLowerCase();
 export const settingsSchema = z
   .object({
     offersDelivery: z.boolean(),
+    offersPickup: z.boolean(),
     fees: z.array(
       z.object({ key: z.string(), name: z.string(), amount: z.string() }),
     ),
   })
-  .superRefine(({ offersDelivery, fees }, context) => {
+  .superRefine(({ fees, ...offers }, context) => {
     // The fees don't show, and stay what they were.
-    if (!offersDelivery) {
+    if (!needsFees(offers)) {
       return;
     }
 
@@ -90,11 +98,11 @@ export const settingsSchema = z
 
 /** For input that the schema has accepted. */
 export const toValues = (
-  { offersDelivery, fees }: SettingsInput,
+  { fees, ...offers }: SettingsInput,
   saved: DeliverySettings,
 ): SettingsValues => ({
-  offersDelivery,
-  fees: offersDelivery
+  ...offers,
+  fees: needsFees(offers)
     ? fees.map(({ name, amount }) => ({
         name: name.trim(),
         amountIdr: parseFee(amount) ?? 0,
@@ -105,9 +113,10 @@ export const toValues = (
 /** Whether saving this would change nothing. */
 export const areSame = (
   values: SettingsValues,
-  { offersDelivery, fees }: DeliverySettings,
+  { offersDelivery, offersPickup, fees }: DeliverySettings,
 ): boolean =>
   values.offersDelivery === offersDelivery &&
+  values.offersPickup === offersPickup &&
   values.fees.length === fees.length &&
   values.fees.every(
     ({ name, amountIdr }, index) =>

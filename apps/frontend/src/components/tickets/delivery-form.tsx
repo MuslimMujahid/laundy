@@ -28,14 +28,18 @@ import { instantToShopTime } from "@/lib/utils/shop-time";
 import {
   addDeliveryIssues,
   findFee,
+  listFeesFor,
   toDeliveryInput,
   type DeliveryDraft,
+  type TravelFees,
 } from "./delivery-draft";
-import { DeliveryFields } from "./delivery-fields";
+import { FeeField } from "./fee-field";
+import { toTravel } from "./priced-order";
+import { VisitFields } from "./visit-fields";
 
 export type DeliveryFormValues = Pick<
   ChangeDeliveryVariables,
-  "delivery" | "customerPhone" | "isConfirmed"
+  "delivery" | "pickupFeeId" | "customerPhone" | "isConfirmed"
 >;
 
 type DeliveryFormProps = FormFrameProps & {
@@ -62,6 +66,16 @@ function listFees(
     : fees;
 }
 
+/** Fetching it was work too, so that keeps a fee when the customer collects it. */
+const toTravelFees = (ticket: Ticket, rates: TravelFees): TravelFees => ({
+  deliveryFees:
+    rates.deliveryFees || ticket.delivery
+      ? listFees(ticket, rates.deliveryFees ?? [])
+      : null,
+  pickupFees:
+    ticket.pickup && !ticket.payment ? listFees(ticket, rates.pickupFees) : [],
+});
+
 /** Changes where the laundry goes. Loads what that can cost first. */
 export function DeliveryForm({ ticket, ...props }: DeliveryFormProps) {
   const ratesQuery = useQuery(currentRatesQueryOptions());
@@ -80,13 +94,13 @@ export function DeliveryForm({ ticket, ...props }: DeliveryFormProps) {
     );
   }
 
-  const fees = listFees(ticket, rates.deliveryFees ?? []);
+  const fees = toTravelFees(ticket, rates);
 
-  if (fees.length === 0) {
+  if (!fees.deliveryFees?.length) {
     return (
       <div className="flex flex-col items-start gap-4">
         <p>
-          {ticket.payment
+          {ticket.payment && fees.deliveryFees
             ? t(
                 "This order is paid, so its total can't change any more. The shop has no free delivery, so the customer collects it.",
               )
@@ -115,7 +129,7 @@ const toInput = ({ delivery, fee, timeZone }: Ticket): ChangeInput => ({
     how: "deliver",
     address: delivery?.address ?? "",
     note: delivery?.note ?? "",
-    deliverAt: delivery ? instantToShopTime(delivery.deliverAt, timeZone) : "",
+    at: delivery ? instantToShopTime(delivery.deliverAt, timeZone) : "",
     feeId: fee?.id ?? "",
   },
   customerPhone: "",
@@ -128,32 +142,30 @@ const toOneLine = (text: string) => text.trim().replace(/\s+/g, " ");
 const isNewAddress = ({ how, address }: DeliveryDraft, ticket: Ticket) =>
   how === "deliver" && toOneLine(address) !== ticket.delivery?.address;
 
-function createSchema(ticket: Ticket, fees: DeliveryFee[]) {
+function createSchema(ticket: Ticket, fees: TravelFees) {
   return z
     .object({
       delivery: z.object({
         how: z.enum(["collect", "deliver"]),
         address: z.string(),
         note: z.string(),
-        deliverAt: z.string(),
+        at: z.string(),
         feeId: z.string(),
       }),
       customerPhone: z.string().trim(),
       isConfirmed: z.boolean(),
     })
     .superRefine(({ delivery, customerPhone, isConfirmed }, context) => {
-      if (delivery.how === "collect") {
-        return;
-      }
-
       addDeliveryIssues(context, delivery, {
         fees,
         timeZone: ticket.timeZone,
         finishedAt: ticket.readyAt ? null : new Date(ticket.promisedAt),
-        current: ticket.delivery
-          ? toInput(ticket).delivery.deliverAt
-          : undefined,
+        current: ticket.delivery ? toInput(ticket).delivery.at : undefined,
       });
+
+      if (delivery.how === "collect") {
+        return;
+      }
 
       if (!ticket.customerPhone && !customerPhone) {
         context.addIssue({
@@ -176,17 +188,21 @@ function createSchema(ticket: Ticket, fees: DeliveryFee[]) {
 function toValues(
   { delivery: draft, customerPhone, isConfirmed }: ChangeInput,
   ticket: Ticket,
-  fees: DeliveryFee[],
+  fees: TravelFees,
 ): DeliveryFormValues {
   const delivery = toDeliveryInput(draft, fees, ticket.timeZone);
 
   if (!delivery) {
-    return { delivery: null };
+    const pickupFeeId = findFee(draft, fees)?.id;
+
+    return pickupFeeId && pickupFeeId !== ticket.fee?.id
+      ? { delivery: null, pickupFeeId }
+      : { delivery: null };
   }
 
   // A time that was left alone keeps its exact value.
   const deliverAt =
-    ticket.delivery && draft.deliverAt === toInput(ticket).delivery.deliverAt
+    ticket.delivery && draft.at === toInput(ticket).delivery.at
       ? ticket.delivery.deliverAt
       : delivery.deliverAt;
 
@@ -215,7 +231,7 @@ function ChangeForm({
   fees,
   onSubmit,
   ...frame
-}: DeliveryFormProps & { fees: DeliveryFee[] }) {
+}: DeliveryFormProps & { fees: TravelFees }) {
   const [hasSentNothing, setHasSentNothing] = useState(false);
   const { reference, customerPhone, timeZone, payment, readyAt } = ticket;
 
@@ -269,20 +285,33 @@ function ChangeForm({
           {(draft) => (
             <>
               {draft.how === "deliver" ? (
-                <DeliveryFields
+                <VisitFields
                   form={form}
                   fields="delivery"
                   idPrefix="change"
-                  fees={fees}
+                  timeLegend={t("Planned delivery")}
                   timeZone={timeZone}
                   finishedAt={readyAt ? null : new Date(ticket.promisedAt)}
                   current={
-                    ticket.delivery
-                      ? toInput(ticket).delivery.deliverAt
-                      : undefined
+                    ticket.delivery ? toInput(ticket).delivery.at : undefined
                   }
                 />
               ) : null}
+              <form.Field name="delivery.feeId">
+                {(field) => (
+                  <FeeField
+                    id="change-fee"
+                    travel={toTravel(
+                      ticket.pickup !== null,
+                      draft.how === "deliver",
+                    )}
+                    fees={listFeesFor(draft, fees)}
+                    value={field.state.value}
+                    errors={field.state.meta.errors}
+                    onChange={field.handleChange}
+                  />
+                )}
+              </form.Field>
               {draft.how === "deliver" && !customerPhone ? (
                 <form.Field name="customerPhone">
                   {(field) => (

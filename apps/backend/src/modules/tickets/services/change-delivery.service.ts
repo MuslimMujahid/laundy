@@ -3,6 +3,7 @@ import type { UserSession } from '@thallesp/nestjs-better-auth';
 import type {
   CustomerCheck,
   Delivery,
+  DeliverySettings,
   DeliveryTerms,
   Ticket,
 } from '../../../database/entities';
@@ -10,6 +11,7 @@ import { ErrorCodes, badRequest, conflict } from '../../../shared/errors';
 import { AuthorizeShopService } from '../../shop-session/services';
 import { ChangeTicketService } from './change-ticket.service';
 import {
+  changePickupFee,
   deliveryContent,
   requireFee,
   toDelivery,
@@ -32,6 +34,11 @@ export type ChangeDeliveryInput = {
   expectedRevision: number;
   /** Null if the customer collects the order at the shop. */
   delivery: DeliveryInput | null;
+  /**
+   * Only for laundry that was fetched and that the customer collects. Left out
+   * if its fee stays.
+   */
+  pickupFeeId?: string;
   /** Only for a ticket without a phone number, which then needs one. */
   customerPhone?: string;
   /** Whether staff made sure that a new address comes from the customer. */
@@ -54,6 +61,7 @@ export class ChangeDeliveryService {
     { expectedRevision, delivery, ...input }: ChangeDeliveryInput,
   ): Promise<Ticket> {
     const { membershipId, ticketId, actionId, isConfirmed = false } = input;
+    const { pickupFeeId } = input;
     const addedPhone = input.customerPhone ?? null;
 
     const { ticket: changed } = await this.changeTicket.change(
@@ -68,6 +76,7 @@ export class ChangeDeliveryService {
           delivery && deliveryContent(delivery),
           addedPhone,
           isConfirmed,
+          ...(pickupFeeId ? [pickupFeeId.toLowerCase()] : []),
         ],
         roles: ['counter'],
       },
@@ -77,21 +86,21 @@ export class ChangeDeliveryService {
         requireNoHold(ticket);
         requireLatest(ticket, expectedRevision);
 
+        if (pickupFeeId && (delivery || !ticket.pickup)) {
+          throw badRequest('Only laundry that was fetched has a fee for that');
+        }
+
         const before = termsOf(ticket);
+        const settings = await transaction.findDeliverySettings(access);
         const changedAt = nextChangeTime(ticket);
 
         const after = delivery
           ? termsWith(
               ticket,
               toDelivery(delivery),
-              requireFee(
-                await transaction.findDeliverySettings(access),
-                delivery.feeId,
-                ticket,
-              ),
+              requireFee(settings, delivery.feeId, ticket),
             )
-          : // Nothing goes back once it was paid.
-            termsWith(ticket, null, ticket.payment ? ticket.fee : null);
+          : termsWith(ticket, null, feeWithout(ticket, settings, pickupFeeId));
 
         if (ticket.payment && after.totalIdr !== before.totalIdr) {
           throw conflict(
@@ -146,6 +155,19 @@ const termsWith = (
   fee,
   totalIdr: withFee(totalIdr - (oldFee?.amountIdr ?? 0), fee),
 });
+
+/** Nothing goes back once it was paid, and fetching it was work too. */
+function feeWithout(
+  ticket: Ticket,
+  settings: DeliverySettings | null,
+  pickupFeeId: string | undefined,
+): DeliveryTerms['fee'] {
+  if (ticket.pickup) {
+    return changePickupFee(settings, pickupFeeId, ticket);
+  }
+
+  return ticket.payment ? ticket.fee : null;
+}
 
 const isSame = (before: DeliveryTerms, after: DeliveryTerms) =>
   before.fee?.id === after.fee?.id &&

@@ -90,7 +90,9 @@ function toCorrectionDetails(
 
 function toDeliveryTitle({ before, after }: DeliveryChange): string {
   if (!before.delivery) {
-    return t("Changed to home delivery");
+    return after.delivery
+      ? t("Changed to home delivery")
+      : t("Pickup fee changed");
   }
 
   return after.delivery
@@ -115,7 +117,7 @@ function toDeliveryDetails(
     t("Address"),
     t("How to find it"),
     t("Planned delivery"),
-    t("Delivery fee"),
+    t("Fee"),
     t("Total"),
   ];
 
@@ -408,7 +410,13 @@ export function TicketHistory({
             </li>
           ))}
           <li className="flex flex-col gap-1 py-3 @2xl:flex-row @2xl:items-baseline @2xl:justify-between @2xl:gap-6">
-            <p className="font-semibold">{t("Taken in")}</p>
+            <p className="font-semibold">
+              {ticket.pickup
+                ? t("Taken in, from home pickup {reference}", {
+                    reference: ticket.pickup.reference,
+                  })
+                : t("Taken in")}
+            </p>
             <p className="text-muted-foreground">
               {formatShopTime(intakeAt, timeZone)}
             </p>

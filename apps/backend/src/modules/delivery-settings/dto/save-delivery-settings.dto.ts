@@ -27,7 +27,7 @@ export class DeliveryFeeDto {
   @NotContains(NUL)
   name!: string;
 
-  /** 0 for a free delivery. */
+  /** 0 for free. */
   @IsInt()
   @Min(0)
   @Max(MAX_FEE_IDR)
@@ -50,6 +50,9 @@ export class SaveDeliverySettingsDto {
 
   @IsBoolean()
   offersDelivery!: boolean;
+
+  @IsBoolean()
+  offersPickup!: boolean;
 
   @IsArray()
   @ArrayMaxSize(20)

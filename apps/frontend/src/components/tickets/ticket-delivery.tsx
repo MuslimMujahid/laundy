@@ -39,7 +39,11 @@ export type DeliveryFormName = "change" | "delivered" | "brought-back";
 export type DeliveryWorkChange =
   | (Pick<
       ChangeDeliveryVariables,
-      "expectedRevision" | "delivery" | "customerPhone" | "isConfirmed"
+      | "expectedRevision"
+      | "delivery"
+      | "pickupFeeId"
+      | "customerPhone"
+      | "isConfirmed"
     > & { tripId?: undefined })
   | (TripResultValues & { tripId: string });
 
@@ -100,8 +104,8 @@ export function useDeliveryWork({
     isOpen &&
     !openTrip &&
     !isDepartureUncertain &&
-    // A fee that was paid can still be used.
-    (isOffered || ticket.fee !== null);
+    // One that is for delivery already goes on after the shop stopped.
+    (isOffered || ticket.delivery !== null);
 
   const canEnd = isOpen && openTrip !== null;
   const chosenForm = forms.openForm as DeliveryFormName | null;

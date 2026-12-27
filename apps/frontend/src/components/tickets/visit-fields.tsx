@@ -1,19 +1,17 @@
-import { Choice } from "@/components/forms/choice";
 import { TextAreaField } from "@/components/forms/text-area-field";
 import { TextField } from "@/components/forms/text-field";
 import { withFieldGroup } from "@/lib/hooks/forms";
 import { useNow } from "@/lib/hooks/use-now";
 import { t } from "@/lib/i18n";
-import type { DeliveryFee } from "@/lib/services/api/delivery/delivery.api";
-import { formatRupiah } from "@/lib/utils/pricing";
 import { instantToShopTime } from "@/lib/utils/shop-time";
-import { NO_DELIVERY } from "./delivery-draft";
+import { NO_VISIT } from "./delivery-draft";
 import { TimeField } from "./time-field";
 import { getDeliveryTimes } from "./usual-times";
 
-type DeliveryFieldsProps = {
+type VisitFieldsProps = {
   idPrefix: string;
-  fees: DeliveryFee[];
+  /** What the time is for, such as "Planned delivery". */
+  timeLegend: string;
   timeZone: string;
   /** When the laundry will be finished. Null if it is, or nobody knows. */
   finishedAt: Date | null;
@@ -21,21 +19,21 @@ type DeliveryFieldsProps = {
   current?: string;
 };
 
-const defaultProps: DeliveryFieldsProps = {
+const defaultProps: VisitFieldsProps = {
   idPrefix: "",
-  fees: [],
+  timeLegend: "",
   timeZone: "",
   finishedAt: null,
 };
 
-/** Where an order goes, when, and what that costs. */
-export const DeliveryFields = withFieldGroup({
-  defaultValues: NO_DELIVERY,
+/** Where the courier has to go, and when. */
+export const VisitFields = withFieldGroup({
+  defaultValues: NO_VISIT,
   props: defaultProps,
-  render: function DeliveryFieldsRender({
+  render: function VisitFieldsRender({
     group,
     idPrefix,
-    fees,
+    timeLegend,
     timeZone,
     finishedAt,
     current,
@@ -81,11 +79,11 @@ export const DeliveryFields = withFieldGroup({
             />
           )}
         </group.Field>
-        <group.Field name="deliverAt">
+        <group.Field name="at">
           {(field) => (
             <TimeField
               id={`${idPrefix}-time`}
-              legend={t("Planned delivery")}
+              legend={timeLegend}
               legendVariant="label"
               timeZone={timeZone}
               usualTimes={getDeliveryTimes(
@@ -102,23 +100,6 @@ export const DeliveryFields = withFieldGroup({
             />
           )}
         </group.Field>
-        {fees.length > 1 ? (
-          <group.Field name="feeId">
-            {(field) => (
-              <Choice
-                name={`${idPrefix}-fee`}
-                legend={t("Delivery fee")}
-                value={field.state.value || null}
-                options={fees.map(({ id, name, amountIdr }) => ({
-                  value: id,
-                  label: `${name}, ${formatRupiah(amountIdr)}`,
-                }))}
-                errors={field.state.meta.errors}
-                onChange={field.handleChange}
-              />
-            )}
-          </group.Field>
-        ) : null}
       </>
     );
   },

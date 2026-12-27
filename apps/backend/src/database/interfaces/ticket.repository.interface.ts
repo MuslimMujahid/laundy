@@ -16,6 +16,7 @@ import {
   Payment,
   PaymentMethod,
   PhotoRecord,
+  Pickup,
   Promo,
   ShopScope,
   Ticket,
@@ -54,6 +55,8 @@ export type CreateTicketData = Pick<
   delivery: Delivery | null;
   /** Already in the total. */
   deliveryFeeId: string | null;
+  /** The open request that it was fetched for. This ends it. */
+  pickupId: string | null;
   /** Null if the customer pays later. It counts from the intake. */
   payment: NewPayment | null;
   action: ActionData;
@@ -190,9 +193,12 @@ export interface IIntakeTransaction extends IActionTransaction {
   /** The promos that staff may give on this day of the shop's calendar. */
   findValidPromos(scope: ShopScope, day: string): Promise<Promo[]>;
 
+  findPickup(scope: ShopScope, pickupId: string): Promise<Pickup | null>;
+
   /**
    * Takes the shop's next reference and saves the ticket, its lines, the
-   * payment if there is one, and the one action for all of it.
+   * payment if there is one, the end of the request that it was fetched for,
+   * and the one action for all of it.
    */
   createTicket(scope: ShopScope, data: CreateTicketData): Promise<Ticket>;
 }

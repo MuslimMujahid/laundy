@@ -36,6 +36,8 @@ export class ShopSessionController {
         operatingMode: access.operatingMode,
         sendsWhatsapp: access.whatsappSince !== null,
         offersDelivery: access.offersDelivery,
+        offersPickup: access.offersPickup,
+        hasOpenPickups: access.hasOpenPickups,
       },
       membershipId: access.membershipId,
       staffName: session.user.name,

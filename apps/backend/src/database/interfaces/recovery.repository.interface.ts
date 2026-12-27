@@ -1,8 +1,8 @@
 import type { RecoveringShop, Recovery } from '../entities';
 
 export type BeginRecoveryData = Recovery & {
-  /** No shop may give out a lower ticket number from now on. */
-  lowestTicketNumber: number;
+  /** No shop may give an order or a home pickup a lower number from now on. */
+  lowestNumber: number;
 };
 
 export interface IRecoveryTransaction {
@@ -17,7 +17,7 @@ export interface IRecoveryTransaction {
 
   /**
    * For every shop: ends each way to get in, marks each ticket that isn't
-   * collected or cancelled as unchecked, and raises the ticket number.
+   * collected or cancelled as unchecked, and raises the next numbers.
    */
   begin(data: BeginRecoveryData): Promise<RecoveringShop[]>;
 }

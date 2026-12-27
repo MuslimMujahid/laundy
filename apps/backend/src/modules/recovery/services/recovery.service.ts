@@ -16,7 +16,7 @@ export type BeginRecoveryInput = {
 
 export type BegunRecovery = Recovery & { shops: RecoveringShop[] };
 
-/** The steps since then are the lowest ticket number after a recovery. */
+/** The steps since then are the lowest number after a recovery. */
 const NUMBERING_STARTED_AT = Date.UTC(2026, 11, 1);
 const NUMBERING_STEP_MS = 10_000;
 
@@ -74,7 +74,7 @@ export class RecoveryService {
       const shops = await recovery.begin({
         recordsUntil,
         startedAt,
-        lowestTicketNumber: toTicketNumber(startedAt),
+        lowestNumber: toLowestNumber(startedAt),
       });
 
       return { recordsUntil, startedAt, shops };
@@ -105,7 +105,7 @@ function chooseTime(marked: Date | null, given: Date | null): Date {
  * always ahead of it, unless a shop takes in more than six orders a minute, day
  * and night. That also holds when the records are lost again soon afterwards.
  */
-function toTicketNumber(time: Date): number {
+function toLowestNumber(time: Date): number {
   return Math.floor(
     (time.getTime() - NUMBERING_STARTED_AT) / NUMBERING_STEP_MS,
   );

@@ -29,6 +29,10 @@ export type ShopAccess = ShopScope & {
   whatsappSince: Shop['whatsappSince'];
   /** Whether new orders can be brought to the customer. */
   offersDelivery: boolean;
+  /** Whether customers can ask to have their laundry fetched. */
+  offersPickup: boolean;
+  /** Also after the shop stopped offering it. */
+  hasOpenPickups: boolean;
   membershipId: Membership['id'];
   roles: StaffRole[];
   /** Null if they never chose one. */

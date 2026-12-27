@@ -13,6 +13,7 @@ const SAVE = "POST /delivery-settings";
 const NONE: DeliverySettings = {
   version: 0,
   offersDelivery: false,
+  offersPickup: false,
   fees: [],
   savedAt: null,
   staffName: null,
@@ -21,6 +22,7 @@ const NONE: DeliverySettings = {
 const OFFERED: DeliverySettings = {
   version: 2,
   offersDelivery: true,
+  offersPickup: false,
   fees: [
     { id: "near", name: "Near", amountIdr: 0 },
     { id: "far", name: "Far", amountIdr: 10_000 },
@@ -37,12 +39,14 @@ beforeEach(() => {
   api.on[LOAD] = () => ok(settings);
 
   api.on[SAVE] = (body) => {
-    const { offersDelivery, fees } = body as unknown as DeliverySettings;
+    const { offersDelivery, offersPickup, fees } =
+      body as unknown as DeliverySettings;
 
     settings = {
       ...OFFERED,
       version: settings.version + 1,
       offersDelivery,
+      offersPickup,
       fees: fees.map((fee, index) => ({ ...fee, id: `new-${index}` })),
     };
 
@@ -107,6 +111,7 @@ describe("025 D1, D15: whether the shop delivers", () => {
         membershipId: "ratna",
         expectedVersion: 0,
         offersDelivery: true,
+        offersPickup: false,
         fees: [
           { name: "Near", amountIdr: 0 },
           { name: "Far", amountIdr: 10_000 },
@@ -127,6 +132,28 @@ describe("025 D1, D15: whether the shop delivers", () => {
     expect(api.sent).toEqual([]);
   });
 
+  it("026 P1: can fetch laundry without bringing it back", async () => {
+    await open();
+
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "This shop fetches laundry from customers",
+      }),
+    );
+
+    // It needs a fee as well.
+    expect(fields("Name")).toHaveLength(1);
+    fill("Name", 0, "Near");
+    fill("Rupiah", 0, "0");
+    await press("Save");
+
+    expect(api.sent[0]).toMatchObject({
+      offersPickup: true,
+      offersDelivery: false,
+      fees: [{ name: "Near", amountIdr: 0 }],
+    });
+  });
+
   it("keeps the fees for later when it is turned off", async () => {
     settings = OFFERED;
     await open();
@@ -144,9 +171,9 @@ describe("025 D1, D15: whether the shop delivers", () => {
       ],
     });
 
-    expect(shows("New orders are collected at the shop from now on.")).toBe(
-      true,
-    );
+    expect(
+      shows("Customers bring and collect new orders themselves from now on."),
+    ).toBe(true);
   });
 
   it("doesn't save over what another owner did", async () => {

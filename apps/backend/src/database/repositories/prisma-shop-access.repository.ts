@@ -33,8 +33,13 @@ const SESSION_FIELDS = {
               operatingMode: true,
               whatsappSince: true,
               deliverySettings: {
-                select: { offersDelivery: true },
+                select: { offersDelivery: true, offersPickup: true },
                 orderBy: { version: 'desc' },
+                take: 1,
+              },
+              pickups: {
+                where: { endedAt: null },
+                select: { id: true },
                 take: 1,
               },
             },
@@ -102,6 +107,8 @@ export async function findShopAccess(
     whatsappSince: membership.shop.whatsappSince,
     offersDelivery:
       membership.shop.deliverySettings[0]?.offersDelivery ?? false,
+    offersPickup: membership.shop.deliverySettings[0]?.offersPickup ?? false,
+    hasOpenPickups: membership.shop.pickups.length > 0,
     membershipId: membership.id,
     roles: membership.roles.map(({ role }) => role),
     language: membership.language,

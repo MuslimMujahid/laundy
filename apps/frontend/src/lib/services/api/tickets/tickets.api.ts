@@ -230,6 +230,8 @@ export type Ticket = {
   delivery: Delivery | null;
   /** A paid order keeps it, also if the customer collects it after all. */
   fee: DeliveryFee | null;
+  /** The request that it was fetched for. Null if it was brought to the shop. */
+  pickup: { reference: string } | null;
   /** Newest first. */
   deliveryChanges: DeliveryChange[];
   /** Newest first. */
@@ -329,6 +331,8 @@ export type CreateTicketVariables = {
   promoId?: string;
   /** Left out if the customer collects the order. */
   delivery?: DeliveryInput;
+  /** Only for laundry that was fetched. The fee of a delivery is for both. */
+  pickup?: { pickupId: string; feeId?: string };
   /** Left out if the customer pays on collection. */
   payment?: { amountIdr: number } & PaymentEvidence;
 };
@@ -408,6 +412,8 @@ export type ChangeDeliveryVariables = ConfirmCollectionVariables & {
   expectedRevision: number;
   /** Null if the customer collects the order. */
   delivery: DeliveryInput | null;
+  /** For laundry that was fetched, if the customer now collects it. */
+  pickupFeeId?: string;
   /** Only for a ticket without a phone number. */
   customerPhone?: string;
   /** Staff made sure that a new address comes from the customer. */

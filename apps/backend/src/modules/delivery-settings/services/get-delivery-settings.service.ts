@@ -22,11 +22,23 @@ export class GetDeliverySettingsService {
     return this.settingsRepository.findCurrent(scope);
   }
 
-  /** What staff can choose for a new order. Null if the shop doesn't deliver. */
-  async fees(scope: ShopScope): Promise<DeliveryFee[] | null> {
+  /** What staff can choose for a new order. */
+  async fees(scope: ShopScope): Promise<{
+    /** Null if the shop doesn't deliver. */
+    deliveryFees: DeliveryFee[] | null;
+    /**
+     * For laundry that was fetched. Also there after the shop stopped, because
+     * open requests can still become orders.
+     */
+    pickupFees: DeliveryFee[];
+  }> {
     const settings = await this.ifAny(scope);
+    const fees = settings?.fees ?? [];
 
-    return settings?.offersDelivery ? settings.fees : null;
+    return {
+      deliveryFees: settings?.offersDelivery ? fees : null,
+      pickupFees: fees,
+    };
   }
 
   couriers(scope: ShopScope): Promise<Courier[]> {

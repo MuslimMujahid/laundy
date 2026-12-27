@@ -5,13 +5,13 @@ import type {
   DeliveryTrip as PrismaDeliveryTrip,
 } from '../../generated/prisma/client';
 
-/** What an order pays to be brought. It never changes. */
+/** What an order pays to be fetched, brought or both. It never changes. */
 export type DeliveryFee = Pick<PrismaDeliveryFee, 'id' | 'name' | 'amountIdr'>;
 
 /** What a shop offers besides the counter, as an owner saved it last. */
 export type DeliverySettings = Pick<
   PrismaDeliverySettings,
-  'version' | 'offersDelivery'
+  'version' | 'offersDelivery' | 'offersPickup'
 > & {
   fees: DeliveryFee[];
   savedAt: Date;

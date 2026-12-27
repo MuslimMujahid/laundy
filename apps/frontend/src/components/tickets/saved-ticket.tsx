@@ -199,6 +199,7 @@ function SavedTag({
     customerPhone,
     promisedAt,
     delivery,
+    pickup,
     timeZone,
   },
   now,
@@ -212,6 +213,13 @@ function SavedTag({
           {isOnPaper
             ? t("One paper on the bag, one for the customer")
             : t("Write this on the bag")}
+          {pickup ? (
+            <span className="block font-normal">
+              {t("It replaces {number}, so take that off the bag", {
+                number: pickup.reference,
+              })}
+            </span>
+          ) : null}
         </p>
         <p
           className={cn(

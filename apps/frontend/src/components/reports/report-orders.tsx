@@ -48,12 +48,15 @@ export function ReportOrders({ report }: { report: ShopReport }) {
         </ul>
       ) : null}
       {fees.count > 0 ? (
-        <ul aria-label={t("Delivery fees")} className="divide-y border-t">
+        <ul
+          aria-label={t("Pickup and delivery fees")}
+          className="divide-y border-t"
+        >
           {fees.names.map(({ name, count, amountIdr }) => (
             <Row
               key={name}
               label={name}
-              detail={t("Delivery fee on {orders}", {
+              detail={t("Fee on {orders}", {
                 orders: countOrders(count),
               })}
               value={formatRupiah(amountIdr)}

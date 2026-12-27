@@ -120,8 +120,25 @@ export const serverMessages: Record<string, string> = {
     "Toko sekarang tidak mengantar dengan ongkos ini",
   "The delivery settings have changed since this page showed them":
     "Pengaturan pengantaran sudah berubah sejak halaman ini dibuka",
-  "Home delivery needs at least one fee":
-    "Antar ke rumah perlu paling sedikit satu ongkos",
+  "Home delivery and home pickup need at least one fee":
+    "Antar jemput perlu paling sedikit satu ongkos",
+  "The shop doesn't offer home pickup for this fee now":
+    "Toko sekarang tidak menjemput dengan ongkos ini",
+  "The shop doesn't offer home pickup now":
+    "Toko sekarang tidak menerima penjemputan",
+  "The agreed time must be later than now":
+    "Waktu yang disepakati harus lebih lambat dari sekarang",
+  "This bag is at the shop already": "Tas ini sudah di toko",
+  "This request does not exist": "Permintaan ini tidak ada",
+  "This request has changed since this page showed it":
+    "Permintaan ini sudah berubah sejak halaman ini menampilkannya",
+  "This request became an order or was cancelled already":
+    "Permintaan ini sudah menjadi pesanan atau dibatalkan",
+  "Laundry that was fetched needs a fee": "Cucian yang dijemput perlu ongkos",
+  "The fee of the delivery is for the pickup too":
+    "Ongkos antar sudah termasuk jemput",
+  "Only laundry that was fetched has a fee for that":
+    "Hanya cucian yang dijemput yang punya ongkos itu",
   "Two fees have the same name": "Ada dua ongkos dengan nama yang sama",
   "This ticket is on its way to the customer":
     "Pesanan ini sedang diantar ke pelanggan",

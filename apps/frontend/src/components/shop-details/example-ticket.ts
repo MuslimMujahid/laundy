@@ -10,6 +10,7 @@ export const exampleTicket: NotaTicket = {
   totalIdr: 54_000,
   discount: null,
   fee: null,
+  pickup: null,
   delivery: null,
   lines: [
     {

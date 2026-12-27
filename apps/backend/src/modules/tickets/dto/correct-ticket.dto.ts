@@ -15,12 +15,12 @@ import {
   ValidateNested,
 } from 'class-validator';
 import {
+  IsInstant,
   MAX_INTEGER,
   NUL,
   trim,
   trimToOptional,
 } from '../../../shared/validation';
-import { IsInstant } from './iso-time';
 
 export class CorrectedLineDto {
   @IsUUID()

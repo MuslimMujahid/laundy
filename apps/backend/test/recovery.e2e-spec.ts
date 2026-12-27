@@ -15,6 +15,7 @@ import { RESTORE_MARK } from '../src/shared/recovery';
 import { codeFrom } from './authenticator';
 import { sessionSteps } from './session-steps';
 import { deliverySteps } from './delivery-steps';
+import { pickupSteps } from './pickup-steps';
 import {
   exampleOrder,
   PASSWORD,
@@ -47,6 +48,7 @@ describe('Recovery after a restore (e2e)', () => {
   const { openShop, setUp, sendWork, collect, reload, finishDirectly, pay } =
     ticketSteps(context);
 
+  const { openPickup, fetchedOrder, request } = pickupSteps(context);
   const sessions = sessionSteps(context);
   const people = staffSteps(context);
   const deliveries = deliverySteps(context);
@@ -378,6 +380,25 @@ describe('Recovery after a restore (e2e)', () => {
       await expect(
         save(await signInStaff(higher), exampleOrder(higher)),
       ).resolves.toMatchObject({ reference: `W-${far}` });
+    });
+
+    it('P11: numbers home pickups far above the lost ones too', async () => {
+      const shop = await createShop();
+      const { staff, near, pickup } = await openPickup(shop);
+
+      await begin();
+
+      const again = await signInStaff(shop);
+      const order = await save(again, fetchedOrder(shop, pickup, near));
+
+      // The backup doesn't know whether it was an order, so staff decide.
+      expect(order).toMatchObject({ pickup: { reference: 'J-0001' } });
+
+      const next = await request(again);
+
+      expect(Number(next.reference.replace(/\D/g, ''))).toBeGreaterThan(1_000);
+
+      await staff.browser.get('/shop-session').expect(401);
     });
 
     it('A6: never does after a second loss either', async () => {

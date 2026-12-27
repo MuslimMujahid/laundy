@@ -30,6 +30,10 @@ export type ShopSession = {
     sendsWhatsapp: boolean;
     /** Whether new orders can be brought to the customer. */
     offersDelivery: boolean;
+    /** Whether customers can ask to have their laundry fetched. */
+    offersPickup: boolean;
+    /** Whether some still wait, also after the shop stopped offering it. */
+    hasOpenPickups: boolean;
   };
   /** Identifies the signed-in person at this shop. */
   membershipId: string;
@@ -65,10 +69,15 @@ export type CurrentRates = {
   promos: Promo[];
   /** What it can cost to be brought. Null if the shop doesn't do that. */
   deliveryFees: DeliveryFee[] | null;
+  /**
+   * What it can cost to be fetched, for an order that was. Empty if the owner
+   * keeps no fees any more.
+   */
+  pickupFees: DeliveryFee[];
 };
 
 /** The prices as the owner sees them. */
-export type PriceList = Omit<CurrentRates, "promos" | "deliveryFees"> & {
+export type PriceList = Pick<CurrentRates, "version" | "services"> & {
   /** Null for a shop without prices. Its version is 0. */
   setAt: string | null;
   /** Null for the prices that were made when the shop was set up. */

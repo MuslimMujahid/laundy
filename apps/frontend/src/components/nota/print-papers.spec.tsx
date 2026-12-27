@@ -83,6 +83,7 @@ const ticket: Ticket = {
   discount: null,
   delivery: null,
   fee: null,
+  pickup: null,
   deliveryChanges: [],
   trips: [],
   outAt: null,
@@ -305,6 +306,21 @@ describe("025 D18: the papers of an order that is brought", () => {
     expect(text()).toContain("Cucian akan kami antar");
     expect(text()).not.toMatch(/Mohon bawa nota/);
     expect(document.body.textContent).not.toMatch(/Kenanga|Pagar|0812/);
+  });
+
+  it.each([
+    ["026: only fetched", { delivery: null }, "Jemput Jauh | Rp10.000"],
+    ["026: fetched and brought back", {}, "Antar jemput Jauh | Rp10.000"],
+  ])("%s, it names what the fee is for", async (_, changes, fee) => {
+    await printNota({
+      ...DELIVERY,
+      ...changes,
+      pickup: { reference: "J-0001" },
+    });
+
+    expect(lines()).toContain(fee);
+    // It is off the bag by now.
+    expect(text()).not.toContain("J-0001");
   });
 
   it("says on the bag that it leaves the shop, without where to", async () => {

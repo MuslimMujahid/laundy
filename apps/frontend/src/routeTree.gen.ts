@@ -21,6 +21,8 @@ import { Route as StaffRouteImport } from './routes/staff'
 import { Route as TicketsRouteImport } from './routes/tickets'
 import { Route as TwoStepRouteImport } from './routes/two-step'
 import { Route as WhatsappRouteImport } from './routes/whatsapp'
+import { Route as PickupsIndexRouteImport } from './routes/pickups.index'
+import { Route as PickupsPickupIdRouteImport } from './routes/pickups.$pickupId'
 import { Route as PricesDeliveryRouteImport } from './routes/prices_.delivery'
 import { Route as PricesPromosRouteImport } from './routes/prices_.promos'
 import { Route as TicketsIndexRouteImport } from './routes/tickets.index'
@@ -86,6 +88,16 @@ const WhatsappRoute = WhatsappRouteImport.update({
   path: '/whatsapp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PickupsIndexRoute = PickupsIndexRouteImport.update({
+  id: '/pickups/',
+  path: '/pickups/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PickupsPickupIdRoute = PickupsPickupIdRouteImport.update({
+  id: '/pickups/$pickupId',
+  path: '/pickups/$pickupId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PricesDeliveryRoute = PricesDeliveryRouteImport.update({
   id: '/prices_/delivery',
   path: '/prices/delivery',
@@ -120,9 +132,11 @@ export interface FileRoutesByFullPath {
   '/tickets': typeof TicketsRouteWithChildren
   '/two-step': typeof TwoStepRoute
   '/whatsapp': typeof WhatsappRoute
+  '/pickups/$pickupId': typeof PickupsPickupIdRoute
   '/prices/delivery': typeof PricesDeliveryRoute
   '/prices/promos': typeof PricesPromosRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
+  '/pickups/': typeof PickupsIndexRoute
   '/tickets/': typeof TicketsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -137,9 +151,11 @@ export interface FileRoutesByTo {
   '/staff': typeof StaffRoute
   '/two-step': typeof TwoStepRoute
   '/whatsapp': typeof WhatsappRoute
+  '/pickups/$pickupId': typeof PickupsPickupIdRoute
   '/prices/delivery': typeof PricesDeliveryRoute
   '/prices/promos': typeof PricesPromosRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
+  '/pickups': typeof PickupsIndexRoute
   '/tickets': typeof TicketsIndexRoute
 }
 export interface FileRoutesById {
@@ -156,9 +172,11 @@ export interface FileRoutesById {
   '/tickets': typeof TicketsRouteWithChildren
   '/two-step': typeof TwoStepRoute
   '/whatsapp': typeof WhatsappRoute
+  '/pickups/$pickupId': typeof PickupsPickupIdRoute
   '/prices_/delivery': typeof PricesDeliveryRoute
   '/prices_/promos': typeof PricesPromosRoute
   '/tickets/$reference': typeof TicketsReferenceRoute
+  '/pickups/': typeof PickupsIndexRoute
   '/tickets/': typeof TicketsIndexRoute
 }
 export interface FileRouteTypes {
@@ -176,9 +194,11 @@ export interface FileRouteTypes {
     | '/tickets'
     | '/two-step'
     | '/whatsapp'
+    | '/pickups/$pickupId'
     | '/prices/delivery'
     | '/prices/promos'
     | '/tickets/$reference'
+    | '/pickups/'
     | '/tickets/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -193,9 +213,11 @@ export interface FileRouteTypes {
     | '/staff'
     | '/two-step'
     | '/whatsapp'
+    | '/pickups/$pickupId'
     | '/prices/delivery'
     | '/prices/promos'
     | '/tickets/$reference'
+    | '/pickups'
     | '/tickets'
   id:
     | '__root__'
@@ -211,9 +233,11 @@ export interface FileRouteTypes {
     | '/tickets'
     | '/two-step'
     | '/whatsapp'
+    | '/pickups/$pickupId'
     | '/prices_/delivery'
     | '/prices_/promos'
     | '/tickets/$reference'
+    | '/pickups/'
     | '/tickets/'
   fileRoutesById: FileRoutesById
 }
@@ -230,8 +254,10 @@ export interface RootRouteChildren {
   TicketsRoute: typeof TicketsRouteWithChildren
   TwoStepRoute: typeof TwoStepRoute
   WhatsappRoute: typeof WhatsappRoute
+  PickupsPickupIdRoute: typeof PickupsPickupIdRoute
   PricesDeliveryRoute: typeof PricesDeliveryRoute
   PricesPromosRoute: typeof PricesPromosRoute
+  PickupsIndexRoute: typeof PickupsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -320,6 +346,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WhatsappRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pickups/': {
+      id: '/pickups/'
+      path: '/pickups'
+      fullPath: '/pickups/'
+      preLoaderRoute: typeof PickupsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pickups/$pickupId': {
+      id: '/pickups/$pickupId'
+      path: '/pickups/$pickupId'
+      fullPath: '/pickups/$pickupId'
+      preLoaderRoute: typeof PickupsPickupIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/prices_/delivery': {
       id: '/prices_/delivery'
       path: '/prices/delivery'
@@ -377,8 +417,10 @@ const rootRouteChildren: RootRouteChildren = {
   TicketsRoute: TicketsRouteWithChildren,
   TwoStepRoute: TwoStepRoute,
   WhatsappRoute: WhatsappRoute,
+  PickupsPickupIdRoute: PickupsPickupIdRoute,
   PricesDeliveryRoute: PricesDeliveryRoute,
   PricesPromosRoute: PricesPromosRoute,
+  PickupsIndexRoute: PickupsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

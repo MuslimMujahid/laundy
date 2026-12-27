@@ -8,11 +8,11 @@ import {
   NotContains,
 } from 'class-validator';
 import {
+  IsInstant,
   NUL,
   toSingleSpaced,
   toSingleSpacedOptional,
 } from '../../../shared/validation';
-import { IsInstant } from './iso-time';
 
 export class DeliveryDto {
   @Transform(toSingleSpaced)

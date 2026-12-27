@@ -531,9 +531,6 @@ export const indonesian = {
     "Toko ini mengantar cucian ke pelanggan",
   "Staff can then choose it for an order. Orders that already have it keep it when you turn this off.":
     "Karyawan lalu bisa memilihnya untuk pesanan. Pesanan yang sudah memakainya tetap diantar kalau Anda mematikan ini.",
-  "Delivery fees": "Ongkos antar",
-  "What the customer pays on top, such as for each distance. Staff choose one of these. Customers see the name on the nota.":
-    "Tambahan yang dibayar pelanggan, misalnya untuk tiap jarak. Karyawan memilih salah satu. Pelanggan melihat namanya di nota.",
   Rupiah: "Rupiah",
   "Remove fee {number}": "Hapus ongkos {number}",
   "Add a fee": "Tambah ongkos",
@@ -551,8 +548,6 @@ export const indonesian = {
   "Settings saved": "Pengaturan tersimpan",
   "Staff can choose home delivery for orders from now on.":
     "Mulai sekarang karyawan bisa memilih antar ke rumah untuk pesanan.",
-  "New orders are collected at the shop from now on.":
-    "Mulai sekarang pesanan baru diambil di toko.",
   "These settings have changed": "Pengaturan ini sudah berubah",
   "{name} saved other settings while this page was open. Yours start again from those.":
     "{name} menyimpan pengaturan lain saat halaman ini terbuka. Perubahan Anda dimulai lagi dari pengaturan itu.",
@@ -673,7 +668,6 @@ export const indonesian = {
   "Corrected from {before} to {after}": "Diperbaiki dari {before} ke {after}",
   "Paid {amount} without a photo": "Dibayar {amount} tanpa foto",
   "Taken in with {amount} off": "Diterima dengan diskon {amount}",
-  "Delivery fee on {orders}": "Ongkos antar untuk {orders}",
   "Delivered when planned": "Diantar sesuai rencana",
   "Home deliveries planned for these days.":
     "Pengantaran yang direncanakan pada hari-hari ini.",
@@ -1169,9 +1163,6 @@ export const indonesian = {
   "Delivery: {name}": "Antar: {name}",
   "No delivery time yet": "Belum ada waktu antar",
   "Delivery {time}": "Diantar {time}",
-  "The delivery fees have changed": "Ongkos antar sudah berubah",
-  "Nothing was saved, not even a payment. Look at how the customer gets it back, agree the new total, then confirm it.":
-    "Tidak ada yang tersimpan, juga tidak ada pembayaran. Periksa cara cucian kembali ke pelanggan, sepakati total baru, lalu konfirmasi.",
   Delivery: "Pengantaran",
   "Planned for {time}": "Rencana diantar {time}",
   "Planned for {time}, now late": "Rencana diantar {time}, sekarang terlambat",
@@ -1537,4 +1528,115 @@ export const indonesian = {
   // The language itself
   Language: "Bahasa",
   "The language wasn't changed": "Bahasanya tidak berubah",
+
+  // Home pickup
+  "Pickup and delivery": "Antar jemput",
+  "Home pickups": "Penjemputan",
+  "Pickup fee changed": "Ongkos jemput diubah",
+  Fee: "Ongkos",
+  "Taken in, from home pickup {reference}":
+    "Diterima, dari penjemputan {reference}",
+  "Choose what the pickup costs": "Pilih ongkos jemput",
+  "Pickup fee": "Ongkos jemput",
+  "Fee for the pickup and the delivery": "Ongkos antar jemput",
+  "Pickup: {name}": "Jemput: {name}",
+  "Pickup and delivery: {name}": "Antar jemput: {name}",
+  "For {reference}, fetched from the customer. Weigh the bag that has this number.":
+    "Untuk {reference}, dijemput dari pelanggan. Timbang tas dengan nomor ini.",
+  "The fees for pickup and delivery have changed":
+    "Ongkos antar jemput sudah berubah",
+  "Nothing was saved, not even a payment. Choose the fee again, agree the new total with the customer, then confirm it.":
+    "Tidak ada yang tersimpan, pembayaran juga tidak. Pilih lagi ongkosnya, sepakati total baru dengan pelanggan, lalu konfirmasi.",
+  "Someone else was first": "Sudah didahului orang lain",
+  "Nothing was saved, not even a payment. A colleague made the order for this bag already, or cancelled the request. Look at the {link}.":
+    "Tidak ada yang tersimpan, pembayaran juga tidak. Rekan Anda sudah membuat pesanan untuk tas ini, atau membatalkan permintaannya. Lihat {link}.",
+  "home pickups": "daftar penjemputan",
+  "This request is over, so it can't become an order here.":
+    "Permintaan ini sudah selesai, jadi tidak bisa dijadikan pesanan di sini.",
+  "It replaces {number}, so take that off the bag":
+    "Ini menggantikan {number}, jadi lepas nomor itu dari tas",
+  "Pickup and delivery fees": "Ongkos antar jemput",
+  "Fee on {orders}": "Ongkos untuk {orders}",
+  "Staff can use home pickup and home delivery from now on.":
+    "Mulai sekarang karyawan bisa memakai penjemputan dan antar ke rumah.",
+  "Staff can save requests for home pickup from now on.":
+    "Mulai sekarang karyawan bisa menyimpan permintaan jemput.",
+  "Customers bring and collect new orders themselves from now on.":
+    "Mulai sekarang pelanggan membawa dan mengambil sendiri pesanan baru.",
+  "This shop fetches laundry from customers":
+    "Toko ini menjemput cucian dari pelanggan",
+  "Counter staff can then save where to go and when. Requests that are still open stay when you turn this off.":
+    "Kasir lalu bisa menyimpan ke mana dan kapan harus menjemput. Permintaan yang masih terbuka tetap ada kalau ini dimatikan.",
+  Fees: "Ongkos",
+  "What the customer pays on top, such as for each distance. Staff choose one of these for each order, also if it is both fetched and brought back. Customers see the name on the nota.":
+    "Yang dibayar pelanggan sebagai tambahan, misalnya menurut jarak. Karyawan memilih satu untuk setiap pesanan, juga kalau dijemput dan diantar. Pelanggan melihat namanya di nota.",
+  "This request was changed after you opened this. Go back, then start again from the new values.":
+    "Permintaan ini diubah setelah Anda membukanya. Kembali, lalu mulai lagi dari isi yang baru.",
+  "New request": "Permintaan baru",
+  "The shop doesn't take new requests any more. The ones below can still be finished.":
+    "Toko tidak lagi menerima permintaan baru. Yang di bawah ini masih bisa diselesaikan.",
+  "Loading home pickups…": "Memuat penjemputan…",
+  "Couldn't load the home pickups": "Penjemputan tidak bisa dimuat",
+  "Nobody waits for a home pickup.": "Tidak ada yang menunggu dijemput.",
+  "At the shop, not weighed yet": "Di toko, belum ditimbang",
+  "Should have been fetched": "Seharusnya sudah dijemput",
+  "Later today": "Nanti hari ini",
+  "From tomorrow": "Mulai besok",
+  "Ended today": "Selesai hari ini",
+  "{reference} was saved": "{reference} tersimpan",
+  "Give the slip to whoever fetches it. It comes back on the bag.":
+    "Berikan slip kepada yang menjemput. Slip itu kembali bersama tasnya.",
+  "{reference} was changed": "{reference} diubah",
+  "Print the slip again if someone has the old one.":
+    "Cetak lagi slipnya kalau ada yang memegang slip lama.",
+  "{reference} is at the shop": "{reference} sudah di toko",
+  "Leave the number on the bag until the order has its own.":
+    "Biarkan nomor ini di tas sampai pesanan punya nomor sendiri.",
+  "{reference} was cancelled": "{reference} dibatalkan",
+  "Tell whoever was going to fetch it.": "Beri tahu yang seharusnya menjemput.",
+  Changed: "Diubah",
+  "Brought to the shop": "Dibawa ke toko",
+  "Weigh and make the order": "Timbang dan buat pesanan",
+  "The bag is here": "Tas sudah di sini",
+  "Weigh it now": "Timbang sekarang",
+  "Print the slip": "Cetak slip",
+  Change: "Ubah",
+  "Agreed for {time}, now late": "Janji {time}, sekarang terlambat",
+  "Agreed for {time}": "Janji {time}",
+  "Became order {link}": "Menjadi pesanan {link}",
+  "Cancelled: {reason}": "Dibatalkan: {reason}",
+  "{change} by {name} {time}": "{change} oleh {name} {time}",
+  "Enter a phone number for the pickup": "Isi nomor telepon untuk penjemputan",
+  "Change {reference}": "Ubah {reference}",
+  "Save the request": "Simpan permintaan",
+  "Agreed time": "Waktu yang disepakati",
+  "Couldn't load the request": "Permintaan tidak bisa dimuat",
+  "Loading the request…": "Memuat permintaan…",
+  "Home pickups can only be opened at the shop.":
+    "Penjemputan hanya bisa dibuka di toko.",
+  "Home pickups are for counter staff.": "Penjemputan hanya untuk kasir.",
+  "This shop doesn't fetch laundry from customers. An owner can turn it on under Prices.":
+    "Toko ini tidak menjemput cucian dari pelanggan. Pemilik bisa mengaktifkannya di Harga.",
+  "There are no home pickups here": "Tidak ada penjemputan di sini",
+  "Enter why nothing is fetched": "Isi kenapa tidak jadi dijemput",
+  "Cancel {reference}?": "Batalkan {reference}?",
+  "This can't be undone. The bag is at the shop, so bring it back to the customer.":
+    "Ini tidak bisa diurungkan. Tasnya ada di toko, jadi kembalikan ke pelanggan.",
+  "This can't be undone. Nobody goes to the customer any more.":
+    "Ini tidak bisa diurungkan. Tidak ada lagi yang pergi ke pelanggan.",
+  "Why is it being cancelled?": "Kenapa dibatalkan?",
+  "Your colleagues can read this.": "Rekan kerja Anda bisa membaca ini.",
+  "This request is over by now.": "Permintaan ini sudah selesai.",
+  "This bag is an order already": "Tas ini sudah menjadi pesanan",
+  "This request was cancelled": "Permintaan ini sudah dibatalkan",
+  "It became {link}. Nothing has to be weighed again.":
+    "Pesanannya {link}. Tidak perlu ditimbang lagi.",
+  "If the laundry came anyway, take it in as a new ticket, without this request.":
+    "Kalau cuciannya tetap datang, buat nota baru tanpa permintaan ini.",
+  "All home pickups": "Semua penjemputan",
+  Pickups: "Jemput",
+  "Someone else changed this request first. Look at it again.":
+    "Orang lain sudah lebih dulu mengubah permintaan ini. Lihat lagi.",
+  "The shop doesn't offer home pickup any more.":
+    "Toko tidak lagi menerima penjemputan.",
 };
