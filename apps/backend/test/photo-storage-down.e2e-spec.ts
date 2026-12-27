@@ -36,4 +36,36 @@ describe('Payments without the object storage (e2e)', () => {
 
     await pay({ method: 'cash' }).expect(200);
   });
+
+  it('020 A8: saves no ticket without the photo of its payment', async () => {
+    const shop = await context.createShop();
+    const staff = await context.signInStaff(shop);
+    const order = exampleOrder(shop);
+
+    const saveWith = (payment: object) =>
+      staff.browser.post('/tickets').send({
+        ...order,
+        membershipId: staff.membership.id,
+        payment: { amountIdr: 54_000, ...payment },
+      });
+
+    const refused = await saveWith({
+      method: 'qris',
+      photo: newPhoto().toString('base64'),
+    }).expect(503);
+
+    expect(refused.body).toMatchObject({
+      error: { code: 'PHOTO_STORAGE_UNAVAILABLE' },
+    });
+
+    await expect(
+      context.prisma.ticket.count({ where: { shopId: shop.shop.id } }),
+    ).resolves.toBe(0);
+
+    // The same attempt goes on without a photo.
+    await saveWith({
+      method: 'qris',
+      missingPhotoReason: "The photo can't be stored",
+    }).expect(201);
+  });
 });

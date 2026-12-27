@@ -689,6 +689,24 @@ describe("searching", () => {
     expect(screen.queryByText(/Left:|Not started/)).toBeNull();
   });
 
+  it("020 A28: doesn't call a cancelled order paid", async () => {
+    const cancelled = {
+      status: "cancelled",
+      cancelledAt: "2026-12-24T05:00:00.000Z",
+    } as const;
+
+    backend.search = () => [
+      ticket("W-1", { ...cancelled, isPaid: true }),
+      ticket("W-2", { ...cancelled, customerName: "Pak Budi" }),
+    ];
+
+    await open();
+    await searchFor("Ibu Sari");
+    await screen.findByText("Given back");
+    expect(screen.queryByText("Paid")).toBeNull();
+    expect(screen.getByText("Not paid")).toBeTruthy();
+  });
+
   it("keeps the text out of the address and storage", async () => {
     backend.search = () => tickets(1);
 

@@ -139,7 +139,14 @@ function toHistory(ticket: Ticket, canSeePhoto: boolean): HistoryEntry[] {
     entries.push({
       actionId: cancellation.actionId,
       title: "Cancelled",
-      details: [`Reason: ${cancellation.reason}`],
+      details: [
+        `Reason: ${cancellation.reason}`,
+        ...(payment && cancellation.refundMethod
+          ? [
+              `Gave back ${formatRupiah(payment.amountIdr)}${describeMethod(cancellation.refundMethod)}`,
+            ]
+          : []),
+      ],
       staffName: cancellation.staffName,
       at: cancellation.cancelledAt,
     });

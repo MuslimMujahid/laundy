@@ -105,7 +105,8 @@ async function completeAndSave() {
     target: { value: "1" },
   });
 
-  await press("Save ticket");
+  fireEvent.click(screen.getByRole("radio", { name: "On collection" }));
+  await press("Save and print");
 }
 
 const values = () => [field(NAME).value, field(PHONE).value];
@@ -274,7 +275,7 @@ describe("WhatsApp messages", () => {
 
     // Not sending any is the other way to put it right.
     await tick();
-    await press("Save ticket");
+    await press("Save and print");
     expect(savedTickets()).toMatchObject([{ whatsappUpdates: false }]);
   });
 

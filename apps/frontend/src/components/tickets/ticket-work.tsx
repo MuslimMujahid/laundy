@@ -68,6 +68,7 @@ export function TicketWork({
     ticket,
     membershipId,
     isOwnerAtShop,
+    isCounterStaff,
     isWebOnly,
   });
 

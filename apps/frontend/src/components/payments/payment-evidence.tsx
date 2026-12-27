@@ -1,16 +1,10 @@
-import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { CameraIcon, ImageIcon } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { ButtonChoice } from "@/components/forms/button-choice";
 import { singlePress } from "@/components/forms/single-press";
 import { ReasonField, reasonSchema } from "@/components/tickets/reason-field";
 import { Button } from "@/components/ui/button";
-import {
-  FieldDescription,
-  FieldError,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
-import { RadioGroup } from "@/components/ui/radio-group";
+import { FieldDescription, FieldError } from "@/components/ui/field";
 import {
   PAYMENT_METHODS,
   type PaymentEvidence,
@@ -76,21 +70,32 @@ type PaymentEvidenceFieldsProps = {
   draft: EvidenceDraft;
   /** While the payment is being sent. */
   isLocked: boolean;
+  /** For when the button that opened this is gone. */
+  startsFocused?: boolean;
   onChange: (change: Partial<EvidenceDraft>) => void;
 };
+
+const METHODS = PAYMENT_METHODS.map((value) => ({
+  value,
+  label: METHOD_LABELS[value],
+}));
 
 /** How the customer paid, and the photo that shows it. */
 export function PaymentEvidenceFields({
   draft,
   isLocked,
+  startsFocused,
   onChange,
 }: PaymentEvidenceFieldsProps) {
   const { method } = draft;
 
   return (
     <>
-      <MethodPicker
-        method={method}
+      <ButtonChoice
+        legend="How did the customer pay?"
+        options={METHODS}
+        value={method}
+        startsFocused={startsFocused}
         isLocked={isLocked}
         onChange={(chosen) => onChange({ method: chosen })}
       />
@@ -98,53 +103,6 @@ export function PaymentEvidenceFields({
         <PhotoFields draft={draft} isLocked={isLocked} onChange={onChange} />
       )}
     </>
-  );
-}
-
-type MethodPickerProps = {
-  method: PaymentMethod | null;
-  isLocked: boolean;
-  onChange: (method: PaymentMethod) => void;
-};
-
-function MethodPicker({ method, isLocked, onChange }: MethodPickerProps) {
-  const id = useId();
-  const groupRef = useRef<HTMLDivElement>(null);
-
-  // The button that opened this is gone, and radio buttons ignore `autoFocus`.
-  useLayoutEffect(() => {
-    const radios = groupRef.current;
-
-    (
-      radios?.querySelector<HTMLElement>("[role=radio][aria-checked=true]") ??
-      radios?.querySelector<HTMLElement>("[role=radio]")
-    )?.focus();
-  }, []);
-
-  return (
-    <FieldSet>
-      <FieldLegend id={id} variant="label">
-        How did the customer pay?
-      </FieldLegend>
-      <RadioGroup
-        ref={groupRef}
-        aria-labelledby={id}
-        className="grid-cols-3"
-        disabled={isLocked}
-        value={method}
-        onValueChange={(chosen) => onChange(chosen as PaymentMethod)}
-      >
-        {PAYMENT_METHODS.map((value) => (
-          <RadioPrimitive.Root
-            key={value}
-            value={value}
-            className="flex h-14 cursor-pointer items-center justify-center rounded-lg border-[1.5px] border-input bg-card px-2 text-lg font-semibold select-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-disabled:cursor-default"
-          >
-            {METHOD_LABELS[value]}
-          </RadioPrimitive.Root>
-        ))}
-      </RadioGroup>
-    </FieldSet>
   );
 }
 

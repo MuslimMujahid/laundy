@@ -130,6 +130,7 @@ const CANCELLED: Ticket = {
   cancellation: {
     actionId: "cancellation",
     reason: "Changed their mind",
+    refundMethod: null,
     staffName: "Ibu Rina",
     cancelledAt: "2026-12-25T07:20:00.000Z",
   },
@@ -426,7 +427,7 @@ describe("recording a payment", () => {
     await openTicket(false);
 
     expect(answerTo(PAID)).toBe("Not yet. Rp54,000 to pay");
-    expect(listButtons()).toEqual(["Print nota"]);
+    expect(listButtons()).toEqual(["Print nota", "Print bag paper"]);
   });
 
   it.each<OperatingMode>(["mobile", "hybrid"])(
@@ -435,7 +436,7 @@ describe("recording a payment", () => {
       await openTicket(true, operatingMode);
 
       expect(work().textContent).toContain("designated phone");
-      expect(listButtons()).toEqual(["Print nota"]);
+      expect(listButtons()).toEqual(["Print nota", "Print bag paper"]);
     },
   );
 
@@ -484,21 +485,6 @@ describe("right after a ticket is saved", () => {
     return page;
   }
 
-  it("a payment can be recorded there", async () => {
-    await openSavedTicket();
-    askAndConfirm();
-
-    await waitFor(() => screen.getByText(/^Paid in cash to Ada at 14:/));
-
-    expect(backend.sent).toHaveLength(1);
-  });
-
-  it("018 A10: the nota is one press away", async () => {
-    await openSavedTicket();
-
-    expect(screen.getByRole("button", { name: "Print nota" })).toBeDefined();
-  });
-
   it("a payment by a colleague shows up", async () => {
     await openSavedTicket();
     await settle();
@@ -517,8 +503,8 @@ describe("right after a ticket is saved", () => {
     await screen.findByText(/Last confirmed/);
   });
 
-  it("an unknown payment is still pointed out after a reload", async () => {
-    const page = await openSavedTicket();
+  it("an unknown payment is still pointed out before the next one", async () => {
+    const page = await openTicket();
 
     backend.loses = "replies and lookups";
     askAndConfirm();
@@ -530,19 +516,18 @@ describe("right after a ticket is saved", () => {
     expect(
       screen.getByRole("link", { name: "W-0001" }).getAttribute("href"),
     ).toBe("/tickets/W-0001");
-
-    // The ticket itself was saved, so staff can take in the next one.
-    expect(screen.queryByText("Outcome unknown")).toBeNull();
   });
 
   it("a payment refused after staff moved on is pointed out", async () => {
     let answer = () => {};
 
-    await openSavedTicket();
+    const page = await openTicket();
+
     backend.hold = new Promise((resolve) => (answer = resolve));
     backend.refusal = "BAD_REQUEST";
     askAndConfirm();
-    press("New ticket");
+    page.unmount();
+    openIntake();
     answer();
     await screen.findByText("Check a payment");
     await settle();

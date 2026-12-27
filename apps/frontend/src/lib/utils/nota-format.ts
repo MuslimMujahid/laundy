@@ -16,6 +16,23 @@ export const formatNotaQuantity = (
     ? `${number.format(quantity / 100)} kg`
     : `${number.format(quantity)} pcs`;
 
+/** For example "Sen, 28 Des 14.00". A bag is gone long before the next year. */
+export function formatPickupTime(instant: string, timeZone: string): string {
+  const date = new Date(instant);
+
+  const day = date.toLocaleDateString("id-ID", {
+    timeZone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+
+  return `${day} ${formatClock(date, timeZone)}`;
+}
+
+const formatClock = (date: Date, timeZone: string) =>
+  date.toLocaleTimeString("id-ID", { timeZone, timeStyle: "short" });
+
 /** For example "28 Des 2026 14.00", which is short enough for a receipt. */
 export function formatNotaTime(
   instant: string | number,
@@ -28,10 +45,5 @@ export function formatNotaTime(
     dateStyle: "medium",
   });
 
-  const time = date.toLocaleTimeString("id-ID", {
-    timeZone,
-    timeStyle: "short",
-  });
-
-  return `${day} ${time}`;
+  return `${day} ${formatClock(date, timeZone)}`;
 }

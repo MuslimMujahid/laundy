@@ -21,6 +21,7 @@ import {
   trimToOptional,
 } from '../../../shared/validation';
 import { IsInstant } from './iso-time';
+import { PaymentDto } from './payment.dto';
 
 export class CreateTicketLineDto {
   @IsUUID()
@@ -72,4 +73,11 @@ export class CreateTicketDto {
   @ValidateNested({ each: true })
   @Type(() => CreateTicketLineDto)
   lines!: CreateTicketLineDto[];
+
+  /** Left out if the customer pays on collection. */
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => PaymentDto)
+  payment?: PaymentDto;
 }

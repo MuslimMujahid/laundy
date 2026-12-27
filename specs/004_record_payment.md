@@ -8,6 +8,8 @@ Today a ticket shows its total, but nothing says whether the customer has paid. 
 
 Names of endpoints, fields and error codes below are **proposed**.
 
+**Changed on 27 December 2026 by [spec 020](020_pay_now_or_on_collection.md):** a payment at drop-off is saved together with the ticket, instead of on the page that follows. That page no longer offers "Record payment", so A2 no longer applies. A payment is still never undone by itself, but it goes back when the whole order is cancelled.
+
 ## Goal and scope
 
 - User and job: Counter staff need to record that a customer paid in full, at drop-off or later, so that nobody asks for the money again.

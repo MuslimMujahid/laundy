@@ -112,9 +112,16 @@ export type Correction = {
   correctedAt: string;
 };
 
+/** A shop can't send a QRIS payment back the way it came. */
+export const REFUND_METHODS = ["cash", "transfer"] as const;
+
+export type RefundMethod = (typeof REFUND_METHODS)[number];
+
 export type Cancellation = {
   actionId: string;
   reason: string;
+  /** How the whole payment was given back. Null if there was none. */
+  refundMethod: RefundMethod | null;
   staffName: string;
   cancelledAt: string;
 };
@@ -165,7 +172,7 @@ export type Ticket = {
   holds: Hold[];
   /** Newest first. */
   corrections: Correction[];
-  /** Null unless the owner has called the order off. */
+  /** Null unless the order was called off. */
   cancellation: Cancellation | null;
   /** Set until an owner has checked what became of it since the backup. */
   recovery: Recovery | null;
@@ -229,7 +236,13 @@ export type CreateTicketVariables = {
   whatsappUpdates: boolean;
   promisedAt: string;
   lines: { serviceId: string; quantity: number }[];
+  /** Left out if the customer pays on collection. */
+  payment?: { amountIdr: number } & PaymentEvidence;
 };
+
+/** A photo can take a while on a slow connection. */
+const withTimeFor = (evidence: PaymentEvidence | undefined) =>
+  evidence && "photo" in evidence ? { timeout: 60_000 } : undefined;
 
 export type ChangeLineProgressVariables = {
   ticketId: string;
@@ -279,13 +292,18 @@ export type CheckTicketVariables = ConfirmCollectionVariables & {
 };
 
 export type CancelTicketVariables = ConfirmCollectionVariables & {
-  /** The revision that the owner saw. The backend refuses an older one. */
+  /** The revision that staff saw. The backend refuses an older one. */
   expectedRevision: number;
   reason: string;
+  /** How the money was given back. Only for a ticket that was paid. */
+  refundMethod?: RefundMethod;
 };
 
 /** Every value as it should be, whether it changes or not. */
-export type CorrectTicketVariables = CancelTicketVariables &
+export type CorrectTicketVariables = Omit<
+  CancelTicketVariables,
+  "refundMethod"
+> &
   Pick<CreateTicketVariables, "customerName" | "customerPhone"> & {
     promisedAt: string;
     /** Every service of the ticket, once. */
@@ -298,7 +316,11 @@ export type ConfirmedCollection = Ticket & { isRepeat: boolean };
 export async function createTicket(
   variables: CreateTicketVariables,
 ): Promise<ApiResponse<Ticket>> {
-  const response = await api.post<ApiResponse<Ticket>>("/tickets", variables);
+  const response = await api.post<ApiResponse<Ticket>>(
+    "/tickets",
+    variables,
+    withTimeFor(variables.payment),
+  );
 
   return response.data;
 }
@@ -324,8 +346,7 @@ export async function recordPayment({
   const response = await api.post<ApiResponse<Ticket>>(
     `/tickets/${ticketId}/payment`,
     { ...body, ...evidence },
-    // A photo can take a while on a slow connection.
-    "photo" in evidence ? { timeout: 60_000 } : undefined,
+    withTimeFor(evidence),
   );
 
   return response.data;

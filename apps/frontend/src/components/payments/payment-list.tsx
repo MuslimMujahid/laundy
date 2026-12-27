@@ -1,10 +1,10 @@
-import { Link } from "@tanstack/react-router";
 import { TriangleAlertIcon } from "lucide-react";
 import type { DailyPayment } from "@/lib/services/api/payments/payments.api";
 import { formatRupiah } from "@/lib/utils/pricing";
 import { formatShopClock } from "@/lib/utils/shop-time";
 import { METHOD_LABELS, UNKNOWN_METHOD } from "./payment-labels";
 import { PaymentPhoto } from "./payment-photo";
+import { TicketNumber } from "./ticket-number";
 
 type PaymentListProps = {
   payments: DailyPayment[];
@@ -62,17 +62,7 @@ function PaymentRow({
           <span className="tabular-nums">
             {formatShopClock(recordedAt, timeZone)}
           </span>{" "}
-          {isAtShop ? (
-            <Link
-              to="/tickets/$reference"
-              params={{ reference }}
-              className="mx-2 rounded-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {reference}
-            </Link>
-          ) : (
-            <span className="mx-2 font-bold">{reference}</span>
-          )}{" "}
+          <TicketNumber reference={reference} isLink={isAtShop} />{" "}
           <span className="text-muted-foreground">{staffName}</span>{" "}
         </p>
         {needsPhoto && !hasPhoto ? (

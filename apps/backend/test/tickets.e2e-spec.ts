@@ -526,6 +526,7 @@ describe('Ticket intake (e2e)', () => {
             amountIdr: 25_000,
           },
         ],
+        payment: null,
         action: {
           actionId: randomUUID(),
           kind: 'ticket.create',

@@ -1,7 +1,7 @@
 import type { Ticket } from '../../../database/entities';
 import { ErrorCodes, conflict } from '../../../shared/errors';
 
-/** Nothing about a ticket changes once the owner has cancelled it. */
+/** Nothing about a ticket changes once it has been cancelled. */
 export function requireNotCancelled({ cancellation }: Ticket): void {
   if (cancellation) {
     throw conflict(ErrorCodes.CANCELLED, 'This ticket has been cancelled');
@@ -20,20 +20,8 @@ export function requireActive(ticket: Ticket): void {
   }
 }
 
-/**
- * Only an unpaid ticket can be corrected or cancelled, and only by someone who
- * has seen its latest values.
- */
-export function requireCorrectable(
-  ticket: Ticket,
-  expectedRevision: number,
-): void {
-  requireActive(ticket);
-
-  if (ticket.payment) {
-    throw conflict(ErrorCodes.ALREADY_PAID, 'This ticket has been paid');
-  }
-
+/** Only for someone who has seen what the ticket says now. */
+export function requireLatest(ticket: Ticket, expectedRevision: number): void {
   if (ticket.revision !== expectedRevision) {
     throw conflict(
       ErrorCodes.TICKET_CHANGED,

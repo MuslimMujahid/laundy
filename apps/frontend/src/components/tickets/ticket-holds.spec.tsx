@@ -330,11 +330,11 @@ describe("putting a ticket on hold", () => {
     expect(within(section()).queryAllByRole("button")).toEqual([]);
   });
 
-  it("018 A10: is offered beside the nota", async () => {
+  it("018 A10: is offered beside the papers", async () => {
     await openTicket();
 
     expect(button("Put on hold").previousElementSibling).toBe(
-      button("Print nota"),
+      button("Print bag paper"),
     );
   });
 

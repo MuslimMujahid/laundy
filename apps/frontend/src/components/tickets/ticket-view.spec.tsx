@@ -257,6 +257,7 @@ describe("a ticket's services", () => {
       "Start Bed Cover",
       "Start Karpet",
       "Print nota",
+      "Print bag paper",
     ]);
   });
 
@@ -267,7 +268,7 @@ describe("a ticket's services", () => {
     expect(screen.getByText("Ready")).toBeTruthy();
     expect(screen.getByText("Finished Bed Cover")).toBeTruthy();
     expect(screen.getByText("Next: start the Karpet")).toBeTruthy();
-    expect(listButtons()).toEqual(["Print nota"]);
+    expect(listButtons()).toEqual(["Print nota", "Print bag paper"]);
   });
 
   it("show a change once it is confirmed, with who made it", async () => {
@@ -717,6 +718,7 @@ describe("018 A10: the nota", () => {
         cancellation: {
           actionId: "a",
           reason: "Changed their mind",
+          refundMethod: null,
           staffName: "Rina",
           cancelledAt: "2026-12-25T07:12:00.000Z",
         },

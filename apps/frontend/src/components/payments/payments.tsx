@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils/cn";
 import { formatShopTime } from "@/lib/utils/shop-time";
 import { PaymentList } from "./payment-list";
 import { PaymentTotals } from "./payment-totals";
+import { RefundList } from "./refund-list";
 
 type PaymentsProps = {
   session: ShopSession;
@@ -174,14 +175,14 @@ type DayProps = {
 };
 
 function Day({
-  daily: { total, methods, staff, payments },
+  daily: { payments, refunds, ...totals },
   timeZone,
   isAtShop,
   membershipId,
 }: DayProps) {
   return (
     <>
-      <PaymentTotals total={total} methods={methods} staff={staff} />
+      <PaymentTotals {...totals} />
       {payments.some(({ isFromCheck }) => isFromCheck) ? (
         <Alert role="note">
           <AlertTitle>Some of this may be from another day</AlertTitle>
@@ -191,6 +192,9 @@ function Day({
             come in earlier.
           </AlertDescription>
         </Alert>
+      ) : null}
+      {refunds.length > 0 ? (
+        <RefundList refunds={refunds} timeZone={timeZone} isAtShop={isAtShop} />
       ) : null}
       {payments.length > 0 ? (
         <PaymentList

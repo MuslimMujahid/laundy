@@ -51,6 +51,8 @@ export function Intake({ shop, membershipId }: IntakeProps) {
   // earlier save has been checked.
   const [hasDraft, setHasDraft] = useState(state.step === "editing");
   const [draftNumber, setDraftNumber] = useState(1);
+  // Also after a lost reply. After a reload, nobody here has just asked for it.
+  const [printsPapers, setPrintsPapers] = useState(false);
 
   if (state.step === "saved") {
     return (
@@ -58,7 +60,7 @@ export function Intake({ shop, membershipId }: IntakeProps) {
         savedTicket={state.ticket}
         confirmedAt={state.confirmedAt}
         shop={shop}
-        membershipId={membershipId}
+        printsAtOnce={printsPapers}
         onNewTicket={() => {
           startNewTicket();
           setDraftNumber((number) => number + 1);
@@ -79,8 +81,9 @@ export function Intake({ shop, membershipId }: IntakeProps) {
         isChecking={state.isChecking}
         onCheckAgain={checkAgain}
       >
-        The last ticket may or may not have been saved. Don&apos;t write it
-        again until this has been checked.
+        The last ticket may or may not have been saved, together with its
+        payment. Don&apos;t write it again, and don&apos;t ask for the money
+        again, until this has been checked.
       </OutcomeUnknown>
     );
   } else if (state.step === "editing" && state.notice) {
@@ -130,8 +133,9 @@ export function Intake({ shop, membershipId }: IntakeProps) {
           mustConfirmTotal={
             state.step === "editing" && state.notice?.kind === "rates-changed"
           }
-          onSubmit={async (variables) => {
+          onSubmit={async (variables, prints) => {
             setHasDraft(true);
+            setPrintsPapers(prints);
             await save(variables, () => ratesQuery.refetch());
           }}
         />

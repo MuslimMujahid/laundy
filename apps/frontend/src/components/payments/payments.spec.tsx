@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import type {
   DailyPayment,
   DailyPayments,
+  DailyRefund,
 } from "@/lib/services/api/payments/payments.api";
 import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import {
@@ -50,8 +51,12 @@ const TODAY: DailyPayments = {
       count: 2,
       amountIdr: 74_000,
       methods: [CASH, QRIS],
+      refundMethods: [],
     },
   ],
+  refundTotal: { count: 0, amountIdr: 0 },
+  refundMethods: [],
+  refunds: [],
   payments: [
     paid({
       actionId: "a2",
@@ -112,6 +117,78 @@ it("adds up the day by method and by person", async () => {
   expect(
     screen.getByRole("region", { name: "By staff member" }).textContent,
   ).toContain("Cash Rp54,000 QRIS Rp20,000");
+});
+
+const REFUND: DailyRefund = {
+  actionId: "r1",
+  reference: "W-0009",
+  amountIdr: 60_000,
+  method: "cash",
+  reason: "Changed their mind",
+  membershipId: "budi",
+  staffName: "Budi",
+  refundedAt: "2026-12-26T06:05:00.000Z",
+};
+
+const BACK = { method: "cash" as const, count: 1, amountIdr: 60_000 };
+
+/** The day with money that went back, from an order paid on an earlier day. */
+const withRefund = (reason: string | null = REFUND.reason): DailyPayments => ({
+  ...TODAY,
+  staff: [
+    ...TODAY.staff,
+    {
+      membershipId: "budi",
+      staffName: "Budi",
+      count: 0,
+      amountIdr: 0,
+      methods: [],
+      refundMethods: [BACK],
+    },
+  ],
+  refundTotal: BACK,
+  refundMethods: [BACK],
+  refunds: [{ ...REFUND, reason }],
+});
+
+const givenBack = () =>
+  screen.queryByRole("region", { name: "Given back for cancelled orders" });
+
+it("020 A27: shows what was given back, by whom and why", async () => {
+  api.on[DAILY] = ok(withRefund());
+  await open();
+
+  expect(
+    screen.getByRole("heading", { name: "2 payments" }).parentElement
+      ?.textContent,
+  ).toContain("Rp60,000 given back, Rp14,000 left");
+
+  expect(list("By method")).toEqual([
+    "Cash 1 payment Rp54,000Rp60,000 given back, Rp6,000 more than came in",
+    "Transfer Rp0",
+    "QRIS 1 payment Rp20,000",
+  ]);
+
+  expect(
+    screen.getByRole("region", { name: "By staff member" }).textContent,
+  ).toContain("Gave back Rp60,000 in cash");
+
+  expect(givenBack()?.textContent).toContain(
+    "13:05 W-0009 BudiReason: Changed their mindRp60,000 Cash",
+  );
+});
+
+it("020 A27: keeps the reason at the shop", async () => {
+  api.on[DAILY] = ok(withRefund(null));
+  await open({ context: "remote" });
+  expect(givenBack()?.textContent).toContain("Rp60,000");
+  expect(givenBack()?.textContent).not.toContain("Reason");
+  expect(within(givenBack()!).queryByRole("link")).toBeNull();
+});
+
+it("has no list of refunds when there were none", async () => {
+  await open();
+  expect(givenBack()).toBeNull();
 });
 
 it("goes to the day before, and never past today", async () => {

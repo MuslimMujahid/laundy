@@ -40,6 +40,8 @@ export type CreateTicketData = Pick<
   /** The phone number as search needs it. */
   customerPhoneDigits: string | null;
   lines: NewTicketLine[];
+  /** Null if the customer pays later. It counts from the intake. */
+  payment: NewPayment | null;
   action: ActionData;
 };
 
@@ -62,16 +64,14 @@ export type SaveLineChangeData = Pick<LineChange, 'kind' | 'reason'> & {
   action: ActionData;
 };
 
-export type SavePaymentData = Pick<
-  Payment,
-  'amountIdr' | 'missingPhotoReason' | 'recordedAt'
-> & {
+export type NewPayment = Pick<Payment, 'amountIdr' | 'missingPhotoReason'> & {
   method: PaymentMethod;
   /** Already stored. */
   photo: PhotoRecord | null;
-  ticketId: string;
-  action: ActionData;
 };
+
+export type SavePaymentData = NewPayment &
+  Pick<Payment, 'recordedAt'> & { ticketId: string; action: ActionData };
 
 export type SaveCollectionData = Pick<Collection, 'collectedAt'> & {
   ticketId: string;
@@ -105,7 +105,7 @@ export type SaveCorrectionData = Pick<
 
 export type SaveCancellationData = Pick<
   Cancellation,
-  'reason' | 'cancelledAt'
+  'reason' | 'refundMethod' | 'cancelledAt'
 > & {
   ticketId: string;
   action: ActionData;
@@ -136,7 +136,10 @@ interface IActionTransaction extends IShopTransaction {
 export interface IIntakeTransaction extends IActionTransaction {
   findCurrentRates(scope: ShopScope): Promise<CurrentRates | null>;
 
-  /** Takes the shop's next reference and saves the ticket, lines and action. */
+  /**
+   * Takes the shop's next reference and saves the ticket, its lines, the
+   * payment if there is one, and the one action for all of it.
+   */
   createTicket(scope: ShopScope, data: CreateTicketData): Promise<Ticket>;
 }
 

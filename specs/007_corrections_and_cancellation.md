@@ -8,6 +8,8 @@ Missing prerequisite for real use: a real way to verify that a session is at the
 
 Names of endpoints, fields and error codes below are **proposed**.
 
+**Changed on 27 December 2026 by [spec 020](020_pay_now_or_on_collection.md):** counter staff may cancel too, except while an order is on hold, and a paid order can be cancelled once its money went back. This replaces what is said below about who cancels, A7 for a cancellation, A12 for counter staff who cancel, and A17. Corrections are as described here.
+
 ## Goal and scope
 
 - User and job: The owner needs to fix a mistake in an order, or call it off, without losing what was written before.

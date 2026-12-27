@@ -1,7 +1,7 @@
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 
-/** Null if the customer can have a nota of this ticket. */
-export function whyNoNota({
+/** Null if this ticket can be printed. */
+export function whyNoPaper({
   cancellation,
   recovery,
 }: Pick<Ticket, "cancellation" | "recovery">): string | null {

@@ -5,7 +5,11 @@ import type {
 } from "@/lib/services/api/payments/payments.api";
 import { PAYMENT_METHODS } from "@/lib/services/api/tickets/tickets.api";
 import { formatRupiah } from "@/lib/utils/pricing";
-import { METHOD_LABELS, UNKNOWN_METHOD } from "./payment-labels";
+import {
+  describeMethod,
+  METHOD_LABELS,
+  UNKNOWN_METHOD,
+} from "./payment-labels";
 
 const NOTHING: PaymentTotal = { count: 0, amountIdr: 0 };
 
@@ -27,10 +31,19 @@ const toRows = (methods: MethodTotal[]): MethodTotal[] => [
   ...methods.filter(({ method }) => method === null),
 ];
 
-type PaymentTotalsProps = Pick<DailyPayments, "total" | "methods" | "staff">;
+type PaymentTotalsProps = Pick<
+  DailyPayments,
+  "total" | "methods" | "staff" | "refundTotal" | "refundMethods"
+>;
 
 /** The day's money, once by how it was paid and once by who recorded it. */
-export function PaymentTotals({ total, methods, staff }: PaymentTotalsProps) {
+export function PaymentTotals({
+  total,
+  methods,
+  staff,
+  refundTotal,
+  refundMethods,
+}: PaymentTotalsProps) {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
       <section
@@ -44,6 +57,11 @@ export function PaymentTotals({ total, methods, staff }: PaymentTotalsProps) {
           <p className="text-3xl font-bold tabular-nums">
             {formatRupiah(total.amountIdr)}
           </p>
+          <GivenBack
+            received={total}
+            refund={refundTotal}
+            className="mt-1 text-on-primary-soft"
+          />
         </div>
         <ul aria-label="By method" className="divide-y px-4 sm:px-6">
           {toRows(methods).map((row) => (
@@ -53,6 +71,13 @@ export function PaymentTotals({ total, methods, staff }: PaymentTotalsProps) {
             >
               <span className="text-lg font-semibold">{nameMethod(row)}</span>{" "}
               <Amount {...row} />
+              <GivenBack
+                received={row}
+                refund={refundMethods.find(
+                  ({ method }) => method === row.method,
+                )}
+                className="w-full text-right text-muted-foreground"
+              />
             </li>
           ))}
         </ul>
@@ -83,6 +108,12 @@ export function PaymentTotals({ total, methods, staff }: PaymentTotalsProps) {
                       {nameMethod(row)} {formatRupiah(row.amountIdr)}{" "}
                     </span>
                   ))}
+                  {person.refundMethods.map((row) => (
+                    <span key={`refund-${row.method}`}>
+                      Gave back {formatRupiah(row.amountIdr)}
+                      {describeMethod(row.method)}{" "}
+                    </span>
+                  ))}
                 </p>
               </li>
             ))}
@@ -90,6 +121,30 @@ export function PaymentTotals({ total, methods, staff }: PaymentTotalsProps) {
         </section>
       ) : null}
     </div>
+  );
+}
+
+type GivenBackProps = {
+  received: PaymentTotal;
+  refund: PaymentTotal | undefined;
+  className: string;
+};
+
+/** What should be left of it, to compare with the drawer. */
+function GivenBack({ received, refund, className }: GivenBackProps) {
+  if (!refund || refund.count === 0) {
+    return null;
+  }
+
+  const leftIdr = received.amountIdr - refund.amountIdr;
+
+  return (
+    <p className={className}>
+      {formatRupiah(refund.amountIdr)} given back,{" "}
+      {leftIdr < 0
+        ? `${formatRupiah(-leftIdr)} more than came in`
+        : `${formatRupiah(leftIdr)} left`}{" "}
+    </p>
   );
 }
 

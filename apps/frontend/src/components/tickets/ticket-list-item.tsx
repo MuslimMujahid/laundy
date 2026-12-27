@@ -23,7 +23,9 @@ type TicketListItemProps = {
 
 /** A ticket in a list. All of it leads to the ticket. */
 export function TicketListItem({ ticket, now, found }: TicketListItemProps) {
-  const { reference, customerName, totalIdr, isPaid, timeZone } = ticket;
+  const { reference, customerName, totalIdr, isPaid, status, timeZone } =
+    ticket;
+
   const warnings = describeWarnings(ticket);
 
   return (
@@ -61,7 +63,9 @@ export function TicketListItem({ ticket, now, found }: TicketListItemProps) {
         </span>
         <span className="text-right text-sm whitespace-nowrap text-muted-foreground">
           {formatRupiah(totalIdr)}{" "}
-          {isPaid ? (
+          {isPaid && status === "cancelled" ? (
+            <span className="font-semibold text-foreground">Given back</span>
+          ) : isPaid ? (
             <span className="font-semibold text-success">
               <CheckIcon
                 aria-hidden="true"

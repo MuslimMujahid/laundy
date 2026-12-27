@@ -697,15 +697,18 @@ model LineCorrection {
 /// Ends a ticket that won't be paid or collected. Never changed or deleted. Its
 /// action holds who cancelled it and when.
 model Cancellation {
-  shopId     String @db.Uuid
-  actionId   String @db.Uuid
-  providerId String @db.Uuid
-  shop       Shop   @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
-  ticketId   String @db.Uuid
-  ticket     Ticket @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
-  action     Action @relation(fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
+  shopId       String         @db.Uuid
+  actionId     String         @db.Uuid
+  providerId   String         @db.Uuid
+  shop         Shop           @relation(fields: [providerId, shopId], references: [providerId, id], onDelete: Restrict)
+  ticketId     String         @db.Uuid
+  ticket       Ticket         @relation(fields: [providerId, shopId, ticketId], references: [providerId, shopId, id], onDelete: Restrict)
+  action       Action         @relation(fields: [providerId, shopId, ticketId, actionId], references: [providerId, shopId, ticketId, actionId], onDelete: Restrict)
   /// Free text, so never log it.
-  reason     String
+  reason       String
+  /// How staff gave the money back. Null if the ticket had no payment, whose
+  /// amount is the whole of what was given back.
+  refundMethod PaymentMethod?
 
   @@id([shopId, actionId])
   @@unique([providerId, shopId, ticketId])

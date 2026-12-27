@@ -19,11 +19,14 @@ export const ErrorCodes = {
   ALREADY_PAID: 'ALREADY_PAID',
   /** The customer has already picked the ticket up. */
   ALREADY_COLLECTED: 'ALREADY_COLLECTED',
-  /** The owner has cancelled the ticket. */
+  /** The ticket has been cancelled. */
   CANCELLED: 'CANCELLED',
   /** The ticket was corrected after the page showed it. */
   TICKET_CHANGED: 'TICKET_CHANGED',
-  /** Something about the ticket must be settled before it can be collected. */
+  /**
+   * Something about the ticket must be settled before it can be collected, or
+   * cancelled by anyone but the owner.
+   */
   ON_HOLD: 'ON_HOLD',
   /** The ticket already has an open hold of this kind. */
   ALREADY_HELD: 'ALREADY_HELD',

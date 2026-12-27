@@ -255,6 +255,7 @@ function PaymentQuestion({
         <PaymentEvidenceFields
           draft={draft}
           isLocked={isSending}
+          startsFocused
           onChange={changeDraft}
         />
       </WorkPart>
@@ -264,7 +265,8 @@ function PaymentQuestion({
             Have you received {formatRupiah(amountIdr)} in full?
           </p>
           <p id="payment-warning" className="mt-2 text-on-primary-soft">
-            A recorded payment can&apos;t be undone.
+            A recorded payment can&apos;t be changed. It only goes back if the
+            whole order is cancelled.
           </p>
         </div>
         <BandButtons>

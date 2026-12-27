@@ -21,7 +21,7 @@ afterEach(removeCamera);
 
 let draft = NO_EVIDENCE;
 
-function Fields() {
+function Fields({ startsFocused = false }) {
   const [current, setCurrent] = useState(NO_EVIDENCE);
 
   useEffect(() => {
@@ -32,6 +32,7 @@ function Fields() {
     <PaymentEvidenceFields
       draft={current}
       isLocked={false}
+      startsFocused={startsFocused}
       onChange={(change) => setCurrent((before) => ({ ...before, ...change }))}
     />
   );
@@ -71,7 +72,7 @@ async function openCamera() {
 
 describe("how the customer paid", () => {
   it("starts at the first method, with none of them chosen", async () => {
-    await renderPage(() => <Fields />);
+    await renderPage(() => <Fields startsFocused />);
 
     expect(document.activeElement).toBe(radio("Cash"));
 
@@ -80,6 +81,11 @@ describe("how the customer paid", () => {
     ).toEqual(["false", "false", "false"]);
 
     expect(readEvidence(draft).missing).toMatch(/^Choose how/);
+  });
+
+  it("leaves the focus where it was, unless its button is gone", async () => {
+    await renderPage(() => <Fields />);
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("asks for nothing else for cash", async () => {

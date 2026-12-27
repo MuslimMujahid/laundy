@@ -534,6 +534,7 @@ describe('Corrections and cancellation (e2e)', () => {
         cancellation: {
           actionId,
           reason: 'Changed their mind',
+          refundMethod: null,
           staffName: 'Staff',
           cancelledAt: expect.any(String) as string,
         },
@@ -838,7 +839,6 @@ describe('Corrections and cancellation (e2e)', () => {
 
   describe('access', () => {
     it.each<[string, StaffRole[], SignInPlace]>([
-      ['counter staff', ['counter'], 'shop'],
       ['processing staff', ['processing'], 'shop'],
       ['a remote owner', ['owner', 'counter'], 'remote'],
       [

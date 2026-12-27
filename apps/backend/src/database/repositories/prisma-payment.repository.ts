@@ -1,7 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infra/prisma';
 import type { PaymentDay, PhotoRecord, ShopScope } from '../entities';
 import type { IPaymentRepository, PaymentDayQuery } from '../interfaces';
+
+const NEWEST_FIRST = [
+  { action: { createdAt: 'desc' } },
+  { actionId: 'asc' },
+] satisfies Prisma.PaymentOrderByWithRelationInput[] &
+  Prisma.CancellationOrderByWithRelationInput[];
 
 type DayBounds = { day: string; today: string; start: Date; end: Date };
 
@@ -15,12 +22,14 @@ export class PrismaPaymentRepository implements IPaymentRepository {
   ): Promise<PaymentDay> {
     const { day, today, start, end } = await this.findBounds(query);
 
-    const payments = await this.prisma.payment.findMany({
-      where: {
-        providerId,
-        shopId,
-        action: { createdAt: { gte: start, lt: end } },
-      },
+    const onDay = {
+      providerId,
+      shopId,
+      action: { createdAt: { gte: start, lt: end } },
+    };
+
+    const findPayments = this.prisma.payment.findMany({
+      where: onDay,
       select: {
         actionId: true,
         amountIdr: true,
@@ -37,8 +46,37 @@ export class PrismaPaymentRepository implements IPaymentRepository {
           },
         },
       },
-      orderBy: [{ action: { createdAt: 'desc' } }, { actionId: 'asc' }],
+      orderBy: NEWEST_FIRST,
     });
+
+    const findRefunds = this.prisma.cancellation.findMany({
+      where: { ...onDay, refundMethod: { not: null } },
+      select: {
+        actionId: true,
+        reason: true,
+        refundMethod: true,
+        ticket: {
+          select: {
+            reference: true,
+            payment: { select: { amountIdr: true } },
+          },
+        },
+        action: {
+          select: {
+            createdAt: true,
+            membershipId: true,
+            membership: { select: { user: { select: { name: true } } } },
+          },
+        },
+      },
+      orderBy: NEWEST_FIRST,
+    });
+
+    // In one snapshot, so that no refund is there without its payment.
+    const [payments, refunds] = await this.prisma.$transaction(
+      [findPayments, findRefunds],
+      { isolationLevel: 'RepeatableRead' },
+    );
 
     return {
       day,
@@ -52,6 +90,21 @@ export class PrismaPaymentRepository implements IPaymentRepository {
         staffName: action.membership.user.name,
         recordedAt: action.createdAt,
       })),
+      refunds: refunds.flatMap(({ ticket, action, refundMethod, ...refund }) =>
+        refundMethod && ticket.payment
+          ? [
+              {
+                ...refund,
+                method: refundMethod,
+                amountIdr: ticket.payment.amountIdr,
+                reference: ticket.reference,
+                membershipId: action.membershipId,
+                staffName: action.membership.user.name,
+                refundedAt: action.createdAt,
+              },
+            ]
+          : [],
+      ),
     };
   }
 

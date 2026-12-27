@@ -30,7 +30,7 @@ describe('messageText', () => {
 cucian Anda sudah kami terima di Laundry Melati.
 
 Nomor tiket: *W-0017*
-Total: Rp54.000
+Total: Rp54.000 (belum lunas)
 Perkiraan selesai: Senin, 28 Desember 2026 pukul 15.00
 
 Kami akan mengirim pesan lagi saat cucian Anda siap diambil.`,
@@ -38,8 +38,8 @@ Kami akan mengirim pesan lagi saat cucian Anda siap diambil.`,
   });
 
   it.each([
-    [null, 'belum dibayar'],
-    [{ actionId: 'payment' }, 'sudah dibayar'],
+    [null, 'belum lunas'],
+    [{ actionId: 'payment' }, 'lunas'],
   ])('says that it is ready, and whether it is paid', (payment, paid) => {
     expect(
       messageText({

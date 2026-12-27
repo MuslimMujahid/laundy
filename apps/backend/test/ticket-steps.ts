@@ -132,5 +132,14 @@ export function ticketSteps(context: ReturnType<typeof useShopApp>) {
     return (response.body as { data: TicketBody }).data;
   }
 
-  return { openShop, setUp, sendWork, work, pay, collect, reload };
+  return {
+    openShop,
+    setUp,
+    finishDirectly,
+    sendWork,
+    work,
+    pay,
+    collect,
+    reload,
+  };
 }

@@ -74,8 +74,9 @@ export function newMessages(
   before: MessageBasis | null,
   after: MessageBasis,
 ): FittingMessage[] {
+  // One message is enough for an order that was paid at once. It says so.
   if (!before) {
-    return fittingMessages(after);
+    return fittingMessages(after).filter(({ kind }) => kind !== 'paid');
   }
 
   const wasReceived = fittingMessages(before).some(

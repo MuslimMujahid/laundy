@@ -5,12 +5,14 @@ import { useOpenForm } from "@/lib/hooks/use-open-form";
 import { useTicketChange } from "@/lib/hooks/use-ticket-change";
 import type {
   CancelTicketVariables,
+  RefundMethod,
   Ticket,
 } from "@/lib/services/api/tickets/tickets.api";
 import {
   useCancelTicket,
   useCorrectTicket,
 } from "@/lib/services/api/tickets/tickets.queries";
+import { describeMethod } from "@/components/payments/payment-labels";
 import { formatRupiah } from "@/lib/utils/pricing";
 import { formatShopTime } from "@/lib/utils/shop-time";
 import { getBlockedReason } from "./blocked-reason";
@@ -24,11 +26,13 @@ export type OrderForm = "correct" | "cancel";
 
 /** With `lines` this corrects the ticket, and without them it is cancelled. */
 export type OrderChange = Pick<CancelTicketVariables, "expectedRevision"> &
-  (CorrectionValues | { reason: string; lines?: undefined });
+  (
+    | CorrectionValues
+    | { reason: string; refundMethod?: RefundMethod; lines?: undefined }
+  );
 
-/** Why the owner can't correct or cancel this ticket any more, or null. */
+/** Why nobody can correct or cancel this ticket any more, or null. */
 function getClosedReason({
-  payment,
   collection,
   cancellation,
   recovery,
@@ -41,12 +45,8 @@ function getClosedReason({
     return "This ticket has been collected, so it can't be corrected or cancelled.";
   }
 
-  if (payment) {
-    return "This ticket has been paid, so it can't be corrected or cancelled. Settle a refund with the customer outside Laundy.";
-  }
-
   return recovery
-    ? "Check this order first. If it hasn't been paid, it can be corrected or cancelled after that."
+    ? "Check this order first. It can be corrected or cancelled after that."
     : null;
 }
 
@@ -55,6 +55,8 @@ type OrderWorkOptions = {
   membershipId: string;
   /** Whether this is the owner, in a session at the shop. */
   isOwnerAtShop: boolean;
+  /** Whether this person takes orders in here. They may cancel one as well. */
+  isCounterStaff: boolean;
   /** Whether this shop's corrections go through this app. */
   isWebOnly: boolean;
 };
@@ -66,6 +68,7 @@ export function useOrderWork({
   ticket,
   membershipId,
   isOwnerAtShop,
+  isCounterStaff,
   isWebOnly,
 }: OrderWorkOptions) {
   const { mutateAsync: correctTicket } = useCorrectTicket();
@@ -85,12 +88,44 @@ export function useOrderWork({
   const isLate = state.step === "idle" && state.isLate;
   const forms = useOpenForm(isLate ? null : saved);
 
-  // What the owner bases the change on, even if the ticket changes meanwhile.
+  // What staff base the change on, even if the ticket changes meanwhile.
   const [openedOn, setOpenedOn] = useState(ticket);
 
   const closedReason = getClosedReason(ticket);
-  const canChange = isOwnerAtShop && isWebOnly && closedReason === null;
-  const openForm = canChange ? (forms.openForm as OrderForm | null) : null;
+  const isOpen = isWebOnly && closedReason === null;
+  const isOnHold = ticket.holds.some(({ resolution }) => !resolution);
+  const canCorrect = isOpen && isOwnerAtShop && !ticket.payment;
+
+  const canCancel = isOpen && (isOwnerAtShop || (isCounterStaff && !isOnHold));
+
+  const chosenForm = forms.openForm as OrderForm | null;
+
+  const openForm =
+    (chosenForm === "correct" && canCorrect) ||
+    (chosenForm === "cancel" && canCancel)
+      ? chosenForm
+      : null;
+
+  /** Why someone who could otherwise change the order can't, or null. */
+  function getClosedNote(): string | null {
+    if (!isOwnerAtShop) {
+      return isCounterStaff && isOpen && isOnHold
+        ? "Only the owner can cancel an order that is on hold."
+        : null;
+    }
+
+    if (closedReason !== null) {
+      return closedReason;
+    }
+
+    if (!isWebOnly) {
+      return "Corrections are made on this shop's designated phone.";
+    }
+
+    return ticket.payment
+      ? "This ticket has been paid, so it can't be corrected. Cancel it and enter the order again."
+      : null;
+  }
 
   const isOutdated = openForm !== null && openedOn.revision !== ticket.revision;
   const isUncertain = state.step === "saving" || state.step === "unknown";
@@ -99,14 +134,9 @@ export function useOrderWork({
     state,
     save,
     checkAgain,
-    isOwnerAtShop,
-    canChange,
-    /** Why an owner here can't change the order, or null. */
-    closedNote:
-      isOwnerAtShop && !canChange
-        ? (closedReason ??
-          "Corrections are made on this shop's designated phone.")
-        : null,
+    canCorrect,
+    canCancel,
+    closedNote: getClosedNote(),
     openForm,
     closedForm: forms.closedForm,
     openedOn,
@@ -135,7 +165,7 @@ export function useOrderWork({
 
 /** Tells everyone that nothing is left to do for this order. */
 export function CancelledNotice({
-  ticket: { cancellation, timeZone },
+  ticket: { cancellation, payment, timeZone },
 }: {
   ticket: Ticket;
 }) {
@@ -145,8 +175,14 @@ export function CancelledNotice({
       <AlertDescription>
         <p>
           Don&apos;t work on it or take a payment. Laundy no longer tracks this
-          laundry, and the owner gives it back to the customer.
+          laundry, so give it back to the customer.
         </p>
+        {payment && cancellation.refundMethod ? (
+          <p>
+            {formatRupiah(payment.amountIdr)} was given back
+            {describeMethod(cancellation.refundMethod)}.
+          </p>
+        ) : null}
         <p>Reason: {cancellation.reason}</p>
         <p>
           {cancellation.staffName},{" "}
@@ -159,14 +195,11 @@ export function CancelledNotice({
 
 type TicketCorrectionsProps = { ticket: Ticket; work: OrderWork };
 
-/** How the owner puts an unpaid ticket right, or calls the order off. */
+/** How an unpaid ticket is put right, or an order is called off. */
 export function TicketCorrections({ ticket, work }: TicketCorrectionsProps) {
   const { state, save, openForm, openedOn, blockedReason, isCorrected } = work;
 
-  if (
-    !work.isOwnerAtShop ||
-    (openForm === null && !isCorrected && state.step === "idle")
-  ) {
+  if (openForm === null && !isCorrected && state.step === "idle") {
     return null;
   }
 
@@ -174,6 +207,7 @@ export function TicketCorrections({ ticket, work }: TicketCorrectionsProps) {
     ({ kind, resolution }) => kind === "lost_ticket" && !resolution,
   );
 
+  const isCancelling = "change" in state && state.change.lines === undefined;
   const frame = { blockedReason, onCancel: work.close };
 
   return (
@@ -182,13 +216,12 @@ export function TicketCorrections({ ticket, work }: TicketCorrectionsProps) {
         state={state}
         unknown={{
           title: "Outcome unknown",
-          advice:
-            state.step === "unknown" && state.change.lines === undefined
-              ? "This cancellation may or may not have been saved. Don't work on the laundry or take a payment until this has been checked."
-              : "This correction may or may not have been saved. Don't take a payment until this has been checked, because the total may have changed.",
+          advice: isCancelling
+            ? "This cancellation may or may not have been saved. Don't work on the laundry or take a payment until this has been checked."
+            : "This correction may or may not have been saved. Don't take a payment until this has been checked, because the total may have changed.",
         }}
         onCheckAgain={work.checkAgain}
-        canTryAgain={work.canChange}
+        canTryAgain={isCancelling ? work.canCancel : work.canCorrect}
       />
       {isCorrected ? (
         <Alert variant="success" role="status" className="rounded-none">
@@ -214,6 +247,7 @@ export function TicketCorrections({ ticket, work }: TicketCorrectionsProps) {
         <WorkPart>
           <CancellationForm
             reference={ticket.reference}
+            payment={ticket.payment}
             onSubmit={(values) =>
               save({ ...values, expectedRevision: openedOn.revision })
             }

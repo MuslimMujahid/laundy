@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
-  DailyPayment,
+  PaymentDay,
   PaymentMethod,
   ShopAccess,
 } from '../../../database/entities';
@@ -18,7 +18,11 @@ type StaffTotal = Total & {
   membershipId: string;
   staffName: string;
   methods: MethodTotal[];
+  /** What this person gave back. */
+  refundMethods: MethodTotal[];
 };
+
+type Amount = { amountIdr: number; method: PaymentMethod | null };
 
 const METHODS = [
   'cash',
@@ -27,37 +31,45 @@ const METHODS = [
   null,
 ] satisfies MethodTotal['method'][];
 
-function addUp(payments: DailyPayment[]): Total {
+function addUp(amounts: Amount[]): Total {
   return {
-    count: payments.length,
-    amountIdr: payments.reduce((sum, { amountIdr }) => sum + amountIdr, 0),
+    count: amounts.length,
+    amountIdr: amounts.reduce((sum, { amountIdr }) => sum + amountIdr, 0),
   };
 }
 
 /** Only the methods that were used. */
-const byMethod = (payments: DailyPayment[]): MethodTotal[] =>
+const byMethod = (amounts: Amount[]): MethodTotal[] =>
   METHODS.map((method) => ({
     method,
-    ...addUp(payments.filter((payment) => payment.method === method)),
+    ...addUp(amounts.filter((amount) => amount.method === method)),
   })).filter(({ count }) => count > 0);
 
 /** Two people can have the same name, so they are told apart by their ID. */
-function byStaff(payments: DailyPayment[]): StaffTotal[] {
+function byStaff({
+  payments,
+  refunds,
+}: Pick<PaymentDay, 'payments' | 'refunds'>): StaffTotal[] {
   const names = new Map(
-    payments.map(({ membershipId, staffName }) => [membershipId, staffName]),
+    [...payments, ...refunds].map(({ membershipId, staffName }) => [
+      membershipId,
+      staffName,
+    ]),
   );
 
   return [...names]
     .map(([membershipId, staffName]) => {
-      const own = payments.filter(
-        (payment) => payment.membershipId === membershipId,
-      );
+      const isOwn = (record: { membershipId: string }) =>
+        record.membershipId === membershipId;
+
+      const own = payments.filter(isOwn);
 
       return {
         membershipId,
         staffName,
         ...addUp(own),
         methods: byMethod(own),
+        refundMethods: byMethod(refunds.filter(isOwn)),
       };
     })
     .sort(
@@ -75,26 +87,31 @@ export class SummarizeDayService {
   ) {}
 
   /**
-   * What was paid on one day at the shop, to compare with the cash drawer and
-   * the bank account. Has no customer names or phone numbers.
+   * What was paid and given back on one day at the shop, to compare with the
+   * cash drawer and the bank account. Has no customer names or phone numbers.
    */
   async summarize(access: ShopAccess, day?: string, now = new Date()) {
-    const { payments, ...days } = await this.paymentRepository.findDay(access, {
-      now,
-      timeZone: access.timeZone,
-      day,
-    });
+    const { payments, refunds, ...days } = await this.paymentRepository.findDay(
+      access,
+      { now, timeZone: access.timeZone, day },
+    );
 
     return {
       takenAt: now,
       ...days,
       total: addUp(payments),
       methods: byMethod(payments),
-      staff: byStaff(payments),
+      refundTotal: addUp(refunds),
+      refundMethods: byMethod(refunds),
+      staff: byStaff({ payments, refunds }),
       payments: payments.map((payment) => ({
         ...payment,
         // People may have written a customer's name, which stays at the shop.
         missingPhotoReason: access.computer ? payment.missingPhotoReason : null,
+      })),
+      refunds: refunds.map((refund) => ({
+        ...refund,
+        reason: access.computer ? refund.reason : null,
       })),
     };
   }

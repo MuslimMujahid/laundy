@@ -108,6 +108,7 @@ export type TicketBody = {
   cancellation: {
     actionId: string;
     reason: string;
+    refundMethod: PaymentMethod | null;
     staffName: string;
     cancelledAt: string;
   } | null;

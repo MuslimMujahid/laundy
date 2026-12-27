@@ -6,6 +6,8 @@ Context: Stage 0A of the [implementation plan](../docs/IMPLEMENTATION_PLAN.md). 
 
 Before this feature, the code had only email sign-in and `GET /users/me` ([auth.ts](../apps/backend/src/infra/auth/auth.ts)). This spec added shop, role, rate, ticket and action records, a sign-in page, and trial data.
 
+**Changed on 27 December 2026 by [spec 020](020_pay_now_or_on_collection.md):** a new ticket also needs the answer to "When do they pay?", and saving it prints two papers.
+
 ## Goal and scope
 
 - User and job: Counter staff at the shop need to save a mixed order once, even when the connection drops while saving.

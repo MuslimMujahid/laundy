@@ -9,6 +9,7 @@ import type {
   CreateTicketData,
   IIntakeTransaction,
 } from '../../../database/interfaces';
+import { KeepPhotosService } from '../../payments/services';
 import { CreateTicketService } from './create-ticket.service';
 
 const NOW = new Date('2026-12-25T07:00:00.000Z');
@@ -63,6 +64,11 @@ async function saveWithPromise(promisedAt: Date) {
   const service = new CreateTicketService(
     fakeTicketRepository({ runIntake: (work) => work(intake) }),
     authorizeShop,
+    new KeepPhotosService({
+      save: () => Promise.reject(new Error('not used')),
+      read: () => Promise.reject(new Error('not used')),
+      remove: () => Promise.reject(new Error('not used')),
+    }),
   );
 
   await service.create(userSession, {

@@ -283,8 +283,7 @@ it("A15: only offers what is possible", async () => {
   ticket = { ...RESTORED, payment: PAYMENT };
   const queryClient = await openTicket();
 
-  // A paid order can't be corrected, whether it is checked or not.
-  expect(shows(/^This ticket has been paid, so it can't be/)).toBe(true);
+  expect(shows(/^Check this order first/)).toBe(true);
 
   await press(OPEN);
 

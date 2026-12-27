@@ -12,6 +12,8 @@ On the same day the project owner also asked for a message after the customer ha
 
 Names of endpoints, fields, texts and limits below are **proposed**.
 
+**Changed on 27 December 2026 by [spec 020](020_pay_now_or_on_collection.md):** a customer who pays at drop-off gets one message for the order and the payment. Every message says "(lunas)" or "(belum lunas)" after the total.
+
 ## Goal and scope
 
 - User and job: Customers want to know that their order was taken in, and when they can come for it. Counter staff want to stop calling everyone.

@@ -7,7 +7,12 @@ import { createFakeApi, ok } from "@/lib/testing/fake-api";
 import { button, press, renderPage } from "@/lib/testing/render-page";
 import { settle } from "@/lib/testing/settle";
 import { stopClock } from "@/lib/testing/ticket-page";
-import { NotaButton, useNotaPrint } from "./print-nota";
+import {
+  BOTH_PAPERS,
+  PaperButton,
+  usePaperPrint,
+  type PaperKind,
+} from "./print-papers";
 
 const TICKET = "GET /tickets/by-reference/W-0017";
 const DETAILS = "GET /shop-details";
@@ -107,25 +112,34 @@ afterEach(() => {
   act(() => onlineManager.setOnline(true));
 });
 
+type DeskProps = { shown: Ticket; papers: PaperKind[] };
+
 /** A page with the button. It got the ticket a while ago. */
-function Desk({ shown }: { shown: Ticket }) {
-  const nota = useNotaPrint({ ticket: shown, shopName: "Melati" });
+function Desk({ shown, papers }: DeskProps) {
+  const print = usePaperPrint({ ticket: shown, shopName: "Melati" });
 
   return (
     <>
-      <NotaButton nota={nota} />
-      <p>{nota.failure}</p>
+      <PaperButton print={print} papers={papers}>
+        Print
+      </PaperButton>
+      <p>{print.failure}</p>
+      {print.sheet}
     </>
   );
 }
 
-const show = (shown = ticket) => renderPage(() => <Desk shown={shown} />);
+const show = (shown = ticket, papers: PaperKind[] = ["nota"]) =>
+  renderPage(() => <Desk shown={shown} papers={papers} />);
 
 /** Prints a ticket that the server has as given. */
-async function printNota(changes: Partial<Ticket> = {}) {
+async function printNota(
+  changes: Partial<Ticket> = {},
+  papers: PaperKind[] = ["nota"],
+) {
   api.on[TICKET] = ok({ ...ticket, ...changes });
-  await show();
-  await press("Print nota");
+  await show(ticket, papers);
+  await press("Print");
 }
 
 const nota = () => screen.queryByRole("article", { name: "Nota W-0017" });
@@ -138,8 +152,8 @@ const lines = () =>
 
 const text = () => nota()?.textContent ?? "";
 
-const printButton = () => screen.queryByRole("button", { name: "Print nota" });
-const NOT_CONFIRMED = /wasn't printed, because the server didn't confirm/;
+const printButton = () => screen.queryByRole("button", { name: "Print" });
+const NOT_CONFIRMED = /^Nothing was printed, because the server didn't confirm/;
 
 describe("a nota", () => {
   it("018 A1: says what was taken in and what it costs", async () => {
@@ -156,9 +170,9 @@ describe("a nota", () => {
 
     expect(text()).toContain("Melati");
     expect(text()).toContain("Cuci Setrika");
-    expect(text()).toContain("BELUM DIBAYARper 25 Des 2026 14.30");
+    expect(text()).toContain("BELUM LUNASper 25 Des 2026 14.30");
     expect(text()).toContain("Mohon bawa nota ini");
-    expect(text()).not.toContain("LUNAS");
+    expect(text()).not.toMatch(/(?<!BELUM )LUNAS/);
   });
 
   it("018 A2: says that it is paid, and how", async () => {
@@ -204,6 +218,46 @@ describe("a nota", () => {
   });
 });
 
+const bagPaper = () =>
+  screen.queryByRole("article", { name: "Untuk tas cucian W-0017" });
+
+const bagText = () => bagPaper()?.textContent ?? "";
+
+describe("the paper for the bag", () => {
+  it("020 A20: says whose it is, when it is due and what to ask for", async () => {
+    await printNota({}, ["bag"]);
+
+    expect(bagText()).toMatch(
+      /^UNTUK TAS CUCIANW-0017Ibu SariSelesai Sab, 26 Des 17.00/,
+    );
+
+    expect(bagText()).toContain("3,5 kg × Rp7.000Rp24.500");
+    expect(bagText()).toContain("TotalRp49.500");
+    expect(bagText()).toMatch(/BELUM LUNASTagih Rp49\.500$/);
+    expect(nota()).toBeNull();
+  });
+
+  it("020 A20: asks for nothing once it is paid", async () => {
+    await printNota({ payment }, ["bag"]);
+    expect(bagText()).toMatch(/LUNAS$/);
+    expect(bagText()).not.toMatch(/BELUM|Tagih/);
+  });
+
+  it("020 A21: stands where others can read it, so it has no number or terms", async () => {
+    api.on[DETAILS] = ok(details);
+    await printNota({}, ["bag"]);
+    expect(bagText()).toContain("Ibu Sari");
+    expect(document.body.textContent).not.toMatch(/0812|Ambil dalam|Melati/);
+  });
+
+  it("020 A22: comes out with the nota, in one print window", async () => {
+    await printNota({ payment }, BOTH_PAPERS);
+    expect(print).toHaveBeenCalledTimes(1);
+    expect(text()).toContain("LUNAS");
+    expect(bagText()).toContain("LUNAS");
+  });
+});
+
 describe("printing", () => {
   it("018 A9: opens the print window with the nota, once for a double click", async () => {
     api.on[TICKET] = ok(ticket);
@@ -217,8 +271,8 @@ describe("printing", () => {
 
     await show();
     expect(nota()).toBeNull();
-    fireEvent.click(button("Print nota"), { detail: 1 });
-    fireEvent.click(button("Print nota"), { detail: 2 });
+    fireEvent.click(button("Print"), { detail: 1 });
+    fireEvent.click(button("Print"), { detail: 2 });
     await settle();
     // Browsers suggest it as the name of a PDF.
     expect(titles).toEqual(["Nota W-0017"]);
@@ -231,12 +285,12 @@ describe("printing", () => {
 
   it("018 A14: asks the server first, so it has a colleague's payment", async () => {
     await printNota({ payment });
-    expect(text()).toContain("LUNAS");
+    expect(text()).not.toContain("BELUM");
     expect(print).toHaveBeenCalledTimes(1);
 
     api.on[TICKET] = ok(ticket);
-    await press("Print nota");
-    expect(text()).toContain("BELUM DIBAYAR");
+    await press("Print");
+    expect(text()).toContain("BELUM LUNAS");
     expect(print).toHaveBeenCalledTimes(2);
   });
 
@@ -245,7 +299,7 @@ describe("printing", () => {
     await show();
     act(() => onlineManager.setOnline(false));
     expect(printButton()?.ariaDisabled).toBe("true");
-    await press("Print nota");
+    await press("Print");
     expect(print).not.toHaveBeenCalled();
   });
 
@@ -258,13 +312,13 @@ describe("printing", () => {
       api.on[TICKET] = ok(ticket);
       api.on[key] = "no reply";
       await show();
-      await press("Print nota");
+      await press("Print");
       screen.getByText(NOT_CONFIRMED);
       expect(nota()).toBeNull();
       expect(print).not.toHaveBeenCalled();
 
       api.on[key] = answer;
-      await press("Print nota");
+      await press("Print");
       expect(screen.queryByText(NOT_CONFIRMED)).toBeNull();
       expect(print).toHaveBeenCalledTimes(1);
     },
@@ -279,7 +333,7 @@ describe("printing", () => {
       });
 
     await show();
-    await press("Print nota");
+    await press("Print");
     expect(printButton()?.ariaDisabled).toBe("true");
     cleanup();
     answer(ok(ticket));
@@ -293,6 +347,7 @@ describe("018 A6: a ticket without a nota", () => {
     cancellation: {
       actionId: "a",
       reason: "Changed their mind",
+      refundMethod: null,
       staffName: "Rina",
       cancelledAt: "2026-12-25T07:12:00.000Z",
     },

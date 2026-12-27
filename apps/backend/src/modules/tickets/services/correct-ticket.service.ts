@@ -11,7 +11,7 @@ import { ChangeTicketService } from './change-ticket.service';
 import { nextChangeTime } from './next-change-time';
 import { toPhoneDigits } from './phone-digits';
 import { priceLines } from './quote-ticket';
-import { requireCorrectable } from './require-active';
+import { requireActive, requireLatest } from './require-active';
 
 /** Every value as it should be, whether it changes or not. */
 export type CorrectTicketInput = {
@@ -69,7 +69,13 @@ export class CorrectTicketService {
       },
       (ticket, { transaction, access, action }) => {
         this.authorizeShop.requireServerApproval(access);
-        requireCorrectable(ticket, expectedRevision);
+        requireActive(ticket);
+
+        if (ticket.payment) {
+          throw conflict(ErrorCodes.ALREADY_PAID, 'This ticket has been paid');
+        }
+
+        requireLatest(ticket, expectedRevision);
 
         const { lines, totalIdr } = correctLines(ticket, quantities);
         const before = detailsOf(ticket);

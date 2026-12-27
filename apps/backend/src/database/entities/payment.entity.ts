@@ -1,4 +1,7 @@
-import type { Payment as PrismaPayment } from '../../generated/prisma/client';
+import type {
+  Cancellation as PrismaCancellation,
+  Payment as PrismaPayment,
+} from '../../generated/prisma/client';
 
 export type PaymentMethod = NonNullable<PrismaPayment['method']>;
 
@@ -19,11 +22,24 @@ export type DailyPayment = Pick<
   recordedAt: Date;
 };
 
-/** The payments of one day at the shop. */
+/** Money that went back when a paid ticket was cancelled. */
+export type DailyRefund = Pick<PrismaCancellation, 'actionId' | 'reason'> &
+  Pick<PrismaPayment, 'amountIdr'> & {
+    /** How it went back, which may not be how it came in. */
+    method: PaymentMethod;
+    reference: string;
+    membershipId: string;
+    staffName: string;
+    refundedAt: Date;
+  };
+
+/** What was paid and given back on one day at the shop. */
 export type PaymentDay = {
   /** On the shop's calendar, such as "2026-12-26". */
   day: string;
   today: string;
   /** Newest first. */
   payments: DailyPayment[];
+  /** Newest first. */
+  refunds: DailyRefund[];
 };

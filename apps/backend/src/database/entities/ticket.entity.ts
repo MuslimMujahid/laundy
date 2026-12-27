@@ -99,8 +99,11 @@ export type Correction = Pick<
   correctedAt: Date;
 };
 
-/** Ends a ticket that won't be paid or collected. */
-export type Cancellation = Pick<PrismaCancellation, 'actionId' | 'reason'> & {
+/** Ends a ticket that won't be collected. */
+export type Cancellation = Pick<
+  PrismaCancellation,
+  'actionId' | 'reason' | 'refundMethod'
+> & {
   staffName: string;
   cancelledAt: Date;
 };
@@ -136,7 +139,7 @@ export type Ticket = Pick<
   holds: Hold[];
   /** Newest first. */
   corrections: Correction[];
-  /** Null unless the owner has called the order off. */
+  /** Null unless the order was called off. */
   cancellation: Cancellation | null;
   /** Set until an owner has checked what became of it since the backup. */
   recovery: Recovery | null;

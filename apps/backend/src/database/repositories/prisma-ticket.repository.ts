@@ -17,6 +17,7 @@ import type {
   IIntakeTransaction,
   ITicketRepository,
   ITicketTransaction,
+  NewPayment,
   SaveCancellationData,
   SaveCheckData,
   SaveCollectionData,
@@ -138,6 +139,7 @@ function toTicket({
     cancellation: cancellation && {
       actionId: cancellation.actionId,
       reason: cancellation.reason,
+      refundMethod: cancellation.refundMethod,
       staffName: cancellation.action.membership.user.name,
       cancelledAt: cancellation.action.createdAt,
     },
@@ -193,7 +195,7 @@ class PrismaTicketTransaction
 
   async createTicket(
     { providerId, shopId }: ShopScope,
-    { lines, action, ...ticket }: CreateTicketData,
+    { lines, payment, action, ...ticket }: CreateTicketData,
   ): Promise<Ticket> {
     const shop = await this.tx.shop.update({
       where: { id: shopId },
@@ -231,6 +233,13 @@ class PrismaTicketTransaction
         createdAt: ticket.intakeAt,
       },
     });
+
+    if (payment) {
+      await this.createPayment(
+        { providerId, shopId, ticketId, actionId: action.actionId },
+        payment,
+      );
+    }
 
     return this.loadTicket(ticketId);
   }
@@ -288,7 +297,7 @@ class PrismaTicketTransaction
 
   async savePayment(
     { providerId, shopId }: ShopScope,
-    { ticketId, photo, recordedAt, action, ...payment }: SavePaymentData,
+    { ticketId, recordedAt, action, ...payment }: SavePaymentData,
   ): Promise<Ticket> {
     const scope = { providerId, shopId, ticketId };
 
@@ -296,15 +305,7 @@ class PrismaTicketTransaction
       data: { ...action, ...scope, createdAt: recordedAt },
     });
 
-    await this.tx.payment.create({
-      data: {
-        ...scope,
-        ...payment,
-        actionId: action.actionId,
-        photoKey: photo?.key,
-        photoHash: photo?.hash,
-      },
-    });
+    await this.createPayment({ ...scope, actionId: action.actionId }, payment);
 
     return this.loadTicket(ticketId);
   }
@@ -448,7 +449,13 @@ class PrismaTicketTransaction
 
   async saveCancellation(
     { providerId, shopId }: ShopScope,
-    { ticketId, reason, cancelledAt, action }: SaveCancellationData,
+    {
+      ticketId,
+      reason,
+      refundMethod,
+      cancelledAt,
+      action,
+    }: SaveCancellationData,
   ): Promise<Ticket> {
     const scope = { providerId, shopId, ticketId };
 
@@ -457,7 +464,7 @@ class PrismaTicketTransaction
     });
 
     await this.tx.cancellation.create({
-      data: { ...scope, actionId: action.actionId, reason },
+      data: { ...scope, actionId: action.actionId, reason, refundMethod },
     });
 
     await this.tx.ticket.update({
@@ -534,6 +541,21 @@ class PrismaTicketTransaction
     await queueMessage(this.tx, scope, ticketId, message);
 
     return this.loadTicket(ticketId);
+  }
+
+  /** Its action has to be there already. */
+  private async createPayment(
+    ids: ShopScope & { ticketId: string; actionId: string },
+    { photo, ...payment }: NewPayment,
+  ): Promise<void> {
+    await this.tx.payment.create({
+      data: {
+        ...ids,
+        ...payment,
+        photoKey: photo?.key,
+        photoHash: photo?.hash,
+      },
+    });
   }
 
   private async loadTicket(id: string): Promise<Ticket> {

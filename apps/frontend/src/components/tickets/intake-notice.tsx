@@ -17,7 +17,7 @@ export function IntakeNotice({ notice, onStartNewTicket }: IntakeNoticeProps) {
           <AlertTitle>No save was found</AlertTitle>
           <AlertDescription>
             Check the details, then save again. If the first save still arrives,
-            you won&apos;t get a second ticket.
+            you won&apos;t get a second ticket or a second payment.
           </AlertDescription>
         </Alert>
       );
@@ -26,8 +26,8 @@ export function IntakeNotice({ notice, onStartNewTicket }: IntakeNoticeProps) {
         <Alert>
           <AlertTitle>The rates have changed</AlertTitle>
           <AlertDescription>
-            Nothing was saved. Agree the new total with the customer, then
-            confirm it.
+            Nothing was saved, not even a payment. Agree the new total with the
+            customer, then confirm it.
           </AlertDescription>
         </Alert>
       );

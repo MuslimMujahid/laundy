@@ -415,7 +415,7 @@ describe("confirming a collection", () => {
     await openTicket({ isCounterStaff: false });
 
     expect(answerTo("Hand over?")).toBe("Yes. Compare the number first");
-    expect(listButtons()).toEqual(["Print nota"]);
+    expect(listButtons()).toEqual(["Print nota", "Print bag paper"]);
   });
 
   it.each<OperatingMode>(["mobile", "hybrid"])(
@@ -424,7 +424,7 @@ describe("confirming a collection", () => {
       await openTicket({ operatingMode });
 
       expect(work().textContent).toContain("designated phone");
-      expect(listButtons()).toEqual(["Print nota"]);
+      expect(listButtons()).toEqual(["Print nota", "Print bag paper"]);
     },
   );
 });

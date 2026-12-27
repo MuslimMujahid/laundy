@@ -1,5 +1,5 @@
 import { singlePress } from "@/components/forms/single-press";
-import { NotaButton, useNotaPrint } from "@/components/nota/print-nota";
+import { PaperButton, usePaperPrint } from "@/components/nota/print-papers";
 import { Button } from "@/components/ui/button";
 import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
 import type { OrderForm, OrderWork } from "./ticket-corrections";
@@ -29,21 +29,40 @@ export function TicketActions({
   orderWork,
   onOpen,
 }: TicketActionsProps) {
-  const nota = useNotaPrint({ ticket, shopName });
+  const paper = usePaperPrint({ ticket, shopName });
   const { canAdd, openHolds } = holdWork;
-  const { canChange, closedNote } = orderWork;
+  const { canCorrect, canCancel, closedNote } = orderWork;
+
+  const orderActions = ORDER_ACTIONS.filter(({ form }) =>
+    form === "correct" ? canCorrect : canCancel,
+  );
 
   const blockedReason =
     (canAdd ? holdWork.blockedReason : null) ??
-    (canChange ? orderWork.blockedReason : null) ??
-    (nota.hasNota && !nota.isOnline
-      ? "Disconnected. No nota can be printed until the connection is back."
+    (orderActions.length > 0 ? orderWork.blockedReason : null) ??
+    (paper.hasPapers && !paper.isOnline
+      ? "Disconnected. Nothing can be printed until the connection is back."
       : null);
 
   return (
     <div className="flex flex-col gap-2 @2xl:ml-auto @2xl:items-end">
       <div className="flex flex-col gap-3 empty:hidden @2xl:flex-row @2xl:flex-wrap @2xl:justify-end">
-        <NotaButton nota={nota} aria-describedby={BLOCKED_REASON_ID} />
+        <PaperButton
+          print={paper}
+          papers={["nota"]}
+          aria-describedby={BLOCKED_REASON_ID}
+        >
+          Print nota
+        </PaperButton>
+        {ticket.collection ? null : (
+          <PaperButton
+            print={paper}
+            papers={["bag"]}
+            aria-describedby={BLOCKED_REASON_ID}
+          >
+            Print bag paper
+          </PaperButton>
+        )}
         {canAdd ? (
           <Button
             variant="outline"
@@ -59,24 +78,22 @@ export function TicketActions({
             {openHolds.length > 0 ? "Add another hold" : "Put on hold"}
           </Button>
         ) : null}
-        {canChange
-          ? ORDER_ACTIONS.map(({ form, label }) => (
-              <Button
-                key={form}
-                variant="outline"
-                focusableWhenDisabled
-                autoFocus={orderWork.closedForm === form}
-                disabled={orderWork.blockedReason !== null}
-                aria-describedby={BLOCKED_REASON_ID}
-                {...singlePress(() => {
-                  onOpen();
-                  orderWork.open(form);
-                })}
-              >
-                {label}
-              </Button>
-            ))
-          : null}
+        {orderActions.map(({ form, label }) => (
+          <Button
+            key={form}
+            variant="outline"
+            focusableWhenDisabled
+            autoFocus={orderWork.closedForm === form}
+            disabled={orderWork.blockedReason !== null}
+            aria-describedby={BLOCKED_REASON_ID}
+            {...singlePress(() => {
+              onOpen();
+              orderWork.open(form);
+            })}
+          >
+            {label}
+          </Button>
+        ))}
       </div>
       <p
         id={BLOCKED_REASON_ID}
@@ -89,13 +106,14 @@ export function TicketActions({
         role="status"
         className="text-sm empty:absolute @2xl:max-w-105 @2xl:text-right"
       >
-        {nota.failure}
+        {paper.failure}
       </p>
       {closedNote ? (
         <p className="text-sm text-muted-foreground @2xl:max-w-105 @2xl:text-right">
           {closedNote}
         </p>
       ) : null}
+      {paper.sheet}
     </div>
   );
 }

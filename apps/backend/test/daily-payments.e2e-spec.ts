@@ -23,7 +23,20 @@ type DayBody = {
     membershipId: string;
     staffName: string;
     methods: MethodTotal[];
+    refundMethods: MethodTotal[];
   })[];
+  refundTotal: Total;
+  refundMethods: MethodTotal[];
+  refunds: {
+    actionId: string;
+    reference: string;
+    amountIdr: number;
+    method: PaymentMethod;
+    reason: string | null;
+    membershipId: string;
+    staffName: string;
+    refundedAt: string;
+  }[];
   payments: {
     actionId: string;
     reference: string;
@@ -118,6 +131,7 @@ describe('Daily payments (e2e)', () => {
             { method: 'cash', count: 2, amountIdr: 2 * PRICE },
             { method: 'qris', count: 1, amountIdr: PRICE },
           ],
+          refundMethods: [],
         },
         {
           membershipId: colleague.staff.membership.id,
@@ -125,6 +139,7 @@ describe('Daily payments (e2e)', () => {
           count: 1,
           amountIdr: PRICE,
           methods: [{ method: 'transfer', count: 1, amountIdr: PRICE }],
+          refundMethods: [],
         },
       ]),
     );
@@ -144,6 +159,107 @@ describe('Daily payments (e2e)', () => {
       staffName: 'Staff',
       recordedAt: last.payment?.recordedAt,
     });
+  });
+
+  it('020 A17: shows what was given back, by whom, how and why', async () => {
+    const opened = await openShop();
+    const { shop } = opened;
+    const colleague = await signInStaff(shop);
+    const kept = await payNew(opened, { method: 'cash' });
+
+    const returned = await payNew(opened, {
+      method: 'qris',
+      missingPhotoReason: 'Camera is broken',
+    });
+
+    const response = await colleague.browser
+      .post(`/tickets/${returned.id}/cancellation`)
+      .send({
+        actionId: randomUUID(),
+        membershipId: colleague.membership.id,
+        expectedRevision: 1,
+        reason: 'Ibu Sari changed her mind',
+        refundMethod: 'cash',
+      })
+      .expect(200);
+
+    // Nothing went back for an order that wasn't paid.
+    const unpaid = await save(opened.staff, exampleOrder(shop));
+
+    await colleague.browser
+      .post(`/tickets/${unpaid.id}/cancellation`)
+      .send({
+        actionId: randomUUID(),
+        membershipId: colleague.membership.id,
+        expectedRevision: 1,
+        reason: 'Twice',
+      })
+      .expect(200);
+
+    const { cancellation } = (response.body as { data: typeof returned }).data;
+    const back = { method: 'cash', count: 1, amountIdr: PRICE };
+
+    const refund = {
+      actionId: cancellation?.actionId,
+      reference: returned.reference,
+      amountIdr: PRICE,
+      method: 'cash',
+      reason: 'Ibu Sari changed her mind',
+      membershipId: colleague.membership.id,
+      staffName: 'Staff',
+      refundedAt: cancellation?.cancelledAt,
+    };
+
+    const atShop = await openDay(await signInStaff(shop, ['owner']));
+
+    // The money did come in, so the payment stays.
+    expect(atShop.total).toEqual({ count: 2, amountIdr: 2 * PRICE });
+
+    expect(atShop.payments.map(({ reference }) => reference)).toEqual([
+      returned.reference,
+      kept.reference,
+    ]);
+
+    expect(atShop).toMatchObject({
+      refundTotal: { count: 1, amountIdr: PRICE },
+      refundMethods: [back],
+    });
+
+    expect(atShop.refunds).toEqual([refund]);
+
+    expect(
+      atShop.staff.map(({ membershipId, count, refundMethods }) => ({
+        membershipId,
+        count,
+        refundMethods,
+      })),
+    ).toEqual(
+      expect.arrayContaining([
+        {
+          membershipId: opened.staff.membership.id,
+          count: 2,
+          refundMethods: [],
+        },
+        {
+          membershipId: colleague.membership.id,
+          count: 0,
+          refundMethods: [back],
+        },
+      ]),
+    );
+
+    // Whoever wrote the reason may have named the customer.
+    const elsewhere = await openDay(
+      await signInStaff(shop, ['owner'], 'remote'),
+    );
+
+    expect(elsewhere.refunds).toEqual([{ ...refund, reason: null }]);
+
+    const { refunds } = await openDay(
+      await signInStaff(await createShop(shop.shop.providerId), ['owner']),
+    );
+
+    expect(refunds).toEqual([]);
   });
 
   it('A9: begins and ends a day at midnight on the clock of the shop', async () => {
@@ -189,6 +305,9 @@ describe('Daily payments (e2e)', () => {
       methods: [],
       staff: [],
       payments: [],
+      refundTotal: { count: 0, amountIdr: 0 },
+      refundMethods: [],
+      refunds: [],
     });
   });
 

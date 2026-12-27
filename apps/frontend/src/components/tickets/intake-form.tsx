@@ -6,6 +6,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
+import { readEvidence } from "@/components/payments/payment-evidence";
 import { useAppForm } from "@/lib/hooks/forms";
 import { useNow } from "@/lib/hooks/use-now";
 import type { Customer } from "@/lib/services/api/customers/customers.api";
@@ -25,6 +26,7 @@ import { createIntakeSchema, type IntakeInput } from "./intake-schema";
 import { CustomerField } from "./customer-field";
 import { QuantityField } from "./order-fields";
 import { OrderSummary } from "./order-summary";
+import { NO_PAYMENT, PaymentTime } from "./payment-time";
 import { PromiseField } from "./promise-field";
 import { WhatsappField } from "./whatsapp-field";
 
@@ -32,7 +34,10 @@ const GROUP_ERROR_ID = "quantities-error";
 
 type IntakeFormProps = {
   rates: CurrentRates;
-  shop: Pick<ShopSession["shop"], "timeZone" | "sendsWhatsapp">;
+  shop: Pick<
+    ShopSession["shop"],
+    "timeZone" | "sendsWhatsapp" | "operatingMode"
+  >;
   membershipId: string;
   /** What happened to the last save. Shown beside the Save button. */
   status: ReactNode;
@@ -42,6 +47,8 @@ type IntakeFormProps = {
   mustConfirmTotal: boolean;
   onSubmit: (
     variables: Omit<CreateTicketVariables, "actionId" | "membershipId">,
+    /** Whether to print the papers once it is saved. */
+    printsPapers: boolean,
   ) => Promise<void>;
 };
 
@@ -51,7 +58,11 @@ const defaultValues: IntakeInput = {
   whatsappUpdates: false,
   promisedAt: "",
   quantities: {},
+  payment: NO_PAYMENT,
 };
+
+const sumUp = (lines: { amountIdr: number }[]) =>
+  lines.reduce((sum, { amountIdr }) => sum + amountIdr, 0);
 
 function toLines(
   quantities: IntakeInput["quantities"],
@@ -69,6 +80,18 @@ function toLines(
   });
 }
 
+/** Whoever presses this says that the money is there, so it has the amount. */
+function toSaveLabel(
+  total: string,
+  { isPaid, mustConfirm }: { isPaid: boolean; mustConfirm: boolean },
+): string {
+  if (isPaid) {
+    return `${total} received, save and print`;
+  }
+
+  return mustConfirm ? `Confirm ${total}, save and print` : "Save and print";
+}
+
 export function IntakeForm({
   rates,
   shop,
@@ -79,7 +102,15 @@ export function IntakeForm({
   onSubmit,
 }: IntakeFormProps) {
   const { timeZone } = shop;
-  const schema = createIntakeSchema(rates.services, timeZone);
+  // In any other shop, the designated phone records the payments.
+  const takesPayments = shop.operatingMode === "web";
+
+  const schema = createIntakeSchema({
+    services: rates.services,
+    timeZone,
+    takesPayments,
+  });
+
   const now = useNow().wall;
   // The number that came from a chosen customer, rather than from staff.
   const filledPhone = useRef("");
@@ -87,14 +118,23 @@ export function IntakeForm({
   const form = useAppForm({
     defaultValues,
     validators: { onSubmit: schema },
-    onSubmit: async ({ value }) => {
+    onSubmitMeta: { printsPapers: true },
+    onSubmit: async ({ value, meta }) => {
       const {
         customerName,
         customerPhone,
         promisedAt,
         quantities,
         whatsappUpdates,
+        payment,
       } = schema.parse(value);
+
+      const lines = toLines(quantities, rates);
+
+      const evidence =
+        takesPayments && payment.when === "now"
+          ? readEvidence(payment).evidence
+          : null;
 
       const instant = shopTimeToInstant(promisedAt, timeZone);
 
@@ -104,18 +144,24 @@ export function IntakeForm({
         return;
       }
 
-      await onSubmit({
-        rateListVersion: rates.version,
-        customerName,
-        customerPhone: customerPhone || undefined,
-        // The owner may have turned messages off while this was open.
-        whatsappUpdates: whatsappUpdates && shop.sendsWhatsapp,
-        promisedAt: instant.toISOString(),
-        lines: toLines(quantities, rates).map(({ service, quantity }) => ({
-          serviceId: service.serviceId,
-          quantity,
-        })),
-      });
+      await onSubmit(
+        {
+          rateListVersion: rates.version,
+          customerName,
+          customerPhone: customerPhone || undefined,
+          // The owner may have turned messages off while this was open.
+          whatsappUpdates: whatsappUpdates && shop.sendsWhatsapp,
+          promisedAt: instant.toISOString(),
+          lines: lines.map(({ service, quantity }) => ({
+            serviceId: service.serviceId,
+            quantity,
+          })),
+          payment: evidence
+            ? { amountIdr: sumUp(lines), ...evidence }
+            : undefined,
+        },
+        meta.printsPapers,
+      );
     },
   });
 
@@ -283,9 +329,17 @@ export function IntakeForm({
       <form.Subscribe
         selector={(state) => [state.values, state.isSubmitting] as const}
       >
-        {([{ customerName, promisedAt, quantities }, isSubmitting]) => {
+        {([
+          { customerName, promisedAt, quantities, payment },
+          isSubmitting,
+        ]) => {
           const lines = toLines(quantities, rates);
-          const totalIdr = lines.reduce((sum, line) => sum + line.amountIdr, 0);
+          const totalIdr = sumUp(lines);
+          const isBlocked = isSubmitting || blockedReason !== null;
+
+          const describedBy =
+            blockedReason === null ? undefined : "blocked-reason";
+
           const promise = shopTimeToInstant(promisedAt, timeZone);
 
           return (
@@ -305,20 +359,47 @@ export function IntakeForm({
                 totalIdr={totalIdr}
               />
 
+              {takesPayments ? (
+                <form.Field name="payment">
+                  {(field) => (
+                    <PaymentTime
+                      value={field.state.value}
+                      errors={field.state.meta.errors}
+                      isLocked={isSubmitting}
+                      onChange={field.handleChange}
+                    />
+                  )}
+                </form.Field>
+              ) : null}
+
               {status}
 
-              <Button
-                type="submit"
-                size="lg"
-                disabled={isSubmitting || blockedReason !== null}
-                aria-describedby={
-                  blockedReason === null ? undefined : "blocked-reason"
-                }
-              >
-                {mustConfirmTotal
-                  ? `Confirm ${formatRupiah(totalIdr)} and save`
-                  : "Save ticket"}
-              </Button>
+              <div className="flex flex-col items-center gap-2">
+                <Button
+                  type="submit"
+                  size="lg"
+                  // A large amount doesn't fit on one line of a phone.
+                  className="h-auto min-h-14 w-full py-2 whitespace-normal"
+                  disabled={isBlocked}
+                  aria-describedby={describedBy}
+                >
+                  {toSaveLabel(formatRupiah(totalIdr), {
+                    isPaid: takesPayments && payment.when === "now",
+                    mustConfirm: mustConfirmTotal,
+                  })}
+                </Button>
+                <Button
+                  variant="link"
+                  className="px-4"
+                  disabled={isBlocked}
+                  aria-describedby={describedBy}
+                  onClick={() =>
+                    void form.handleSubmit({ printsPapers: false })
+                  }
+                >
+                  Save without printing
+                </Button>
+              </div>
               {blockedReason === null ? null : (
                 <p
                   id="blocked-reason"

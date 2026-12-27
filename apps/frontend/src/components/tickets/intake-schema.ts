@@ -3,9 +3,12 @@ import type {
   ServiceRate,
   ServiceUnit,
 } from "@/lib/services/api/shop/shop.api";
+import { readEvidence } from "@/components/payments/payment-evidence";
+import { PAYMENT_METHODS } from "@/lib/services/api/tickets/tickets.api";
 import { parseQuantity } from "@/lib/utils/pricing";
 import { shopTimeToInstant } from "@/lib/utils/shop-time";
 import { toWhatsappNumber } from "@/lib/utils/whatsapp-number";
+import type { PaymentDraft } from "./payment-time";
 
 export type IntakeInput = {
   customerName: string;
@@ -16,6 +19,7 @@ export type IntakeInput = {
   promisedAt: string;
   /** What staff typed for each service ID. Blank means not ordered. */
   quantities: Record<string, string>;
+  payment: PaymentDraft;
 };
 
 type Issues = Pick<z.RefinementCtx, "addIssue">;
@@ -58,7 +62,32 @@ export function addQuantityIssue(
   }
 }
 
-export function createIntakeSchema(services: ServiceRate[], timeZone: string) {
+/** Refuses a payment that isn't complete, and no answer at all. */
+function addPaymentIssue(context: Issues, payment: PaymentDraft): void {
+  const message =
+    payment.when === null
+      ? "Ask the customer, then choose one"
+      : payment.when === "now"
+        ? readEvidence(payment).missing
+        : null;
+
+  if (message !== null) {
+    context.addIssue({ code: "custom", path: ["payment"], message });
+  }
+}
+
+type IntakeSchemaOptions = {
+  services: ServiceRate[];
+  timeZone: string;
+  /** Whether this app records payments at this shop. */
+  takesPayments: boolean;
+};
+
+export function createIntakeSchema({
+  services,
+  timeZone,
+  takesPayments,
+}: IntakeSchemaOptions) {
   return z
     .object({
       customerName: z.string().trim().min(1, "Enter the customer's name"),
@@ -66,12 +95,15 @@ export function createIntakeSchema(services: ServiceRate[], timeZone: string) {
       whatsappUpdates: z.boolean(),
       promisedAt: z.string(),
       quantities: z.record(z.string(), z.string()),
+      payment: z.object({
+        when: z.enum(["now", "later"]).nullable(),
+        method: z.enum(PAYMENT_METHODS).nullable(),
+        photo: z.string().nullable(),
+        missingPhotoReason: z.string().nullable(),
+      }),
     })
-    .superRefine(({ promisedAt, quantities, ...customer }, context) => {
-      if (
-        customer.whatsappUpdates &&
-        !toWhatsappNumber(customer.customerPhone)
-      ) {
+    .superRefine(({ promisedAt, quantities, payment, ...rest }, context) => {
+      if (rest.whatsappUpdates && !toWhatsappNumber(rest.customerPhone)) {
         context.addIssue({
           code: "custom",
           path: ["customerPhone"],
@@ -96,6 +128,10 @@ export function createIntakeSchema(services: ServiceRate[], timeZone: string) {
 
       for (const { serviceId, unit } of ordered) {
         addQuantityIssue(context, serviceId, quantities[serviceId], unit);
+      }
+
+      if (takesPayments) {
+        addPaymentIssue(context, payment);
       }
     });
 }

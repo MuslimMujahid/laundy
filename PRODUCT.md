@@ -47,7 +47,7 @@ Proposed minimums include text labels alongside status colours, keyboard access 
 
 ## Boundaries
 
-The pilot covers whole-ticket pickup and records payments received outside Laundy. It excludes payment processing, accounting, partial pickup, delivery, multi-branch transfers and offline browser work. Refund handling and iOS are deferred. Commercial pricing is undecided.
+The pilot covers whole-ticket pickup and records payments received outside Laundy. It excludes payment processing, accounting, partial pickup, delivery, multi-branch transfers and offline browser work. Laundy records that all of the money went back when a paid order is cancelled before collection. Other refunds and iOS are deferred. Commercial pricing is undecided.
 
 ## Evidence on Hand
 

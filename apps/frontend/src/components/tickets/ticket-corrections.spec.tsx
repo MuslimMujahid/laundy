@@ -9,7 +9,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createQueryClient } from "@/lib/query-client";
 import { api } from "@/lib/services/api/api";
 import type { OperatingMode } from "@/lib/services/api/shop/shop.api";
-import type { Ticket } from "@/lib/services/api/tickets/tickets.api";
+import type {
+  RefundMethod,
+  Ticket,
+} from "@/lib/services/api/tickets/tickets.api";
 import { settle } from "@/lib/testing/settle";
 import {
   answerTo,
@@ -102,6 +105,7 @@ type Sent = {
   actionId: string;
   expectedRevision: number;
   reason: string;
+  refundMethod?: RefundMethod;
   customerName: string;
   customerPhone?: string;
   promisedAt: string;
@@ -163,7 +167,10 @@ function correct(ticket: Ticket, request: Sent): Ticket {
   };
 }
 
-function cancel(ticket: Ticket, { actionId, reason }: Sent): Ticket {
+function cancel(
+  ticket: Ticket,
+  { actionId, reason, refundMethod }: Sent,
+): Ticket {
   return {
     ...ticket,
     status: "cancelled",
@@ -172,6 +179,7 @@ function cancel(ticket: Ticket, { actionId, reason }: Sent): Ticket {
       reason,
       staffName: "Ibu Rina",
       cancelledAt: "2026-12-25T09:00:00.000Z",
+      refundMethod: refundMethod ?? null,
     },
   };
 }
@@ -181,7 +189,7 @@ function whyRefused(ticket: Ticket, request: Sent): string | null {
     return "CANCELLED";
   }
 
-  if (ticket.payment) {
+  if (ticket.payment && !request.refundMethod) {
     return "ALREADY_PAID";
   }
 
@@ -701,6 +709,64 @@ describe("cancelling an order", () => {
   });
 });
 
+describe("020: cancelling at the counter, without the owner", () => {
+  const atCounter = { isOwnerAtShop: false, isCounterStaff: true };
+
+  it("A23: is possible, but a correction isn't", async () => {
+    await openTicket(atCounter);
+    expect(findButton(CORRECT)).toBeNull();
+    await cancelOrder();
+    expect(screen.getByText("This order was cancelled")).toBeTruthy();
+    expect(backend.sent[0]).not.toHaveProperty("refundMethod");
+  });
+
+  it("A24: asks how the money went back", async () => {
+    backend.ticket = PAID;
+    await openTicket(atCounter);
+    await cancelOrder();
+
+    expect(
+      screen.getByText("Give the money back first, then choose how"),
+    ).toBeTruthy();
+
+    expect(backend.sent).toEqual([]);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Transfer" }));
+    await submit(CONFIRM_CANCEL);
+    expect(backend.sent[0]?.refundMethod).toBe("transfer");
+
+    expect(section().textContent).toContain(
+      "Rp46,000 was given back by transfer.",
+    );
+  });
+
+  it("A24: asks for it when a colleague takes the money meanwhile", async () => {
+    await openTicket(atCounter);
+    press(CANCEL);
+    type(WHY_CANCEL, "Changed their mind");
+    backend.ticket = PAID;
+    await submit(CONFIRM_CANCEL);
+    expect(backend.ticket.cancellation).toBeNull();
+
+    // What was typed is still there.
+    expect(field(WHY_CANCEL).value).toBe("Changed their mind");
+    fireEvent.click(screen.getByRole("radio", { name: "Cash" }));
+    await submit(CONFIRM_CANCEL);
+
+    expect(backend.ticket.cancellation?.refundMethod).toBe("cash");
+  });
+
+  it("A26: is up to the owner while the order is on hold", async () => {
+    backend.ticket = LOST;
+    await openTicket(atCounter);
+    expect(findButton(CANCEL)).toBeNull();
+
+    expect(
+      screen.getByText("Only the owner can cancel an order that is on hold."),
+    ).toBeTruthy();
+  });
+});
+
 describe("a lost reply", () => {
   it("finds out that the order was cancelled", async () => {
     await openTicket({ isCounterStaff: true });
@@ -805,7 +871,6 @@ describe("a request that arrives after all", () => {
 
 describe("what the owner can still change", () => {
   it.each([
-    ["paid", PAID, "This ticket has been paid"],
     [
       "collected",
       {
@@ -826,14 +891,22 @@ describe("what the owner can still change", () => {
     expect([findButton(CORRECT), findButton(CANCEL)]).toEqual([null, null]);
   });
 
+  it("020 A25: is only the cancellation once it is paid", async () => {
+    backend.ticket = PAID;
+    await openTicket();
+    expect(findButton(CORRECT)).toBeNull();
+    expect(region("History").textContent).toContain("has been paid, so it");
+    expect(isBlocked(CANCEL)).toBe(false);
+  });
+
   it("is on the designated phone in a shop with one", async () => {
     await openTicket({ operatingMode: "hybrid" });
     expect(region("History").textContent).toContain("designated phone");
     expect([findButton(CORRECT), findButton(CANCEL)]).toEqual([null, null]);
   });
 
-  it("is hidden from other staff", async () => {
-    await openTicket({ isOwnerAtShop: false, isCounterStaff: true });
+  it("is hidden from staff who only do the laundry", async () => {
+    await openTicket({ isOwnerAtShop: false });
     expect([findButton(CORRECT), findButton(CANCEL)]).toEqual([null, null]);
   });
 

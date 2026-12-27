@@ -109,7 +109,12 @@ export const ticketSelect = {
     orderBy: { revision: 'desc' },
   },
   cancellation: {
-    select: { actionId: true, reason: true, action: { select: actionSelect } },
+    select: {
+      actionId: true,
+      reason: true,
+      refundMethod: true,
+      action: { select: actionSelect },
+    },
   },
   recovery: { select: recoverySelect },
   checks: {

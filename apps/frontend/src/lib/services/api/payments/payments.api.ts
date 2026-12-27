@@ -3,6 +3,7 @@ import type { ApiResponse } from "@/lib/services/api/api.types";
 import type {
   Payment,
   PaymentMethod,
+  RefundMethod,
 } from "@/lib/services/api/tickets/tickets.api";
 
 export type PaymentTotal = { count: number; amountIdr: number };
@@ -16,6 +17,21 @@ export type StaffTotal = PaymentTotal & {
   membershipId: string;
   staffName: string;
   methods: MethodTotal[];
+  /** What this person gave back. */
+  refundMethods: MethodTotal[];
+};
+
+/** Money that went back when a paid ticket was cancelled. */
+export type DailyRefund = {
+  actionId: string;
+  reference: string;
+  amountIdr: number;
+  method: RefundMethod;
+  /** Null outside the shop, because it may name the customer. */
+  reason: string | null;
+  membershipId: string;
+  staffName: string;
+  refundedAt: string;
 };
 
 /** Without the customer, who stays at the shop. */
@@ -35,6 +51,11 @@ export type DailyPayments = {
   /** Only the methods that were used. */
   methods: MethodTotal[];
   staff: StaffTotal[];
+  /** What was given back that day, whenever it had been paid. */
+  refundTotal: PaymentTotal;
+  refundMethods: MethodTotal[];
+  /** Newest first. */
+  refunds: DailyRefund[];
   /** Newest first. */
   payments: DailyPayment[];
 };

@@ -5,10 +5,18 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ShopSession } from "@/lib/services/api/shop/shop.api";
 import { createQueryClient } from "@/lib/query-client";
 import { api } from "@/lib/services/api/api";
 import { promise, stopClock } from "@/lib/testing/ticket-page";
@@ -22,6 +30,7 @@ const SHOP = {
   sendsWhatsapp: false,
 } as const;
 
+const SAVE = "Save and print";
 const STORAGE_KEY = "laundy.pending-intake.shop-a";
 const PENDING_ID = "0b2f3c1e-6a0b-4d5e-8f70-1a2b3c4d5e6f";
 
@@ -95,6 +104,7 @@ type SentTicket = {
   rateListVersion: number;
   promisedAt: string;
   lines: unknown[];
+  payment?: unknown;
 };
 
 /** Stands in for the network under the real Axios client. */
@@ -131,6 +141,22 @@ class FakeBackend {
       return { status: 200, data: { data: TICKET } };
     }
 
+    if (method === "get" && url === "/shop-details") {
+      return {
+        status: 200,
+        data: {
+          data: {
+            version: 0,
+            address: null,
+            phone: null,
+            terms: null,
+            setAt: null,
+            staffName: null,
+          },
+        },
+      };
+    }
+
     if (method === "post" && url === "/customers/search") {
       return { status: 200, data: { data: [] } };
     }
@@ -161,15 +187,20 @@ stopClock();
 beforeEach(() => {
   backend = new FakeBackend();
   api.defaults.adapter = backend.handle;
+  print.mockReset();
+  vi.stubGlobal("print", print);
 });
 
 afterEach(() => {
   api.defaults.adapter = originalAdapter;
   onlineManager.setOnline(true);
   sessionStorage.clear();
+  vi.unstubAllGlobals();
 });
 
-function openIntake() {
+const print = vi.fn();
+
+function openIntake(shop: ShopSession["shop"] = SHOP) {
   const queryClient = createQueryClient();
 
   // Retries are tested with the query client. Here they would only add delay.
@@ -181,7 +212,7 @@ function openIntake() {
     return (
       <>
         <button onClick={() => setIsOpen(!isOpen)}>Leave or return</button>
-        {isOpen ? <Intake shop={SHOP} membershipId="ada" /> : null}
+        {isOpen ? <Intake shop={shop} membershipId="ada" /> : null}
       </>
     );
   }
@@ -210,7 +241,11 @@ async function fillInExample() {
   type(/Cuci Setrika/, "3");
   type(/Bed Cover/, "1");
   type(/Setrika Saja/, "2");
+  pays("On collection");
 }
+
+const pays = (when: "Now" | "On collection") =>
+  fireEvent.click(screen.getByRole("radio", { name: when }));
 
 function getButton(name: string) {
   return screen.getByRole<HTMLButtonElement>("button", { name });
@@ -228,7 +263,7 @@ describe("a save that succeeds", () => {
 
     expect(screen.getByText("Rp54,000", { selector: "output" })).toBeTruthy();
 
-    press("Save ticket");
+    press(SAVE);
     await screen.findByRole("heading", { name: "Ticket saved" });
 
     expect(backend.sentTickets).toEqual([
@@ -254,21 +289,192 @@ describe("a save that succeeds", () => {
     backend.saves = [SAVED, SAVED];
     openIntake();
     await fillInExample();
-    press("Save ticket");
+    press(SAVE);
     await screen.findByRole("heading", { name: "Ticket saved" });
     press("New ticket");
     await fillInExample();
 
-    await vi.waitFor(() =>
-      expect(getButton("Save ticket").disabled).toBe(false),
-    );
+    await vi.waitFor(() => expect(getButton(SAVE).disabled).toBe(false));
 
-    press("Save ticket");
+    press(SAVE);
     await screen.findByRole("heading", { name: "Ticket saved" });
 
     const [first, second] = backend.sentTickets;
 
     expect(first?.actionId).not.toBe(second?.actionId);
+  });
+});
+
+describe("020: paying now or on collection", () => {
+  const save = async (name = SAVE) => {
+    press(name);
+    await screen.findByRole("heading", { name: "Ticket saved" });
+  };
+
+  it("A18: has to be answered, and starts without an answer", async () => {
+    openIntake();
+    await screen.findByLabelText("Customer name");
+
+    expect(
+      within(screen.getByRole("radiogroup", { name: "When do they pay?" }))
+        .getAllByRole("radio")
+        .map(({ ariaChecked }) => ariaChecked),
+    ).toEqual(["false", "false"]);
+
+    press(SAVE);
+    await screen.findByText("Ask the customer, then choose one");
+    expect(backend.sentTickets).toEqual([]);
+  });
+
+  it("A18: sends the payment together with the ticket", async () => {
+    backend.saves = [SAVED];
+    openIntake();
+    await fillInExample();
+    pays("Now");
+    press("Rp54,000 received, save and print");
+    await screen.findByText("Choose how the customer paid first.");
+    expect(backend.sentTickets).toEqual([]);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Cash" }));
+    await save("Rp54,000 received, save and print");
+
+    expect(backend.sentTickets).toHaveLength(1);
+
+    expect(backend.sentTickets[0]?.payment).toEqual({
+      amountIdr: 54_000,
+      method: "cash",
+    });
+  });
+
+  it("A18: needs a photo of a transfer, or a reason", async () => {
+    backend.saves = [SAVED];
+    openIntake();
+    await fillInExample();
+    pays("Now");
+    fireEvent.click(screen.getByRole("radio", { name: "QRIS" }));
+    press("Rp54,000 received, save and print");
+    await screen.findByText("Add the photo first.");
+    expect(backend.sentTickets).toEqual([]);
+
+    press("No photo");
+    type("Why is there no photo?", "The camera is broken");
+    await save("Rp54,000 received, save and print");
+
+    expect(backend.sentTickets[0]?.payment).toEqual({
+      amountIdr: 54_000,
+      method: "qris",
+      missingPhotoReason: "The camera is broken",
+    });
+  });
+
+  it("A18: sends no payment after a change of mind", async () => {
+    backend.saves = [SAVED];
+    openIntake();
+    await fillInExample();
+    pays("Now");
+    fireEvent.click(screen.getByRole("radio", { name: "Cash" }));
+    pays("On collection");
+    await save();
+    expect(backend.sentTickets[0]).not.toHaveProperty("payment");
+  });
+
+  it("A19: asks for the new amount after a rate change", async () => {
+    backend.saves = [refusal(409, "RATES_CHANGED"), SAVED];
+    openIntake();
+    await fillInExample();
+    pays("Now");
+    fireEvent.click(screen.getByRole("radio", { name: "Cash" }));
+    backend.rates = rates(2, 8000);
+    press("Rp54,000 received, save and print");
+
+    await screen.findByRole("button", {
+      name: "Rp57,000 received, save and print",
+    });
+
+    expect(backend.sentTickets).toHaveLength(1);
+    await save("Rp57,000 received, save and print");
+
+    expect(backend.sentTickets[1]?.payment).toMatchObject({
+      amountIdr: 57_000,
+    });
+  });
+
+  it.each(["mobile", "hybrid"] as const)(
+    "A18: isn't asked in a %s shop, where a phone takes the money",
+    async (operatingMode) => {
+      backend.saves = [SAVED];
+      openIntake({ ...SHOP, operatingMode });
+      await screen.findByLabelText("Customer name");
+      expect(screen.queryByText("When do they pay?")).toBeNull();
+      type("Customer name", "Ibu Sari");
+      promise("28 December", "14:00");
+      type(/Bed Cover/, "1");
+      await save();
+      expect(backend.sentTickets[0]).not.toHaveProperty("payment");
+    },
+  );
+});
+
+describe("020: the papers of a new ticket", () => {
+  const papers = () =>
+    screen
+      .queryAllByRole("article")
+      .map((paper) => paper.getAttribute("aria-label"));
+
+  const BOTH = ["Nota W-0001", "Untuk tas cucian W-0001"];
+
+  it("A22: come out by themselves, once", async () => {
+    backend.saves = [SAVED];
+    openIntake();
+    await fillInExample();
+    press(SAVE);
+    await vi.waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+    expect(papers()).toEqual(BOTH);
+
+    act(() => void window.dispatchEvent(new Event("afterprint")));
+    act(() => onlineManager.setOnline(false));
+    act(() => onlineManager.setOnline(true));
+    await screen.findByRole("button", { name: "Print again" });
+    expect(print).toHaveBeenCalledTimes(1);
+
+    press("Print again");
+    await vi.waitFor(() => expect(print).toHaveBeenCalledTimes(2));
+  });
+
+  it("A22: stay in the printer when staff save without them", async () => {
+    backend.saves = [SAVED];
+    openIntake();
+    await fillInExample();
+    press("Save without printing");
+    await screen.findByText("Write this on the bag");
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(print).not.toHaveBeenCalled();
+
+    press("Print papers");
+    await vi.waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+    expect(papers()).toEqual(BOTH);
+  });
+
+  it("A22: also come out after a lost reply, but not after a reload", async () => {
+    backend.saves = ["no reply"];
+    backend.lookup = () => Promise.resolve(FOUND);
+    openIntake();
+    await fillInExample();
+    press(SAVE);
+    await vi.waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+
+    cleanup();
+    print.mockReset();
+
+    sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ shopId: "shop-a", actionId: PENDING_ID }),
+    );
+
+    openIntake();
+    await screen.findByText("Write this on the bag");
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(print).not.toHaveBeenCalled();
   });
 });
 
@@ -294,9 +500,10 @@ describe("014 A6: a promise", () => {
 
     type("Customer name", "Ibu Sari");
     type(/Bed Cover/, "1");
+    pays("On collection");
     fireEvent.click(time("Tomorrow 17:00"));
     screen.getByText("Saturday 26 December 2026, 17:00 (Jakarta time)");
-    press("Save ticket");
+    press(SAVE);
     await screen.findByRole("heading", { name: "Ticket saved" });
 
     expect(backend.sentTickets[0]?.promisedAt).toBe("2026-12-26T10:00:00.000Z");
@@ -316,7 +523,7 @@ describe("014 A6: a promise", () => {
     openIntake();
     await fillInExample();
     type("Time", "14.");
-    press("Save ticket");
+    press(SAVE);
     await screen.findByText("Enter a date and time");
     expect(backend.sentTickets).toEqual([]);
 
@@ -326,7 +533,7 @@ describe("014 A6: a promise", () => {
     expect(screen.getByLabelText<HTMLInputElement>("Time").value).toBe("14:30");
 
     screen.getByText("Monday 28 December 2026, 14:30 (Jakarta time)");
-    press("Save ticket");
+    press(SAVE);
     await screen.findByRole("heading", { name: "Ticket saved" });
 
     expect(backend.sentTickets[0]?.promisedAt).toBe("2026-12-28T07:30:00.000Z");
@@ -341,7 +548,7 @@ describe("invalid entries", () => {
     openIntake();
     await fillInExample();
     type(label, value);
-    press("Save ticket");
+    press(SAVE);
 
     const error = await screen.findByText(message);
     const input = screen.getByLabelText(label);
@@ -355,7 +562,7 @@ describe("invalid entries", () => {
     backend.saves = [SAVED];
     openIntake();
     await screen.findByLabelText("Customer name");
-    press("Save ticket");
+    press(SAVE);
     await screen.findByText("Enter the customer's name");
     expect(screen.getByText("Enter a date and time")).toBeTruthy();
 
@@ -364,7 +571,7 @@ describe("invalid entries", () => {
     ).toBeTruthy();
 
     await fillInExample();
-    press("Save ticket");
+    press(SAVE);
     await screen.findByRole("heading", { name: "Ticket saved" });
   });
 
@@ -372,7 +579,7 @@ describe("invalid entries", () => {
     openIntake();
     await fillInExample();
     promise("25 December", "10:00");
-    press("Save ticket");
+    press(SAVE);
     await screen.findByText("Choose a time later than now");
     expect(backend.sentTickets).toEqual([]);
   });
@@ -385,12 +592,12 @@ describe("while disconnected", () => {
     await fillInExample();
     act(() => onlineManager.setOnline(false));
 
-    expect(getButton("Save ticket").disabled).toBe(true);
+    expect(getButton(SAVE).disabled).toBe(true);
     expect(screen.getByText(/^Disconnected/)).toBeTruthy();
 
     // Submits the way the Enter key could, past the disabled button.
     await act(async () => {
-      fireEvent.submit(getButton("Save ticket").closest("form")!);
+      fireEvent.submit(getButton(SAVE).closest("form")!);
       await Promise.resolve();
     });
 
@@ -400,7 +607,7 @@ describe("while disconnected", () => {
     });
 
     expect(backend.sentTickets).toEqual([]);
-    expect(getButton("Save ticket").disabled).toBe(false);
+    expect(getButton(SAVE).disabled).toBe(false);
   });
 });
 
@@ -412,9 +619,9 @@ describe("a save without a reply", () => {
     backend.lookup = () => new Promise((resolve) => (answer = resolve));
     openIntake();
     await fillInExample();
-    press("Save ticket");
+    press(SAVE);
     await screen.findByText("Outcome unknown");
-    expect(getButton("Save ticket").disabled).toBe(true);
+    expect(getButton(SAVE).disabled).toBe(true);
 
     // Only IDs are kept, so a shared computer never stores customer details.
     expect(Object.keys(sessionStorage)).toEqual([STORAGE_KEY]);
@@ -438,7 +645,7 @@ describe("a save without a reply", () => {
     backend.lookup = () => Promise.resolve(FOUND);
     openIntake();
     await fillInExample();
-    press("Save ticket");
+    press(SAVE);
     await screen.findByRole("heading", { name: "Ticket saved" });
   });
 
@@ -446,14 +653,14 @@ describe("a save without a reply", () => {
     backend.saves = ["no reply", SAVED];
     openIntake();
     await fillInExample();
-    press("Save ticket");
+    press(SAVE);
     await screen.findByText("No save was found");
 
     expect(screen.getByLabelText<HTMLInputElement>("Customer name").value).toBe(
       "Ibu Sari",
     );
 
-    press("Save ticket");
+    press(SAVE);
     await screen.findByRole("heading", { name: "Ticket saved" });
 
     const [first, second] = backend.sentTickets;
@@ -466,9 +673,9 @@ describe("a save without a reply", () => {
     backend.lookup = () => Promise.resolve("no reply");
     openIntake();
     await fillInExample();
-    press("Save ticket");
+    press(SAVE);
     await screen.findByRole("button", { name: "Check again" });
-    expect(getButton("Save ticket").disabled).toBe(true);
+    expect(getButton(SAVE).disabled).toBe(true);
 
     act(() => onlineManager.setOnline(false));
     backend.lookup = () => Promise.resolve(FOUND);
@@ -505,7 +712,7 @@ describe("a reload during a save", () => {
     openIntake();
     await screen.findByText("No save was found");
     await fillInExample();
-    press("Save ticket");
+    press(SAVE);
     await screen.findByRole("heading", { name: "Ticket saved" });
     expect(backend.sentTickets[0]?.actionId).toBe(PENDING_ID);
   });
@@ -523,7 +730,7 @@ describe("leaving the page during a save", () => {
     backend.lookup = () => Promise.resolve(FOUND);
     openIntake();
     await fillInExample();
-    press("Save ticket");
+    press(SAVE);
     await screen.findByText("Saving…");
     press("Leave or return");
     answer();
@@ -542,8 +749,8 @@ it("uses one action ID for two clicks at once", async () => {
   await fillInExample();
 
   act(() => {
-    getButton("Save ticket").click();
-    getButton("Save ticket").click();
+    getButton(SAVE).click();
+    getButton(SAVE).click();
   });
 
   await screen.findByRole("heading", { name: "Ticket saved" });
@@ -557,7 +764,7 @@ it("says when a saved ticket was last confirmed once disconnected", async () => 
   backend.saves = [SAVED];
   openIntake();
   await fillInExample();
-  press("Save ticket");
+  press(SAVE);
   await screen.findByRole("heading", { name: "Ticket saved" });
   expect(screen.queryByText(/Last confirmed/)).toBeNull();
   act(() => onlineManager.setOnline(false));
@@ -570,10 +777,10 @@ describe("a refused save", () => {
     openIntake();
     await fillInExample();
     backend.rates = rates(2, 8000);
-    press("Save ticket");
+    press(SAVE);
 
     const confirm = await screen.findByRole("button", {
-      name: "Confirm Rp57,000 and save",
+      name: "Confirm Rp57,000, save and print",
     });
 
     expect(screen.getByLabelText<HTMLInputElement>("Customer name").value).toBe(
@@ -594,11 +801,11 @@ describe("a refused save", () => {
 
     openIntake();
     await fillInExample();
-    press("Save ticket");
+    press(SAVE);
     await screen.findByRole("link", { name: "W-0007" });
-    expect(getButton("Save ticket").disabled).toBe(true);
+    expect(getButton(SAVE).disabled).toBe(true);
     press("This is another order");
-    press("Save ticket");
+    press(SAVE);
     await screen.findByRole("heading", { name: "Ticket saved" });
 
     const [first, second] = backend.sentTickets;

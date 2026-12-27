@@ -68,21 +68,22 @@ Counter and processing staff use an installed Android app. They must be able to 
 
 **Excluded from this pilot.** Partial collection, deposits, credit, online payment processing, accounting, delivery, multi-branch transfers, customer logins offline browser operations and any requirement for a permanent local server. Separate tickets at intake cover different pickup times. No automatic price changes on existing tickets.
 
-**P1 candidates.** Printing was one, until the project owner asked for a nota on 26 December 2026 (NOTA-01). Direct printing without the browser's print window, and labels for the laundry itself, are still candidates. Evaluate overdue notifications if owners miss delays despite the list. Do not add paid services as part of the pilot. Customer messages were excluded too, until the project owner asked for them on 26 December 2026 (MSG-01).
+**P1 candidates.** Printing was one, until the project owner asked for a nota on 26 December 2026 (NOTA-01). A paper for the bag followed on 27 December 2026. Direct printing without the browser's print window, and more than one bag per order, are still candidates. Evaluate overdue notifications if owners miss delays despite the list. Do not add paid services as part of the pilot. Customer messages were excluded too, until the project owner asked for them on 26 December 2026 (MSG-01).
 
 ## 3. Roles and authority
 
-**Confirmed.** Staff have individual accounts. The counter and processing roles can be combined. The owner controls rates and handles cancellations and corrections. Combining roles never overrides transaction authority. A remote owner session grants no shop transaction rights.
+**Confirmed.** Staff have individual accounts. The counter and processing roles can be combined. The owner controls rates and handles corrections. Counter staff and the owner may cancel an order, because the owner isn't always there. Combining roles never overrides transaction authority. A remote owner session grants no shop transaction rights.
 
-| Action                         | Who may perform it | Extra condition                                                 |
-| ------------------------------ | ------------------ | --------------------------------------------------------------- |
-| Set a service rate             | Owner              | Existing ticket rates stay fixed                                |
-| Create a ticket                | Counter staff      | Authorised shop browser or enrolled phone                       |
-| Update a service               | Processing staff   | A combined-role employee can do this too                        |
-| Record full payment            | Counter staff      | Current authority under AUTH-01 or AUTH-02                      |
-| Record collection              | Counter staff      | Current authority, all services ready and full payment recorded |
-| Review overdue orders remotely | Owner              | Show how current the data is                                    |
-| Correct or cancel an order     | Owner              | At shop only, unpaid and uncollected, reason required           |
+| Action                         | Who may perform it   | Extra condition                                                                                                                |
+| ------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Set a service rate             | Owner                | Existing ticket rates stay fixed                                                                                               |
+| Create a ticket                | Counter staff        | Authorised shop browser or enrolled phone                                                                                      |
+| Update a service               | Processing staff     | A combined-role employee can do this too                                                                                       |
+| Record full payment            | Counter staff        | Current authority under AUTH-01 or AUTH-02                                                                                     |
+| Record collection              | Counter staff        | Current authority, all services ready and full payment recorded                                                                |
+| Review overdue orders remotely | Owner                | Show how current the data is                                                                                                   |
+| Correct an order               | Owner                | At shop only, unpaid and uncollected, reason required                                                                          |
+| Cancel an order                | Counter staff, owner | At shop only, uncollected, reason required. If it was paid, how the money went back. Only the owner while the order is on hold |
 
 **Proposed safeguards.** Require both the signed-in person's permission and the current transaction authority at the moment of action. A device alone grants no staff rights. Record the actor, device or browser session, time, old value, new value and reason for sensitive changes. Keep the remote order list read-only. Owner actions never bypass the collection restriction.
 
@@ -100,7 +101,7 @@ Counter and processing staff use an installed Android app. They must be able to 
 
 The server must reject competing confirmations, including simultaneous requests from two browser tabs. Only one payment and one collection can succeed per ticket. A repeat of the same action returns its original result. A different attempt on a completed action reports the existing record.
 
-**Confirmed on 25 December 2026, for web-only shops.** The server may approve payment and collection as in the table above. A recorded payment or collection can't be undone in Laundy. The owner settles mistakes outside it. Mobile and hybrid shops are unaffected.
+**Confirmed on 25 December 2026, for web-only shops.** The server may approve payment and collection as in the table above. A recorded payment or collection can't be undone in Laundy. Since 27 December 2026 there is one exception: cancelling a paid order that wasn't collected records that all of its money was given back (EXC-01). Other mistakes are settled outside Laundy. Mobile and hybrid shops are unaffected.
 
 **Mode changes.** Treat the setup as a shop setting, never a choice made independently by each device. Require owner approval, freeze new sensitive actions, release the old authority, reconcile pending changes and confirm the new assignment online before resuming. When leaving web authority, invalidate prior web permissions for these actions and reject delayed submissions. When leaving phone authority, require explicit durable phone release under AUTH-01. A disconnected or lost phone blocks the switch. Never use a change of mode to bypass recovery.
 
@@ -116,7 +117,7 @@ A counter employee records a customer name, a unique ticket number, optional pho
 
 **Acceptance.** With no phone number, saving a named customer and two valid lines succeeds. Omitting the name or reference cannot produce a completed ticket. Staff can retrieve both lines by the same reference. Two customers with the same name remain distinct.
 
-**Proposed details.** Generate a unique, readable reference even offline. Never reuse a reference after cancellation. Retrying the same save must return the same ticket. Let staff search the shop's available tickets by reference, name or supplied phone number. Keep a physical label on each bag with the shared ticket reference. Confirm whether individual bag numbers are needed.
+**Proposed details.** Generate a unique, readable reference even offline. Never reuse a reference after cancellation. Retrying the same save must return the same ticket. Let staff search the shop's available tickets by reference, name or supplied phone number. Keep a physical label on each bag with the shared ticket reference. The paper for the bag (NOTA-01) is that label. There is one bag per order for now.
 
 **Confirmed on 25 December 2026.** Search covers every ticket in the shop, including collected and cancelled ones, and shows each ticket's status. `0812…`, `+62 812…` and `62-812…` count as the same phone number.
 
@@ -159,7 +160,7 @@ Staff track each line independently. The whole order becomes Ready only after ev
 | In progress | Work has begun and at least one line remains unfinished | Start or finish remaining lines         |
 | Ready       | All lines finished                                      | Confirm payment if needed, then collect |
 | Collected   | Complete handover recorded                              | View history only                       |
-| Cancelled   | Owner cancels under agreed conditions                   | View history only                       |
+| Cancelled   | Counter staff or the owner cancel under EXC-01          | View history only                       |
 
 Each line progresses from Received to In progress to Ready. Payment is a separate property. A paid ticket may still be in progress. A ready ticket may still be unpaid. Cancellation requires separate rules.
 
@@ -179,7 +180,7 @@ One promised time governs the entire ticket. An unfinished active ticket is over
 
 ### MSG-01 · Tell the customer on WhatsApp · P1 · Confirmed
 
-A customer who agrees gets one WhatsApp message when the order is taken in, one when everything is ready, and one when they have paid. The messages come from the shop's own number through [GOWA](https://github.com/aldinokemal/go-whatsapp-web-multidevice), which runs on the shop's server and costs nothing. WhatsApp hasn't approved GOWA and may ban a number that uses it, so the shop uses a separate one. See [spec 017](../specs/017_whatsapp_messages.md).
+A customer who agrees gets one WhatsApp message when the order is taken in, one when everything is ready, and one when they have paid. Whoever pays at drop-off gets one message for both. The messages come from the shop's own number through [GOWA](https://github.com/aldinokemal/go-whatsapp-web-multidevice), which runs on the shop's server and costs nothing. WhatsApp hasn't approved GOWA and may ban a number that uses it, so the shop uses a separate one. See [spec 017](../specs/017_whatsapp_messages.md).
 
 **Acceptance.** Intake, progress and collection work the same while WhatsApp is down. Nobody gets a message without agreeing, or the same message twice. An order on hold, reopened, collected or cancelled is never announced as ready. When a customer couldn't be told that the order is ready, staff see that they have to call.
 
@@ -189,7 +190,9 @@ A customer who agrees gets one WhatsApp message when the order is taken in, one 
 
 Every order has a nota in Indonesian to print or save as a PDF: the shop's name, address, phone number and terms, the reference, the customer's name, both times, each service with its price, the total, and whether it is paid. It fits receipt paper of 58 mm and larger, and A4. It isn't a tax invoice. An owner writes the shop's address, phone number and terms once, and may leave any of them out. See [spec 018](../specs/018_nota.md) and [spec 019](../specs/019_shop_details.md).
 
-**Acceptance.** The nota says "Lunas" only for a recorded payment. It leaves out the customer's phone number and staff's notes. A cancelled order, and one that an owner still has to check after a recovery, has none. Staff can't print what may be out of date.
+**Confirmed on 27 December 2026 by the project owner.** Two papers are printed when an order is taken in: the nota, which the customer keeps and brings back, and one for the bag. Both say "LUNAS" or "BELUM LUNAS". The paper for the bag also has the prices, but neither the phone number nor the terms. There is one bag per order for now. See [spec 020](../specs/020_pay_now_or_on_collection.md).
+
+**Acceptance.** The papers say "LUNAS" only for a recorded payment. They leave out the customer's phone number and staff's notes. A cancelled order, and one that an owner still has to check after a recovery, has none. Staff can't print what may be out of date.
 
 **Open.** What the shop's terms should say. The owner writes them, and Laundy suggests nothing, because consumer law limits what a business can exclude.
 
@@ -198,6 +201,8 @@ Every order has a nota in Indonesian to print or save as a PDF: the shop's name,
 Accept full payment at drop-off or collection. Authorised counter staff record Paid through the current authority (§3) after receiving payment outside Laundy. Record Paid or Unpaid. For Paid retain staff identity, device or browser session and time. No deposits, partial balances or gateway integration.
 
 **Confirmed on 26 December 2026 by the project owner.** Staff record whether the customer paid in cash, by bank transfer or by QRIS. A transfer or QRIS payment also needs a photo of what the customer showed, or a written reason why there is none. The photo is evidence for the shop and never a confirmation by the bank. This replaces the earlier rule that no payment method or transfer reference is required. See [spec 015](../specs/015_payment_method_and_daily_summary.md).
+
+**Confirmed on 27 December 2026 by the project owner.** At drop-off, staff ask whether the customer pays now or on collection. A new ticket can't be saved without the answer. A payment at drop-off is saved together with the ticket, or neither is. See [spec 020](../specs/020_pay_now_or_on_collection.md).
 
 **Acceptance.** An unpaid ticket can enter processing. Paying at intake does not mark it Ready. An authorised counter employee on another phone cannot mark it Paid. Repeated confirmation produces one payment record. A customer who paid at intake is not asked to pay again.
 
@@ -214,9 +219,11 @@ Verify the ticket, check all lines and full payment, then confirm collection thr
 
 **Confirmed on 25 December 2026.** Before confirming a collection, staff compare the ticket reference with the customer's ticket and with the label on every bag.
 
-**EXC-01 · P0 · Confirmed.** Only the owner at the shop may correct or cancel an unpaid, uncollected order. Record a reason and preserve history. Require owner review and a recorded reason for conflicts or a lost ticket. Require independent proof before lost-ticket release. A name alone is insufficient. Without proof, keep collection blocked. Review never grants payment or collection rights. Handle paid disputes manually outside Laundy and suspend handover until resolved. Refund handling is deferred.
+**EXC-01 · P0 · Confirmed.** Only the owner at the shop may correct an unpaid, uncollected order. Counter staff and the owner may cancel an uncollected order at the shop. Record a reason and preserve history. Require owner review and a recorded reason for conflicts or a lost ticket. Require independent proof before lost-ticket release. A name alone is insufficient. Without proof, keep collection blocked. Review never grants payment or collection rights. Handle paid disputes manually outside Laundy and suspend handover until resolved.
 
-**Checks.** Block a paid cancellation and a remote edit. Reject repeat collection after restart. Test a lost ticket without proof and a disputed paid ticket. Both remain held.
+**Confirmed on 27 December 2026 by the project owner.** Counter staff can cancel, because the owner isn't always at the shop. A paid order can be cancelled once all of its money went back, in cash or by transfer. Laundy records who gave it back, when, how and why, and shows that to the owner with the payments of the day. While an order is on hold, only the owner can cancel it. Giving back a part, or money for a collected order, stays outside Laundy. See [spec 020](../specs/020_pay_now_or_on_collection.md).
+
+**Checks.** Block a paid cancellation that doesn't say how the money went back, a cancellation by counter staff during a hold, a correction by anyone but the owner, and a remote edit. Reject repeat collection after restart. Test a lost ticket without proof and a disputed paid ticket. Both remain held.
 
 **Confirmed on 26 December 2026, under the project owner's standing agreement to recommended answers.** Check these with the shop owner before real use.
 

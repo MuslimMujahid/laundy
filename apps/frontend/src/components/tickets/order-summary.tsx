@@ -47,7 +47,7 @@ export function OrderSummary({
   totalIdr,
 }: OrderSummaryProps) {
   return (
-    <div className="relative flex flex-col gap-1 rounded-lg bg-tag p-4 lg:tag-shape-top lg:min-h-130 lg:rounded-none lg:px-8 lg:pt-19 lg:pb-8 lg:[--tag-cut:2.25rem]">
+    <div className="relative flex flex-col gap-1 rounded-lg bg-tag p-4 lg:tag-shape-top lg:rounded-none lg:px-8 lg:pt-17 lg:pb-7 lg:[--tag-cut:2.25rem]">
       <TagHole className="top-6 left-1/2 hidden -translate-x-1/2 lg:block" />
       <p className="hidden text-2xl font-bold break-words lg:block">
         {customerName.trim() || "No name yet"}
@@ -55,7 +55,7 @@ export function OrderSummary({
       <p className="order-last lg:order-none lg:text-lg">
         {promise === null ? "No promise yet" : `Promised for ${promise}`}
       </p>
-      <div className="my-8 hidden border-y border-tag-line py-4 lg:block">
+      <div className="my-6 hidden border-y border-tag-line py-4 lg:block">
         {lines.length > 0 ? (
           <SummaryLines lines={lines} />
         ) : (
@@ -65,15 +65,12 @@ export function OrderSummary({
           </p>
         )}
       </div>
-      <div className="flex items-center justify-between gap-4 lg:mt-auto lg:block">
+      <div className="flex items-center justify-between gap-4 lg:block">
         <span className="text-lg font-semibold">Total</span>
         <output className="block text-3xl font-bold tabular-nums lg:text-4xl">
           {formatRupiah(totalIdr)}
         </output>
       </div>
-      <p className="mt-8 hidden lg:block">
-        The ticket number appears when you save.
-      </p>
     </div>
   );
 }

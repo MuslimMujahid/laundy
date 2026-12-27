@@ -31,10 +31,13 @@ From the access checks in the backend. Every row is refused to people of another
 | Start, finish and reopen a service                                 | No                  | Yes                    | No                | No                           |
 | Look at orders, lists and search                                   | Yes                 | Yes                    | Yes               | No                           |
 | Put on hold                                                        | Yes                 | No                     | Yes               | No                           |
-| Settle a hold, correct, cancel, check after a restore              | No                  | No                     | Yes               | No                           |
+| Cancel an order                                                    | Yes, not on hold    | No                     | Yes               | No                           |
+| Settle a hold, correct, check after a restore                      | No                  | No                     | Yes               | No                           |
 | Overview without customers' names                                  | No                  | No                     | Yes               | Yes                          |
 | Prices, staff and computers                                        | No                  | No                     | Yes               | Yes                          |
 | Make or change an owner, make an owner's link, register a computer | No                  | No                     | Only with a code  | Yes                          |
+
+The row about cancelling changed on 27 December 2026 with [spec 020](../specs/020_pay_now_or_on_collection.md). The journey above ran before that.
 
 One person can have several roles. Payments, pickups, holds, corrections, cancellations and checks are refused in every shop that uses phones, until stage 2.
 

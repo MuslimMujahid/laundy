@@ -201,7 +201,7 @@ describe('WhatsApp messages (e2e)', () => {
 cucian Anda sudah kami terima di ${opened.shop.shop.name}.
 
 Nomor tiket: *${ticket.reference}*
-Total: Rp25.000
+Total: Rp25.000 (belum lunas)
 Perkiraan selesai: Senin, 28 Desember 2099 pukul 14.00
 
 Kami akan mengirim pesan lagi saat cucian Anda siap diambil.`,
@@ -263,9 +263,7 @@ Kami akan mengirim pesan lagi saat cucian Anda siap diambil.`,
 
     expect(sentBy(opened)[2]).toMatchObject({
       phone: NUMBER,
-      message: expect.stringContaining(
-        'Total: Rp46.000 (sudah dibayar)',
-      ) as string,
+      message: expect.stringContaining('Total: Rp46.000 (lunas)') as string,
     });
 
     await expect(listReady(opened)).resolves.toEqual([
@@ -419,6 +417,25 @@ Kami akan mengirim pesan lagi saat cucian Anda siap diambil.`,
 
     await sendAll();
     expect(textsBy(opened)).toEqual(stillTrue.map(({ text }) => text));
+  });
+
+  it('020 A9: sends one message about an order that is paid at once', async () => {
+    const opened = await openShop();
+
+    const ticket = await takeIn(opened, {
+      payment: { amountIdr: 25_000, method: 'cash' },
+    });
+
+    expect(ticket.messages).toMatchObject([
+      { kind: 'received', state: 'waiting' },
+    ]);
+
+    await sendAll();
+    expect(textsBy(opened)).toEqual([RECEIVED]);
+
+    expect(sentBy(opened)[0]?.message).toContain(
+      `Nomor tiket: *${ticket.reference}*\nTotal: Rp25.000 (lunas)\n`,
+    );
   });
 
   it('confirms a payment once, however often it is sent', async () => {

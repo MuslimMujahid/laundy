@@ -1,11 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CheckIcon } from "lucide-react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { TagHole } from "@/components/brand/tag-hole";
 import { singlePress } from "@/components/forms/single-press";
 import { describeMethod } from "@/components/payments/payment-labels";
-import { NotaButton, useNotaPrint } from "@/components/nota/print-nota";
+import {
+  BOTH_PAPERS,
+  PaperButton,
+  usePaperPrint,
+} from "@/components/nota/print-papers";
 import { StaleNotice } from "@/components/shop/stale-notice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useFocusRecovery } from "@/lib/hooks/use-focus-recovery";
@@ -26,15 +30,17 @@ import { cn } from "@/lib/utils/cn";
 import { hasLongNumber } from "./long-number";
 import { SummaryLines } from "./order-summary";
 import { TicketMessages } from "./ticket-messages";
-import { TicketPayment, usePayment } from "./ticket-payment";
 
 const BLOCKED_REASON_ID = "saved-ticket-blocked-reason";
 
-type SavedTicketProps = Pick<ShopSession, "shop" | "membershipId"> & {
+type SavedTicketProps = {
   /** The ticket as it was when the save was confirmed. */
   savedTicket: Ticket;
   /** When that was, in milliseconds. */
   confirmedAt: number;
+  shop: Pick<ShopSession["shop"], "name" | "operatingMode">;
+  /** Whether staff saved it to have both papers. */
+  printsAtOnce: boolean;
   onNewTicket: () => void;
 };
 
@@ -43,7 +49,7 @@ export function SavedTicket({
   savedTicket,
   confirmedAt,
   shop,
-  membershipId,
+  printsAtOnce,
   onNewTicket,
 }: SavedTicketProps) {
   // Stays up to date, so staff never ask for money that a colleague took.
@@ -57,16 +63,8 @@ export function SavedTicket({
   const now = useNow().wall;
   const ticket = data.data;
   const { reference } = ticket;
-  const isWebOnly = shop.operatingMode === "web";
-
-  const payment = usePayment({
-    ticket,
-    shopId: shop.id,
-    membershipId,
-    isActive: isWebOnly,
-  });
-
-  const nota = useNotaPrint({ ticket, shopName: shop.name });
+  const paper = usePaperPrint({ ticket, shopName: shop.name });
+  const { print } = paper;
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusHandlers = useFocusRecovery(headingRef);
@@ -75,11 +73,17 @@ export function SavedTicket({
   // second press of Enter does nothing.
   useLayoutEffect(() => headingRef.current?.focus(), []);
 
-  const canAsk = payment.isOpen && !payment.isAsking && !payment.isUncertain;
+  const hasStarted = useRef(false);
 
-  const disconnectedReason = canAsk
-    ? "Disconnected. No payment can be recorded and no nota printed until the connection is back."
-    : "Disconnected. No nota can be printed until the connection is back.";
+  useEffect(() => {
+    if (printsAtOnce && !hasStarted.current) {
+      hasStarted.current = true;
+      void print(BOTH_PAPERS);
+    }
+  }, [printsAtOnce, print]);
+
+  const isOnPaper =
+    (printsAtOnce || paper.hasPrinted) && paper.failure === null;
 
   return (
     <div
@@ -106,65 +110,45 @@ export function SavedTicket({
         <span role="status">Ticket saved</span>
       </h1>
 
-      <SavedTag ticket={ticket} now={now} />
+      <SavedTag ticket={ticket} now={now} isOnPaper={isOnPaper} />
 
       <div className="flex flex-col gap-5">
-        <div className="overflow-hidden rounded-lg bg-card">
-          <div className="flex flex-col gap-4 p-4 lg:p-8 lg:pb-6">
-            <p
-              aria-hidden="true"
-              className="hidden items-center gap-3 text-2xl font-bold lg:flex"
-            >
-              <CheckIcon className="size-7 stroke-3 text-success" />
-              Ticket saved
-            </p>
-            <SummaryLines lines={ticket.lines} />
-            <p className="flex items-center justify-between gap-4 border-t pt-4">
-              <span className="text-lg font-semibold">Total</span>
-              <span className="text-2xl font-bold tabular-nums">
-                {formatRupiah(ticket.totalIdr)}
-              </span>
-            </p>
-            <PaymentStatus
-              ticket={ticket}
-              isUncertain={payment.isUncertain}
-              now={now}
-            />
-            <TicketMessages ticket={ticket} now={now} />
-            {ticket.payment || isWebOnly ? null : (
-              <p>Payments are recorded on this shop&apos;s designated phone.</p>
-            )}
-          </div>
-          <TicketPayment ticket={ticket} payment={payment} />
+        <div className="flex flex-col gap-4 rounded-lg bg-card p-4 lg:p-8 lg:pb-6">
+          <p
+            aria-hidden="true"
+            className="hidden items-center gap-3 text-2xl font-bold lg:flex"
+          >
+            <CheckIcon className="size-7 stroke-3 text-success" />
+            Ticket saved
+          </p>
+          <SummaryLines lines={ticket.lines} />
+          <p className="flex items-center justify-between gap-4 border-t pt-4">
+            <span className="text-lg font-semibold">Total</span>
+            <span className="text-2xl font-bold tabular-nums">
+              {formatRupiah(ticket.totalIdr)}
+            </span>
+          </p>
+          <PaymentStatus ticket={ticket} now={now} />
+          <TicketMessages ticket={ticket} now={now} />
+          {ticket.payment || shop.operatingMode === "web" ? null : (
+            <p>Payments are recorded on this shop&apos;s designated phone.</p>
+          )}
         </div>
 
         <div className="flex flex-col gap-3">
-          {canAsk ? (
-            <Button
-              size="lg"
-              autoFocus={payment.wasCancelled}
-              focusableWhenDisabled
-              disabled={!isOnline}
-              aria-describedby={BLOCKED_REASON_ID}
-              {...singlePress(payment.ask)}
-            >
-              Record payment
-            </Button>
-          ) : null}
-          <Button
-            size="lg"
-            variant={ticket.payment ? "default" : "outline"}
-            {...singlePress(onNewTicket)}
-          >
+          <Button size="lg" {...singlePress(onNewTicket)}>
             New ticket
           </Button>
           <div className="flex flex-wrap gap-3">
-            <NotaButton
-              nota={nota}
+            <PaperButton
+              print={paper}
+              papers={BOTH_PAPERS}
               size="lg"
               className="flex-1"
               aria-describedby={BLOCKED_REASON_ID}
-            />
+            >
+              {isOnPaper ? "Print again" : "Print papers"}
+            </PaperButton>
             <Link
               to="/tickets/$reference"
               params={{ reference }}
@@ -181,30 +165,39 @@ export function SavedTicket({
             role="status"
             className="text-muted-foreground empty:absolute"
           >
-            {isOnline ? null : disconnectedReason}
+            {isOnline
+              ? null
+              : "Disconnected. Nothing can be printed until the connection is back."}
           </p>
           <p role="status" className="empty:absolute">
-            {nota.failure}
+            {paper.failure}
           </p>
         </div>
       </div>
+      {paper.sheet}
     </div>
   );
 }
 
 type TicketNow = { ticket: Ticket; now: number };
 
-/** As large as it can be, because staff copy it from here to the bag. */
+/**
+ * As large as it can be. Without paper, staff copy it from here to the bag, and
+ * this page can't know whether the printer worked.
+ */
 function SavedTag({
   ticket: { reference, customerName, customerPhone, promisedAt, timeZone },
   now,
-}: TicketNow) {
+  isOnPaper,
+}: TicketNow & { isOnPaper: boolean }) {
   return (
     <div className="@container">
       <div className="tag-shape-top relative px-5 pt-15 pb-3 @2xl:tag-shape @2xl:py-12 @2xl:pr-13 @2xl:pl-23 @2xl:[--tag-cut:2.25rem]">
         <TagHole className="top-6 left-1/2 -translate-x-1/2 @2xl:top-1/2 @2xl:left-6.5 @2xl:translate-x-0 @2xl:-translate-y-1/2" />
         <p className="text-lg font-semibold @2xl:text-xl">
-          Write this on the bag
+          {isOnPaper
+            ? "One paper on the bag, one for the customer"
+            : "Write this on the bag"}
         </p>
         <p
           className={cn(
@@ -243,23 +236,15 @@ function SavedTag({
   );
 }
 
-function PaymentStatus({
-  ticket: { payment, timeZone },
-  isUncertain,
-  now,
-}: TicketNow & { isUncertain: boolean }) {
-  if (payment) {
-    return (
-      <p aria-live="polite" className="text-lg font-semibold text-success">
-        Paid{describeMethod(payment.method)} to {payment.staffName}{" "}
-        {describePast(payment.recordedAt, timeZone, now)}
-      </p>
-    );
-  }
-
-  return (
+function PaymentStatus({ ticket: { payment, timeZone }, now }: TicketNow) {
+  return payment ? (
+    <p aria-live="polite" className="text-lg font-semibold text-success">
+      Paid{describeMethod(payment.method)} to {payment.staffName}{" "}
+      {describePast(payment.recordedAt, timeZone, now)}
+    </p>
+  ) : (
     <p aria-live="polite" className="text-lg font-semibold">
-      {isUncertain ? "Not known yet if this is paid" : "Not paid yet"}
+      Not paid yet
     </p>
   );
 }

@@ -46,7 +46,7 @@ Flutter preserves a future iOS option. Native Kotlin would simplify direct Andro
 
 ## 2. Who may commit a change
 
-**Confirmed.** A counter employee can create a ticket. Processing permission allows line updates. A combined role grants both. Only the owner sets rates. Owner corrections and cancellations require an at-shop context, reason, unpaid status and no collection. Always check person, provider, shop, session purpose and current authority at execution. A hidden button is insufficient.
+**Confirmed.** A counter employee can create a ticket. Processing permission allows line updates. A combined role grants both. Only the owner sets rates. Owner corrections require an at-shop context, reason, unpaid status and no collection. Counter staff and the owner may cancel at the shop with a reason before collection. A paid order also needs how the money went back, and only the owner may cancel during a hold. Always check person, provider, shop, session purpose and current authority at execution. A hidden button is insufficient.
 
 | Setup       | Intake and progress                    | Payment and collection                          | If disconnected                                                           |
 | ----------- | -------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------- |
@@ -54,7 +54,7 @@ Flutter preserves a future iOS option. Native Kotlin would simplify direct Andro
 | Mobile only | Phones commit locally                  | Designated counter phone even online, confirmed | Continue within SEC-02 if the ticket is verifiable                        |
 | Hybrid      | Browser through server, phones locally | Designated phone only, proposed                 | Browser stops if offline. Phones continue locally. No automatic takeover. |
 
-**AUTH-01 / AUTH-02.** Keep one shop assignment with a monotonically increasing generation number. A generation identifies a particular grant of both payment and collection rights. A device's eligibility never substitutes for staff permission. In phone-authority modes, route owner corrections, cancellations, dispute holds and clearances through that same device to prevent an unseen remote change invalidating an offline release. Staff must escalate uncertainty and pause handover. An offline phone cannot discover a newly reported remote dispute by itself.
+**AUTH-01 / AUTH-02.** Keep one shop assignment with a monotonically increasing generation number. A generation identifies a particular grant of both payment and collection rights. A device's eligibility never substitutes for staff permission. In phone-authority modes, route corrections, cancellations, dispute holds and clearances through that same device to prevent an unseen remote change invalidating an offline release. Staff must escalate uncertainty and pause handover. An offline phone cannot discover a newly reported remote dispute by itself.
 
 ### Transfer or mode change
 
@@ -73,7 +73,7 @@ Flutter preserves a future iOS option. Native Kotlin would simplify direct Andro
 | RATE-01          | Store the rate version, quantity, unit and amount per line. Use integer hundredths of kg or whole pieces and integer IDR rates. Reject invalid precision, zero and negative quantities. Round half up once per line, then sum without a minimum. Offline intake shows the last known rate age and blocks unknown rates. Never reprice on sync. |
 | FLOW-01, LATE-01 | Derive Ready from every line being finished. Preserve actual completion and the original promise. Compare active unfinished tickets strictly after the promise in shop time. Count once. Separate ready, uncollected tickets from overdue work.                                                                                                |
 | PAY-01, OUT-01   | Record full external payment once at intake or pickup with actor, device or browser session and time. Record the method, and for transfer or QRIS a photo or the reason why there is none. Require a verified active ticket, all lines ready, full payment, valid authority and no unresolved hold for one whole-ticket collection.            |
-| EXC-01           | Preserve before and after values, owner and reason. Hold lost tickets pending independent proof and owner review. A name alone fails. Paid disputes block release. Refund processing is excluded.                                                                                                                                              |
+| EXC-01           | Preserve before and after values, owner and reason. Hold lost tickets pending independent proof and owner review. A name alone fails. Paid disputes block release. A cancelled order that was paid records how its full amount went back. Any other refund is excluded.                                                                        |
 
 Use common test fixtures including Rp54,000 before and Rp57,000 after the example rate change, and Rp71 for 0.01 kg at Rp7,050/kg. Validate web quotes against the submitted rate version. If stale, ask staff to confirm the revised quote before saving. Honour valid offline snapshots on upload.
 

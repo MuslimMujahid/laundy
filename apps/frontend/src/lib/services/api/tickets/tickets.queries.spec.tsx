@@ -117,6 +117,7 @@ it.each<[string, Ticket]>([
         ...LATER,
         actionId: "newer",
         cancelledAt: "2026-12-25T07:06:00.000Z",
+        refundMethod: null,
       },
     },
   ],

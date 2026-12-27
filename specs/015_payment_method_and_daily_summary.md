@@ -10,6 +10,8 @@ This replaces two statements. [PAY-01](../docs/PRD.md) said "No payment method o
 
 Names of endpoints, fields, error texts and limits below are **proposed**.
 
+**Changed on 27 December 2026 by [spec 020](020_pay_now_or_on_collection.md):** the method and photo of a payment at drop-off are part of the new ticket, and the day also shows what was given back.
+
 ## Goal and scope
 
 - User and job: Counter staff record how a customer paid, with a photo of the customer's screen for a transfer or QRIS. The owner compares each day's payments with the cash drawer and the bank account.

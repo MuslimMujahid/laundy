@@ -43,8 +43,8 @@ export function messageText({
   const shop = onOneLine(shopName);
   const greeting = `Halo ${onOneLine(ticket.customerName)},`;
   const reference = `Nomor tiket: *${ticket.reference}*`;
-  const total = `Total: ${formatRupiah(ticket.totalIdr)}`;
-  const isPaid = ticket.payment !== null;
+  const status = ticket.payment ? 'lunas' : 'belum lunas';
+  const total = `Total: ${formatRupiah(ticket.totalIdr)} (${status})`;
 
   const paragraphs: Record<MessageDetails['kind'], string[]> = {
     received: [
@@ -58,15 +58,12 @@ export function messageText({
     ],
     ready: [
       `${greeting}\ncucian Anda sudah siap diambil di ${shop}.`,
-      [
-        reference,
-        `${total} (${isPaid ? 'sudah dibayar' : 'belum dibayar'})`,
-      ].join('\n'),
+      [reference, total].join('\n'),
       'Mohon sebutkan nomor tiket saat mengambil. Terima kasih!',
     ],
     paid: [
       `${greeting}\npembayaran Anda sudah kami terima di ${shop}.`,
-      [reference, `${total} (lunas)`].join('\n'),
+      [reference, total].join('\n'),
       'Terima kasih!',
     ],
   };
@@ -89,7 +86,7 @@ export function exampleTexts({
         promisedAt: new Date('2027-01-04T07:00:00.000Z'),
         timeZone,
         totalIdr: 54_000,
-        payment: null,
+        payment: kind === 'paid' ? { actionId: '' } : null,
       },
     });
 
